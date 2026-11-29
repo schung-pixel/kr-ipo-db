@@ -6,3 +6,14 @@
 - 게시가 "newer version" 충돌로 거절되면, 먼저 그 게시본을 저장해 `python3 tools/check_live.py <저장본.html>`로 확인합니다. 종료 코드 2(UNPUSHED)면 다른 대화의 미반영 수정이 있다는 뜻이므로 덮어쓰지 말고 사용자에게 알립니다.
 - DART API 키 등 비밀값은 파일·커밋에 넣지 않습니다(환경변수 DART_API_KEY로만 사용). 커밋 전 저장소에 키 문자열이 없는지 grep으로 확인합니다.
 - 디자인·UI 변경은 시안 4개 이상을 먼저 보여 주고 사용자가 고른 뒤 반영합니다.
+
+## 빠른 안내(새 세션은 이것부터 보고, 파일 전체를 읽지 말 것)
+- 저장소 위치: /home/claude/kr-ipo-db (없으면 add_repo schung-pixel/kr-ipo-db, access push 후 clone). 화면 코드는 docs/app.js 하나(약 4천 줄)와 docs/style.css 하나. 필요한 함수만 `grep -n "function 이름"`으로 찾아 그 부분만 Read 합니다.
+- 화면별 진입 함수(app.js): 일정 `renderCal`/`bindCal`/`calEvents`, 목록 `renderList`/`renderRows`, 상세 시트 `openSheet`, 통계 `renderStats`/`bindStats`(핵심 지표 `scorePanel`, 탭 `STAT_TABS`, 주관사 `uwPanel`, 상장 후 `afterPanel`, 일정 `schedPanel`), 바이오 `renderBio`/`bindBio`(탭 `BIO_TABS`, 핵심 지표 `bioScorePanel`, 회사 상세 `bioDetail`), 맨 위 검색 `gsearchBox(mode)`/`bindGsearch`(통계 "stat", 바이오 "bio"), 선택 상자 `enhanceSelects`, 차트 공통 `frame`/`colHit`/`tipRow`/`bindChart`, 주관사 표기 `uwHtml`.
+- style.css: 맨 위 :root 색 토큰(NH 블루 #005BAC, 노랑 #FDBA31), 아래로 갈수록 나중 규칙이 덮어씀. 새 규칙은 파일 끝에 추가. 화면 폭 기준: 휴대폰 ≤719px, PC 720px~, 좁은 PC 720~1060px, 통계 3열 1400px~, 바이오 2단 1061px~.
+- 데이터: docs/data/deals.json(딜, 예심 reviews), docs/data/biotech.json(바이오 companies, attempts). 수집은 GitHub Actions(.github/workflows/collect.yml)가 하므로 데이터 수정은 collector/ 쪽에서.
+- 미리보기: `cd docs && python3 -m http.server 8768`(백그라운드) 후 Playwright로 `http://localhost:8768/#/stats` 등 확인. Playwright 페이지는 `serviceWorkers: "block"`. 확인 폭은 360, 390, 1100, 1500px, 다크 모드는 `colorScheme: "dark"`.
+- 시안: 실제 페이지에 CSS를 주입해 스크린샷을 찍고 PIL로 나란히 붙여 SendUserFile로 보낸 뒤 AskUserQuestion으로 고르게 합니다. 사용자가 "시안 없이"라고 하면 바로 고칩니다.
+- 아이콘을 바꾸면 docs/icons의 PNG 파일 이름 버전(-v5 등)을 올리고 index.html, manifest.webmanifest, sw.js의 참조를 함께 바꿉니다.
+- 게시 충돌(newer version) 때 check_live 종료 코드 0이면, 저장본 첫 몇 줄을 Read한 뒤 같은 파일을 다시 두 번 게시하면 통과합니다(02:00 자동 재게시와의 충돌이 대부분).
+- 사용자 표기 원칙: 한국어 경어체, 결론 먼저, 결정은 선택 버튼, 화면 문구에 가운뎃점 대신 쉼표, 경쟁률은 천 단위 쉼표 없이, NH투자증권은 동률이나 공동 주관에서 맨 앞.
