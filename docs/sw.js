@@ -1,6 +1,6 @@
 "use strict";
 // 앱 파일을 바꾸면 VERSION을 올려 이전 캐시를 비웁니다.
-var VERSION = "v173";
+var VERSION = "v174";
 var SHELL = "ipo-shell-" + VERSION;
 var DATA = "ipo-data";
 var FILES = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest",
@@ -8,7 +8,8 @@ var FILES = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest",
 
 self.addEventListener("install", function (e) {
   e.waitUntil(Promise.all([
-    caches.open(SHELL).then(function (c) { return c.addAll(FILES); }),
+    // cache: "reload"로 브라우저 HTTP 캐시(최대 10분)를 건너뛰어 새 판의 파일을 받습니다(옛 아이콘, 옛 manifest가 섞여 들어가지 않게).
+    caches.open(SHELL).then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, { cache: "reload" }); })); }),
     // 첫 방문 직후 오프라인이 되어도 열리도록 데이터도 미리 받아 둡니다.
     caches.open(DATA).then(function (c) { return c.addAll(["data/deals.json", "data/biotech.json"]); })
   ]).then(function () { return self.skipWaiting(); }));
