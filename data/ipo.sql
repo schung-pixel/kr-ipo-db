@@ -709,7 +709,7 @@ INSERT INTO "company" VALUES('01658831','오름테라퓨틱 주식회사','47583
 INSERT INTO "company" VALUES('01671285','주식회사 쿼드메디슨','464490','K','211','2016-12-23',NULL,'2026-10-23T17:54:05+09:00');
 INSERT INTO "company" VALUES('01685677','주식회사 리센스메디컬','394420','K','27199','2016-10-18',NULL,'2026-10-23T17:54:05+09:00');
 INSERT INTO "company" VALUES('01688568','(주)프로티나','468530','K','701','2015-08-05',NULL,'2026-10-23T17:54:05+09:00');
-INSERT INTO "company" VALUES('01705573','주식회사 유캐스트',NULL,'E','26429','2011-05-02',NULL,'2026-10-23T17:54:05+09:00');
+INSERT INTO "company" VALUES('01705573','주식회사 유캐스트','0175C0','K','26429','2011-04-19',NULL,'2026-11-30T07:07:24+09:00');
 INSERT INTO "company" VALUES('01705740','엠비디(주)','498150','K','271','2015-01-22',NULL,'2026-11-24T11:08:13+09:00');
 INSERT INTO "company" VALUES('01706509','(주) 다비오',NULL,'E','58222','2012-02-27',NULL,'2026-10-23T17:54:05+09:00');
 INSERT INTO "company" VALUES('01708163','(주)엔알비','475230','K','259','2019-10-24',NULL,'2026-10-23T17:54:05+09:00');
@@ -53136,6 +53136,8 @@ INSERT INTO "kind_corp" VALUES('엠비디','엠비디','498150','코스닥','의
 INSERT INTO "kind_corp" VALUES('한국첨단솔루션','한국첨단솔루션','223310','코스닥','상품 종합 도매업','건강기능식품','2015-12-24','2026-11-26T04:29:44+09:00');
 INSERT INTO "kind_corp" VALUES('에이치스틸','에이치스틸','0061P0','코넥스','기타 금속 가공제품 제조업','컬러강판','2026-11-27','2026-11-27T08:45:42+09:00');
 INSERT INTO "kind_corp" VALUES('온길넥스트','온길 넥스트','309930','코스닥','기타 생활용품 소매업','기업인수합병','2018-12-20','2026-11-27T08:45:42+09:00');
+INSERT INTO "kind_corp" VALUES('유캐스트','유캐스트','0175C0','코스닥','통신 및 방송 장비 제조업','LTE 및 5G 통신장비','2026-11-30','2026-11-30T07:08:09+09:00');
+INSERT INTO "kind_corp" VALUES('원','원','205500','코스닥','소프트웨어 개발 및 공급업','소프트웨어 개발 및 공급','2014-11-12','2026-11-30T07:08:09+09:00');
 CREATE TABLE kind_listing (
   name_key    TEXT PRIMARY KEY,
   corp_name   TEXT,
@@ -55226,9 +55228,9 @@ CREATE TABLE meta (
   key   TEXT PRIMARY KEY,
   value TEXT
 );
-INSERT INTO "meta" VALUES('last_list_date','2026-11-29');
+INSERT INTO "meta" VALUES('last_list_date','2026-11-30');
 INSERT INTO "meta" VALUES('schema_stage','2');
-INSERT INTO "meta" VALUES('kind_as_of','2026-11-29');
+INSERT INTO "meta" VALUES('kind_as_of','2026-11-30');
 INSERT INTO "meta" VALUES('kind_review_history','2026-11-14');
 CREATE TABLE review (
   deal_id               TEXT PRIMARY KEY,
