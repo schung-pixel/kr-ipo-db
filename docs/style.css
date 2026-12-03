@@ -1710,3 +1710,30 @@ table.mini.bio-heat tr.tot td { border-top: 2px solid var(--line); font-weight: 
 .bio-page #bio-val .bar-cell, .bio-page #bio-val th.bar-cell { width: 30%; }
 table.mini.bio-heat td.hc small, table.mini.bio-heat td.hc b { white-space: nowrap; }
 @media (max-width: 719px) { table.mini.bio-heat td.hc small { font-size: 9.5px; } table.mini.bio-heat td, table.mini.bio-heat th { padding-left: 3px; padding-right: 3px; } }
+
+/* 표 복사, CSV 다운로드 (목록 검색줄 옆, 통계 패널 머리 오른쪽) */
+.xa, .xh { display: inline-flex; gap: 6px; flex: 0 0 auto; }
+.xa .xb { width: 46px; height: 46px; border-radius: 999px; border: 1px solid var(--edge); background: var(--surface); color: var(--ink); display: grid; place-items: center; padding: 0; }
+.xb svg { width: 18px; height: 18px; }
+.xb:active { background: color-mix(in srgb, var(--ink) 8%, var(--surface)); }
+.xh { margin-left: auto; gap: 4px; }
+.xh .xb { width: 32px; height: 32px; border-radius: 999px; border: 1px solid var(--edge); background: var(--surface); color: var(--muted); display: grid; place-items: center; padding: 0; }
+.xh .xb svg { width: 16px; height: 16px; }
+.panel > header:has(> .xh) > :nth-last-child(2):not(:first-child) { margin-left: auto; }
+.panel > header:has(> .xh) > :nth-last-child(2):not(:first-child) + .xh { margin-left: 0; }
+@media (hover: hover) { .xb:hover { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); } }
+@media (max-width: 380px) { .xa { gap: 4px; } .xa .xb { width: 40px; height: 40px; } }
+.xdlg { position: fixed; inset: 0; z-index: 200; background: rgba(10, 16, 30, .45); display: grid; place-items: center; padding: 16px; }
+.xd-box { width: min(640px, 100%); background: var(--surface); color: var(--ink); border-radius: 16px; padding: 14px 16px 16px; box-shadow: 0 18px 48px rgba(10, 16, 30, .3); }
+.xd-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.xd-x { width: 34px; height: 34px; border: 0; border-radius: 999px; background: none; color: var(--muted); display: grid; place-items: center; }
+.xd-x svg { width: 16px; height: 16px; }
+.xd-box p { margin: 6px 0 10px; font-size: 13px; color: var(--muted); }
+.xd-box textarea { width: 100%; height: 240px; font: 12px/1.45 ui-monospace, monospace; border: 1px solid var(--edge); border-radius: 10px; padding: 8px; background: var(--bg, var(--surface)); color: var(--ink); white-space: pre; }
+.panel > header > div:first-child { min-width: 0; }
+.panel > header:has(> :first-child:nth-last-child(2) + .xh) { flex-wrap: nowrap; align-items: flex-start; }
+@media (max-width: 719px) {   /* 휴대폰: 패널 머리가 줄바꿈되면 아이콘을 제목 줄 오른쪽에 고정 */
+  .panel > header:has(> .xh) { position: relative; }
+  .panel > header:has(> .xh) > div:first-child { padding-right: 76px; }
+  .panel > header > .xh { position: absolute; top: 11px; right: 12px; margin: 0; }
+}

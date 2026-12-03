@@ -725,7 +725,7 @@
       '<input class="search" id="f-q" type="search" autocomplete="off" placeholder="기업명·주관사 검색 (초성 가능)" aria-label="기업명·주관사 검색" value="' + esc(state.q) + '">' +
       '<button type="button" class="sclear" id="f-clear" aria-label="검색어 지우기"' + (state.q ? "" : " hidden") + '><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>' +
       '<button type="button" class="fbtn' + (act.length ? " on" : "") + '" id="f-menu" aria-haspopup="dialog" aria-expanded="false" aria-label="필터' + (act.length ? " " + act.length + "개 적용" : "") + '">' + FILTER_ICON +
-      (act.length ? '<span class="fb-n">' + act.length + "</span>" : "") + "</button></div></div>" +
+      (act.length ? '<span class="fb-n">' + act.length + "</span>" : "") + "</button></div>" + xBtns("xa", "목록") + "</div>" +
       (act.length ? '<div class="afilters" aria-label="적용된 필터">' + act.map(function (f) {
         return '<button type="button" class="af" data-k="' + f.k + '" aria-label="' + esc(f.t) + ' 필터 해제">' + esc(f.t) + '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>';
       }).join("") + '<button type="button" class="linkbtn" id="f-reset">모두 지우기</button></div>' : "") +
@@ -742,6 +742,7 @@
     });
     var rb = document.getElementById("f-reset");
     if (rb) rb.addEventListener("click", resetFilters);
+    document.querySelectorAll(".xa .xb").forEach(function (b) { b.addEventListener("click", function () { exportList(b.dataset.x); }); });
     renderRows();
   }
   // ---- 필터 패널: PC는 버튼 아래 팝오버, 휴대폰은 아래에서 올라오는 시트
@@ -851,16 +852,115 @@
   }
 
   var COLS = [
-    { key: "date", label: "상장일 / 신고일", cls: "c-date" },
-    { key: "name", label: "기업", cls: "c-name" },
-    { key: "lead", label: "대표주관", cls: "c-lead" },
-    { key: "status", label: "상태", cls: "c-status" },
-    { key: "band", label: "희망 밴드(원)", cls: "c-band n" },
-    { key: "final", label: "확정가(원)", cls: "c-final n" },
-    { key: "inst", label: "수요예측", cls: "c-inst n" },
-    { key: "retail", label: "일반청약", cls: "c-retail n" },
-    { key: "amount", label: "공모액(억원)", cls: "c-amt n" }
+    { key: "date", label: "상장일 / 신고일", cls: "c-date", x: function (d) { return d.listing_dt || (d.demand_start && d.status !== "withdrawn" ? "수요예측 " + demandText(d) : (d.status === "approved" ? "승인 " : d.status === "review" ? "청구 " : "신고 ") + (d.first_filing_dt || "")); } },
+    { key: "name", label: "기업", cls: "c-name", x: function (d) { return name(d); } },
+    { key: "lead", label: "대표주관", cls: "c-lead", x: function (d) { return d.lead_underwriters || ""; } },
+    { key: "status", label: "상태", cls: "c-status", x: function (d) { return statusLabel(d); } },
+    { key: "band", label: "희망 밴드(원)", cls: "c-band n", x: function (d) { return d.offer_price_low ? (d.offer_price_low === d.offer_price_high ? d.offer_price_low : d.offer_price_low + "~" + d.offer_price_high) : d.filed_price ? d.filed_price + "*" : ""; } },
+    { key: "final", label: "확정가(원)", cls: "c-final n", x: function (d) { return d.final_price || ""; } },
+    { key: "inst", label: "수요예측", xl: "수요예측 경쟁률(대1)", cls: "c-inst n", x: function (d) { return d.inst_demand_ratio != null ? ratio(d.inst_demand_ratio) : ""; } },
+    { key: "retail", label: "일반청약", xl: "일반청약 경쟁률(대1)", cls: "c-retail n", x: function (d) { return d.retail_ratio != null ? ratio(d.retail_ratio) : ""; } },
+    { key: "amount", label: "공모액(억원)", cls: "c-amt n", x: function (d) { return d.offer_amount != null ? Math.round(d.offer_amount / 1e7) / 10 : ""; } }
   ];
+  // ---- 표 복사(TSV)와 CSV 내보내기: 목록은 현재 필터, 묶음, 정렬과 열 그대로, 통계는 화면의 표 그대로
+  var COPY_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6.5" y="6.5" width="9" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 13V5.5a2 2 0 0 1 2-2H12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  var CSV_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5v9M6 9l4 4 4-4M4 15.5h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var listOut = [];   // renderRows가 마지막으로 표에 그린 행
+  function xBtns(cls, what) {
+    return '<span class="' + cls + '"><button type="button" class="xb" data-x="copy" title="표 복사" aria-label="' + what + ' 표 복사">' + COPY_ICON + "</button>" +
+      '<button type="button" class="xb" data-x="csv" title="CSV 다운로드" aria-label="' + what + ' CSV 다운로드">' + CSV_ICON + "</button></span>";
+  }
+  function ymd() { return asOf().replace(/-/g, "") || new Date().toISOString().slice(0, 10).replace(/-/g, ""); }
+  function fileSafe(s) { return String(s).replace(/[·\s\/\\:*?"<>|()]+/g, "_").replace(/^_+|_+$/g, ""); }
+  function cellText(c) {
+    var k = c.cloneNode(true);
+    k.querySelectorAll(".sr, svg, button").forEach(function (x) { x.remove(); });
+    return k.textContent.replace(/\s+/g, " ").replace(/\s*›$/, "").trim();
+  }
+  function tableGrid(t) {   // 막대 칸(bar-cell)은 빼고 머리줄과 본문 행을 글자로
+    var skip = [];
+    return Array.prototype.map.call(t.querySelectorAll("tr"), function (tr) {
+      var cs = Array.prototype.slice.call(tr.children);
+      if (tr.parentNode.tagName === "THEAD" || !skip.length) cs.forEach(function (c, i) { if (c.classList.contains("bar-cell")) skip[i] = 1; });
+      return cs.filter(function (c, i) { return !skip[i]; }).map(cellText);
+    }).filter(function (r) { return r.some(function (v) { return v !== ""; }); });
+  }
+  function xVal(v) {   // 경쟁률 "934:1"은 엑셀이 시각으로 읽으므로 숫자만 남김
+    v = v == null ? "" : String(v);
+    var m = /^([\d.]+):1$/.exec(v);
+    return m ? m[1] : v;
+  }
+  function toTsv(rows) { return rows.map(function (r) { return r.map(function (v) { return xVal(v).replace(/[\t\r\n]+/g, " "); }).join("\t"); }).join("\r\n"); }
+  function toCsv(rows) {
+    return "\ufeff" + rows.map(function (r) { return r.map(function (v) { v = xVal(v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(","); }).join("\r\n");
+  }
+  function copyText(text, n) {
+    var done = function () { toast("표를 복사했습니다 (" + n + "행)"); };
+    var legacy = function () {
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0";
+      document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      ta.remove();
+      if (ok) done(); else showText(text, "표 복사", "자동 복사가 막혀 있습니다. 아래 내용이 선택되어 있으니 Ctrl+C(휴대폰은 길게 눌러 복사)로 복사하세요.");
+    };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, legacy);
+    else legacy();
+  }
+  function saveCsv(text, fname) {
+    try {
+      var url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+      var a = document.createElement("a");
+      a.href = url; a.download = fname; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      toast(fname + " 저장");
+      if (EMBED) setTimeout(function () { showText(text, fname, "내려받기가 되지 않았다면 아래 내용을 복사해 메모장에 붙여 넣고 .csv로 저장하세요."); }, 400);
+    } catch (e) { showText(text, fname, "내려받기를 할 수 없는 환경입니다. 아래 내용을 복사해 .csv로 저장하세요."); }
+  }
+  function showText(text, title, msg) {   // 클립보드와 내려받기가 모두 막힌 환경(아티팩트 iframe 등)의 대체 창
+    var w = document.createElement("div");
+    w.className = "xdlg"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", title);
+    w.innerHTML = '<div class="xd-box"><div class="xd-h"><b>' + esc(title) + '</b><button type="button" class="xd-x" aria-label="닫기"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><p>' + esc(msg) + "</p><textarea readonly></textarea></div>";
+    document.body.appendChild(w);
+    var ta = w.querySelector("textarea"); ta.value = text.replace(/^\ufeff/, ""); ta.focus(); ta.select();
+    var close = function () { w.remove(); document.removeEventListener("keydown", esc0, true); };
+    var esc0 = function (e) { if (e.key === "Escape") { e.preventDefault(); close(); } };
+    document.addEventListener("keydown", esc0, true);
+    w.addEventListener("click", function (e) { if (e.target === w || e.target.closest(".xd-x")) close(); });
+  }
+  function exportRows(kind, rows, fname) {
+    if (rows.length < 2) { toast("내보낼 행이 없습니다"); return; }
+    if (kind === "copy") copyText(toTsv(rows), rows.length - 1);
+    else saveCsv(toCsv(rows), fname);
+  }
+  function exportList(kind) {
+    var rows = [COLS.map(function (c) { return c.xl || c.label; })].concat(listOut.map(function (d) { return COLS.map(function (c) { return c.x(d); }); }));
+    exportRows(kind, rows, "IPO_Tracker_목록_" + ymd() + ".csv");
+  }
+  function exportPanel(kind, panel) {
+    var title = cellText(panel.querySelector("header h2") || panel), rows = [], head0 = null;
+    panel.querySelectorAll(".pbody table").forEach(function (t) {
+      var g = tableGrid(t);
+      if (!g.length) return;
+      if (head0 && g[0].join("\t") === head0) { rows = rows.concat(g.slice(1)); return; }   // 나눠 그린 같은 표(더 보기 등)는 이어 붙임
+      if (rows.length) {
+        rows.push([]);
+        var sub = null, el = t.closest(".scroll") || t;
+        while ((el = el.previousElementSibling)) { if (el.matches("h3, .minih, .lk-sub")) { sub = el; break; } }
+        if (sub) rows.push([cellText(sub)]);
+      }
+      head0 = g[0].join("\t");
+      rows = rows.concat(g);
+    });
+    exportRows(kind, rows, "IPO_Tracker_통계_" + fileSafe(title) + "_" + ymd() + ".csv");
+  }
+  function addStatX(root) {
+    root.querySelectorAll("section.panel").forEach(function (p) {
+      var h = p.querySelector(":scope > header");
+      if (!h || h.querySelector(".xh") || !p.querySelector(".pbody table")) return;
+      h.insertAdjacentHTML("beforeend", xBtns("xh", cellText(h.querySelector("h2") || h)));
+    });
+  }
   // 최근 1개월 예심 철회·미승인(한국거래소 KIND 결정일 기준). 목록 탭 '예심 심사 중' 아래
   function rvEndCard() {
     if (state.q.trim()) return "";
@@ -887,6 +987,7 @@
       rows = rows.filter(function (d) { return !isPre(d); });
     }
     var box = document.getElementById("result");
+    listOut = [];
     if (!rows.length && !rvGroup.length) {
       box.innerHTML = '<div class="empty">조건에 맞는 공모 건이 없습니다. <button type="button" class="linkbtn" id="e-reset">필터 초기화</button></div>';
       document.getElementById("e-reset").addEventListener("click", resetFilters);
@@ -920,6 +1021,7 @@
         return '<button type="button" role="tab" data-seg="' + x[0] + '" aria-selected="' + (x[0] === seg) + '"' + (x[0] === seg ? ' class="on"' : "") + ">" + x[1] + " <b>" + segN[x[0]] + "</b></button>";
       }).join("") + "</div>";
     }
+    listOut = rows;
     var html = '<div class="scroll"><table class="deals"><thead><tr>' + COLS.map(function (c) {
       var on = state.sortKey === c.key;
       return "<th class=\"" + c.cls + '"' + (on ? ' aria-sort="' + (state.sortDir > 0 ? "ascending" : "descending") + '"' : "") +
@@ -2464,6 +2566,8 @@
     return "year";
   }
   function bindStats() {
+    addStatX(app);
+    app.querySelectorAll(".xh .xb").forEach(function (b) { b.addEventListener("click", function () { exportPanel(b.dataset.x, b.closest("section.panel")); }); });
     if (!(document.activeElement && document.activeElement.id === "g-q")) bindGsearch();
     enhanceSelects(app);
     var pe = document.getElementById("s-period");
