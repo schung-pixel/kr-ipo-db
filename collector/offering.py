@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-STRUCT_VERSION = 3   # 추출 규칙이 바뀌면 올립니다(이전 버전 결과는 다시 읽음)
+STRUCT_VERSION = 4   # 추출 규칙이 바뀌면 올립니다(이전 버전 결과는 다시 읽음)
 
 _N = r"([\d,]{2,})"
 
@@ -196,7 +196,8 @@ def _acq_rows(text: str, note_pat: str):
     hit = False
     for ln in text.split("\n"):
         cs = _cells(ln)
-        if len(cs) >= 4 and re.search(note_pat, cs[-1]) and _num(cs[2]):
+        cont = hit and len(cs) >= 4 and _num(cs[2]) and not re.match(r"\s*(?:합\s*계|총\s*계|계)\s*$", cs[0])   # 비고 칸이 병합된 다음 주관사 행
+        if (len(cs) >= 4 and re.search(note_pat, cs[-1]) and _num(cs[2])) or cont:
             sh += _num(cs[2])
             amt += _num(cs[3]) or 0
             hit = True
