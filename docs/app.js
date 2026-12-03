@@ -78,18 +78,18 @@
     pushH({ n: 0, p: p0 }, "#" + p0);
   })();
 
-  var DEFAULTS = { status: "all", cand: "ipo", spac: false, year: "", board: "", sector: "", focus: "", q: "", sortKey: "date", sortDir: -1 };
+  var DEFAULTS = { status: "all", cand: "ipo", spac: false, year: "", board: "", sector: "", focus: "", cond: "", amend: "", q: "", sortKey: "date", sortDir: -1 };
   var state = Object.assign({}, DEFAULTS, { sYear: "", sPeriod: "all", sUnit: "year", sWin: null, metric: "count", league: "count", fSeg: "all", fKey: "inst_demand_ratio", listScroll: 0, lSeg: "pre", sF: [], sTab: "ov", bKey: "inst", vBy: "method", uView: "perf" });
   try {
     var saved = JSON.parse(localStorage.getItem("ipo-db-view") || "null");
-    if (saved) ["status", "spac", "year", "board", "sector", "focus", "sortKey", "sortDir", "sPeriod", "sUnit", "sWin", "metric", "league", "fSeg", "fKey", "lSeg", "sF", "sTab", "bKey", "vBy", "uView"].forEach(function (k) {
+    if (saved) ["status", "spac", "year", "board", "sector", "focus", "cond", "amend", "sortKey", "sortDir", "sPeriod", "sUnit", "sWin", "metric", "league", "fSeg", "fKey", "lSeg", "sF", "sTab", "bKey", "vBy", "uView"].forEach(function (k) {
       if (k in saved) state[k] = saved[k];
     });
   } catch (e) { /* 저장소를 쓸 수 없으면 기본값으로 시작 */ }
   function persist() {
     try {
       var o = {};
-      ["status", "cand", "spac", "year", "board", "sector", "focus", "sortKey", "sortDir", "sPeriod", "sUnit", "sWin", "metric", "league", "fSeg", "fKey", "lSeg", "sF", "sTab", "bKey", "vBy", "uView"].forEach(function (k) { o[k] = state[k]; });
+      ["status", "cand", "spac", "year", "board", "sector", "focus", "cond", "amend", "sortKey", "sortDir", "sPeriod", "sUnit", "sWin", "metric", "league", "fSeg", "fKey", "lSeg", "sF", "sTab", "bKey", "vBy", "uView"].forEach(function (k) { o[k] = state[k]; });
       localStorage.setItem("ipo-db-view", JSON.stringify(o));
     } catch (e) { /* 무시 */ }
   }
@@ -519,6 +519,10 @@
       if (secs.length && secs.indexOf(d.sector || "") < 0) return false;
       if (state.focus && !focusRole(d)) return false;
       if (state.focus === "lead" && focusRole(d) !== "대표") return false;
+      var cs = multi("cond");
+      if (cs.length && !cs.every(function (k) { return condOk(d, k); })) return false;
+      var as = multi("amend");
+      if (as.length) { var at = amendTags(d); if (!as.some(function (t) { return at[t]; })) return false; }
       if (q && findMatch(name(d), q) === -1 && findMatch((d.lead_underwriters || "") + "," + uwSet(d).join(",") + "," + uwShortStr(d.lead_underwriters), q) === -1 && !fuzzyMatch(name(d), q)) return false;
       return true;
     });
@@ -534,7 +538,9 @@
     band: function (d) { return d.offer_price_high; },
     final: function (d) { return d.final_price; },
     vs: function (d) { return vsTop(d); },
-    amount: function (d) { return d.offer_amount; }
+    amount: function (d) { return d.offer_amount; },
+    amend: function (d) { return d.structure ? amendCount(d) : null; },
+    eff: function (d) { return d.fee ? (d.fee.effective_rate != null ? d.fee.effective_rate : null) : null; }
   };
   function filtered() {
     var rows = baseRows(false);
@@ -684,7 +690,8 @@
 
   var ST_LABEL = { all: "전체", review: "예심 청구", approved: "예심 승인", filed: "신고서 제출", price_fixed: "가격 확정", upcoming: "상장 예정", completed: "상장 완료", withdrawn: "철회" };
   // 진행 상태·신고 연도는 여러 개를 고를 수 있습니다. 값은 "filed,price_fixed"처럼 쉼표로 이은 문자열("all"·""는 전체)
-  var MULTI = { status: ["review", "approved", "filed", "price_fixed", "upcoming", "completed", "withdrawn"], sector: SECTORS };
+  var MULTI = { status: ["review", "approved", "filed", "price_fixed", "upcoming", "completed", "withdrawn"], sector: SECTORS, cond: ["putback", "warrant", "mand", "cont", "joint", "sec", "pef", "dual", "retry", "konex", "foreign"],
+    amend: ["일정", "밴드", "확정가", "밸류", "투자위험", "수수료", "자금사용", "유통물량 및 락업", "확약", "기타"] };
   function multi(k) {
     var v = state[k];
     return !v || v === "all" ? [] : String(v).split(",").filter(Boolean);
@@ -713,6 +720,8 @@
     if (secs.length) a.push({ k: "sector", t: secs[0] + (secs.length > 1 ? " 외 " + (secs.length - 1) : "") });
     if (state.focus) a.push({ k: "focus", t: FOCUS_SHORT + (state.focus === "lead" ? " 대표주관" : " 참여") });
     if (state.spac !== DEFAULTS.spac) a.push({ k: "spac", t: state.spac ? "스팩 포함" : "스팩 제외" });
+    var am = multi("amend");
+    if (am.length) a.push({ k: "amend", t: "정정 " + am[0] + (am.length > 1 ? " 외 " + (am.length - 1) : "") });
     return a;
   }
   var FILTER_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M5.5 10h9M8 15h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
@@ -729,6 +738,7 @@
       (act.length ? '<div class="afilters" aria-label="적용된 필터">' + act.map(function (f) {
         return '<button type="button" class="af" data-k="' + f.k + '" aria-label="' + esc(f.t) + ' 필터 해제">' + esc(f.t) + '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>';
       }).join("") + '<button type="button" class="linkbtn" id="f-reset">모두 지우기</button></div>' : "") +
+      condChips() +
       '<section class="ledger" aria-label="IPO 딜 목록"><div id="result"></div></section>' +
       '<p class="note">희망 밴드·확정가·경쟁률·상장일은 공시 원문에서 규칙으로 추출한 값입니다. 스팩 등 단일 희망가는 밴드에 한 값으로 표시하고, 밴드가 없는 건의 * 값은 신고서 기재 기준가입니다. 공모액은 확정 건은 확정 금액, 그 외는 신고서 기재 금액입니다. 상장사 유상증자 등은 제외했습니다.' +
       (data.last_list_date ? " 자료 기준: DART " + esc(data.last_list_date) + (data.kind_as_of ? " · KIND " + esc(data.kind_as_of) : "") + "." : "") + "</p>" +
@@ -743,6 +753,11 @@
     var rb = document.getElementById("f-reset");
     if (rb) rb.addEventListener("click", resetFilters);
     document.querySelectorAll(".xa .xb").forEach(function (b) { b.addEventListener("click", function () { exportList(b.dataset.x); }); });
+    app.querySelectorAll(".cchips .cc").forEach(function (b) {
+      b.addEventListener("click", function () { toggleMulti("cond", b.dataset.c); persist(); renderList(); var nb = app.querySelector('.cchips [data-c="' + b.dataset.c + '"]'); if (nb) nb.focus(); });
+    });
+    var ccx = document.getElementById("cc-clear");
+    if (ccx) ccx.addEventListener("click", function () { state.cond = DEFAULTS.cond; persist(); renderList(); });
     renderRows();
   }
   // ---- 필터 패널: PC는 버튼 아래 팝오버, 휴대폰은 아래에서 올라오는 시트
@@ -752,8 +767,10 @@
     baseRows(true).forEach(function (d) { var k = stKey(d); counts.all++; counts[k] = (counts[k] || 0) + 1; });
     var secCounts = {};
     data.deals.forEach(function (d) { if (candOk(d, state.cand) && (state.spac || !isSpac(d)) && d.sector) secCounts[d.sector] = (secCounts[d.sector] || 0) + 1; });
+    var amCounts = {};
+    baseRows(true).forEach(function (d) { var at = amendTags(d); Object.keys(at).forEach(function (t) { amCounts[t] = (amCounts[t] || 0) + 1; }); });
     var opt2 = function (k, v, label, n) {
-      var on = k === "status" || k === "year" || k === "sector" ? (multi(k).length ? multi(k).indexOf(String(v)) >= 0 : v === "all" || v === "") : String(state[k]) === String(v);
+      var on = k === "status" || k === "year" || k === "sector" || k === "amend" ? (multi(k).length ? multi(k).indexOf(String(v)) >= 0 : v === "all" || v === "") : String(state[k]) === String(v);
       return '<button type="button" class="fo" data-k="' + k + '" data-v="' + esc(v) + '" aria-pressed="' + on + '">' + esc(label) +
         (n != null ? '<span class="n">' + n + "</span>" : "") + "</button>";
     };
@@ -765,6 +782,8 @@
       years().map(function (y) { return opt2("year", y, y); }).join("") + "</div></div>" +
       '<div class="fp-sec"><div class="fp-h">업종<small>여러 개 선택</small></div><div class="fp-opts">' + opt2("sector", "", "전체") +
       SECTORS.filter(function (k) { return secCounts[k]; }).map(function (k) { return opt2("sector", k, k, secCounts[k]); }).join("") + "</div></div>" +
+      '<div class="fp-sec"><div class="fp-h">정정 영역<small>기재정정에서 바뀐 영역, 여러 개 선택(하나라도 해당)</small></div><div class="fp-opts">' + opt2("amend", "", "전체") +
+      MULTI.amend.filter(function (t) { return amCounts[t] || multi("amend").indexOf(t) >= 0; }).map(function (t) { return opt2("amend", t, t, amCounts[t] || 0); }).join("") + "</div></div>" +
       '<div class="fp-sec"><div class="fp-h">' + FOCUS_NAME + '</div><div class="fp-opts">' + opt2("focus", "", "전체") + opt2("focus", "any", "참여 딜") + opt2("focus", "lead", "대표주관") + "</div></div>" +
       '<div class="fp-foot"><label class="switch"><input type="checkbox" id="fp-spac"' + (state.spac ? " checked" : "") + ">스팩 포함</label>" +
       '<span class="sp"></span><button type="button" class="linkbtn" id="fp-reset">초기화</button>' +
@@ -775,13 +794,13 @@
     o.body.querySelectorAll(".fo").forEach(function (b) {
       b.addEventListener("click", function () {
         var k = b.dataset.k;
-        if (k === "status" || k === "year" || k === "sector") toggleMulti(k, b.dataset.v); else state[k] = b.dataset.v;
+        if (k === "status" || k === "year" || k === "sector" || k === "amend") toggleMulti(k, b.dataset.v); else state[k] = b.dataset.v;
         persist(); fpRefresh();
       });
     });
     o.body.querySelector("#fp-spac").addEventListener("change", function (e) { state.spac = e.target.checked; persist(); fpRefresh(); });
     o.body.querySelector("#fp-reset").addEventListener("click", function () {
-      ["status", "spac", "year", "board", "sector", "focus"].forEach(function (k) { state[k] = DEFAULTS[k]; }); persist(); fpRefresh();
+      ["status", "spac", "year", "board", "sector", "focus", "amend"].forEach(function (k) { state[k] = DEFAULTS[k]; }); persist(); fpRefresh();
     });
     o.body.querySelector("#fp-done").addEventListener("click", function () { fpClose(true); });
   }
@@ -847,7 +866,7 @@
     } else if (!changed && rb) rb.remove();
   }
   function resetFilters() {
-    ["status", "spac", "year", "board", "sector", "focus", "q"].forEach(function (k) { state[k] = DEFAULTS[k]; });
+    ["status", "spac", "year", "board", "sector", "focus", "cond", "amend", "q"].forEach(function (k) { state[k] = DEFAULTS[k]; });
     persist(); renderList();
   }
 
@@ -860,8 +879,50 @@
     { key: "final", label: "확정가(원)", cls: "c-final n", x: function (d) { return d.final_price || ""; } },
     { key: "inst", label: "수요예측", xl: "수요예측 경쟁률(대1)", cls: "c-inst n", x: function (d) { return d.inst_demand_ratio != null ? ratio(d.inst_demand_ratio) : ""; } },
     { key: "retail", label: "일반청약", xl: "일반청약 경쟁률(대1)", cls: "c-retail n", x: function (d) { return d.retail_ratio != null ? ratio(d.retail_ratio) : ""; } },
-    { key: "amount", label: "공모액(억원)", cls: "c-amt n", x: function (d) { return d.offer_amount != null ? Math.round(d.offer_amount / 1e7) / 10 : ""; } }
+    { key: "amount", label: "공모액(억원)", cls: "c-amt n", x: function (d) { return d.offer_amount != null ? Math.round(d.offer_amount / 1e7) / 10 : ""; } },
+    { key: "amend", label: "정정 영역", cls: "c-amend", x: function (d) { return d.structure ? amendTop(d, 10).join(", ") : ""; } },
+    { key: "eff", label: "실효요율", xl: "실효요율(%)", cls: "c-eff n", x: function (d) { return d.fee ? (d.fee.effective_rate != null ? d.fee.effective_rate : d.fee.base_rate != null ? d.fee.base_rate + "(기본, 확정 전)" : "") : ""; } }
   ];
+  // ---- 공모구조 조건, 정정 영역, 실효요율(2024년 이후 최초 신고 딜과 진행 중인 딜. 그 밖은 –)
+  var ATAGS = MULTI.amend;
+  function atag(t, n) { return '<span class="atag t' + ATAGS.indexOf(t) + '">' + esc(t) + (n > 1 ? "<b>" + n + "</b>" : "") + "</span>"; }
+  function amendDocs(d) { return (d.filings || []).filter(function (f) { return f.changes && /기재정정/.test(f.report_nm || ""); }); }
+  function amendCount(d) { return amendDocs(d).length; }
+  function amendTags(d) {   // 기재정정 신고서 기준 영역별 횟수
+    var c = {};
+    amendDocs(d).forEach(function (f) { (f.changes.tags || []).forEach(function (t) { c[t] = (c[t] || 0) + 1; }); });
+    return c;
+  }
+  function amendTop(d, k) { var c = amendTags(d); return ATAGS.filter(function (t) { return c[t]; }).sort(function (a, b) { return c[b] - c[a]; }).slice(0, k || 3); }
+  function pct2(v, dg) { return v == null ? "–" : Number(v).toLocaleString("ko-KR", { minimumFractionDigits: dg == null ? 1 : dg, maximumFractionDigits: dg == null ? 1 : dg }) + "%"; }
+  function effHtml(d, brief) {
+    var f = d.fee;
+    if (!f) return '<span class="dim">–</span>';
+    if (f.effective_rate != null) return "<b>" + pct2(f.effective_rate, 2) + "</b>";
+    if (f.base_rate != null) return '<span class="dim" title="확정 전: 기본수수료율">' + pct2(f.base_rate) + (brief ? "" : " 확정 전") + "</span>";
+    return '<span class="dim">–</span>';
+  }
+  var CONDS = [["putback", "환매청구권"], ["warrant", "주관사 신주인수권"], ["mand", "의무취득"], ["cont", "조건부취득 발생"], ["joint", "공동목적보유확약"],
+    ["sec", "구주매출 있음"], ["pef", "최대주주 PEF, FI"], ["dual", "중복상장"], ["retry", "예심 재도전"], ["konex", "코넥스 이전"], ["foreign", "외국기업"]];
+  function condOk(d, k) {
+    var s = d.structure;
+    if (!s) return false;
+    if (k === "putback") return !!(s.putback && s.putback.granted);
+    if (k === "warrant") return !!(s.warrant && s.warrant.granted);
+    if (k === "mand") return !!(s.mandatory_acq && s.mandatory_acq.shares > 0);
+    if (k === "cont") return !!(s.contingent_acq && s.contingent_acq.occurred === true);
+    if (k === "joint") return s.joint_lockup === true;
+    if (k === "sec") return s.secondary_ratio > 0;
+    if (k === "pef") return !!(s.major_holder && (s.major_holder.type === "PEF" || s.major_holder.type === "FI"));
+    return s[{ dual: "dual_listing", retry: "retry", konex: "konex", foreign: "foreign" }[k]] === true;
+  }
+  function condChips() {
+    var cur = multi("cond");
+    return '<div class="cchips" role="group" aria-label="공모 조건 필터(여러 개 선택, 모두 해당)">' + CONDS.map(function (c) {
+      var on = cur.indexOf(c[0]) >= 0;
+      return '<button type="button" class="cc" data-c="' + c[0] + '" aria-pressed="' + on + '">' + c[1] + "</button>";
+    }).join("") + (cur.length ? '<button type="button" class="linkbtn" id="cc-clear">조건 해제</button>' : "") + "</div>";
+  }
   // ---- 표 복사(TSV)와 CSV 내보내기: 목록은 현재 필터, 묶음, 정렬과 열 그대로, 통계는 화면의 표 그대로
   var COPY_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6.5" y="6.5" width="9" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 13V5.5a2 2 0 0 1 2-2H12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
   var CSV_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5v9M6 9l4 4 4-4M4 15.5h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -1056,7 +1117,9 @@
         '<td class="c-final n">' + (d.final_price ? (p ? pill(p) : "") + "<b>" + int(d.final_price) + "</b>" : '<span class="dim">-</span>') + "</td>" +
         '<td class="c-inst n">' + (d.inst_demand_ratio != null ? ratio(d.inst_demand_ratio) : '<span class="dim">-</span>') + "</td>" +
         '<td class="c-retail n">' + (d.retail_ratio != null ? ratio(d.retail_ratio) : '<span class="dim">-</span>') + "</td>" +
-        '<td class="c-amt n">' + eok(d.offer_amount) + "</td></tr>";
+        '<td class="c-amt n">' + eok(d.offer_amount) + "</td>" +
+        '<td class="c-amend">' + (d.structure ? (amendTop(d, 3).map(function (t) { return atag(t); }).join("") || '<span class="dim">없음</span>') : '<span class="dim">–</span>') + "</td>" +
+        '<td class="c-eff n">' + effHtml(d, true) + "</td></tr>";
       var el = d.status === "review" ? rvElapsed(d) : null;
       var price = d.status === "review"
         ? '<span class="lbl">시장</span><span class="b">' + esc((d.prelim && d.prelim.market) || d.market || "-") + '</span><span class="lbl">심사</span><span class="b">' + el + "일째</span>"
@@ -1073,7 +1136,9 @@
         (hasRatio
           ? '<div class="r4">' + (d.inst_demand_ratio != null ? "<span>수요예측<b>" + ratio(d.inst_demand_ratio) + "</b></span>" : "") +
             (d.retail_ratio != null ? "<span>일반청약<b>" + ratio(d.retail_ratio) + "</b></span>" : "") +
-            (d.offer_amount != null ? '<span class="amt">공모액<b>' + eok(d.offer_amount) + "억</b></span>" : "") + "</div>" : "") + "</a>";
+            (d.offer_amount != null ? '<span class="amt">공모액<b>' + eok(d.offer_amount) + "억</b></span>" : "") + "</div>" : "") +
+        (d.structure && (amendCount(d) || d.fee) ? '<div class="r4 r5">' + (amendCount(d) ? '<span class="am">정정<i>' + amendTop(d, 3).join(", ") + "</i></span>" : "") +
+          (d.fee && (d.fee.effective_rate != null || d.fee.base_rate != null) ? '<span class="amt">' + (d.fee.effective_rate != null ? "실효요율<b>" + pct2(d.fee.effective_rate, 2) : "기본수수료<b>" + pct2(d.fee.base_rate)) + "</b></span>" : "") + "</div>" : "") + "</a>";
     });
     cards += "</div>";
     var grp = "";
@@ -1413,6 +1478,61 @@
       '<p class="snote">공모비율은 공모주식수 ÷ 상장예정주식수, 수수료율은 인수단 인수대가 합계 ÷ 인수금액 합계(증권신고서 주요정보, 밴드 하단 기준)입니다. 성과수수료는 포함하지 않습니다.' +
       (V ? " 공모가 산정 근거는 증권신고서 &lsquo;공모가격에 대한 의견&rsquo;에서 규칙으로 읽은 값입니다" + (V.src ? " (" + dartLink(V.src) + ")" : "") + "." + (V.check === false ? ' <b class="warn-t">할인율·평가가액이 희망 밴드와 맞지 않아 원문 확인이 필요합니다.</b>' : "") : "") + "</p>", true);
   }
+  // 공모구조 조건(증권신고서 본문, 발행조건확정 신고서에서 읽은 값)
+  function condBlock(d) {
+    var s = d.structure, f = d.fee;
+    if (!s) return "";
+    var term = function (k, v, sub) { return '<div><span class="k">' + k + '</span><span class="v vt">' + v + "</span>" + (sub ? '<span class="s">' + sub + "</span>" : "") + "</div>"; };
+    var yn = function (v, y, n) { return v === true ? y || "있음" : v === false ? n || "없음" : '<span class="dim">–</span>'; };
+    var pb = s.putback, wr = s.warrant, m = s.mandatory_acq, c = s.contingent_acq, h = s.major_holder || {};
+    var cTxt = !c ? '<span class="dim">–</span>' : c.occurred === true ? "발생" : c.occurred === false ? "미발생" : '<span class="dim">판단 불가</span>';
+    var cSub = !c ? "" : c.occurred === true ? (c.amt ? eok(c.amt) + "억원" : "") + (c.shares ? (c.amt ? ", " : "") + int(c.shares) + "주" : "") + (c.basis ? ", " + esc(c.basis) : "")
+      : c.occurred === false ? (c.basis ? esc(c.basis) : "") : c.shares ? "취득 예정 표 " + int(c.shares) + "주" : "";
+    var html = '<div class="terms cond">' +
+      term("환매청구권", pb ? (pb.granted ? "부여" : "미부여") : '<span class="dim">–</span>', pb && pb.granted ? esc(pb.reason || "") + (pb.shares ? (pb.reason ? ", " : "") + int(pb.shares) + "주" : "") : "") +
+      term("주관사 신주인수권", wr ? (wr.granted ? (wr.shares ? int(wr.shares) + "<small>주</small>" : "부여") : "없음") : '<span class="dim">–</span>', wr && wr.ratio != null ? "공모주식의 " + pct2(wr.ratio) : "") +
+      term("우리사주 배정", s.esop_ratio != null ? pct2(s.esop_ratio) : '<span class="dim">–</span>') +
+      term("상장주선인 의무취득", !m ? '<span class="dim">–</span>' : m.na ? "해당 없음" : m.shares ? eok(m.amt) + "<small>억원</small>" : "없음", m && m.na ? "유가증권시장" : m && m.shares ? int(m.shares) + "주, " + pct2(m.ratio, 2) : "") +
+      term("조건부취득(인수업무규정)", cTxt, cSub) +
+      term("공동목적보유확약", yn(s.joint_lockup, "체결", "없음")) +
+      term("구주매출 비중", s.secondary_ratio != null ? pct2(s.secondary_ratio) : '<span class="dim">–</span>', "공모주식 중 구주") +
+      term("최대주주등 지분", h.before != null || h.after != null ? pct2(h.before) + " → " + pct2(h.after) : '<span class="dim">–</span>', [h.name ? esc(h.name) : "", h.type ? esc(h.type) : "", h.after_src ? "공모 후는 " + esc(h.after_src) : ""].filter(Boolean).join(", ")) +
+      term("모회사 상장(중복상장)", yn(s.dual_listing)) +
+      term("예심 재도전", yn(s.retry), s.retry ? "과거 철회, 미승인 이력" : "") +
+      term("코넥스 이전, 외국기업", s.konex ? "코넥스 이전" : s.foreign ? "외국기업" : s.konex === false && s.foreign === false ? "해당 없음" : '<span class="dim">–</span>') +
+      term("실효 인수수수료율", f ? (f.effective_rate != null ? pct2(f.effective_rate, 2) : f.base_rate != null ? pct2(f.base_rate) + '<small> 확정 전</small>' : '<span class="dim">–</span>') : '<span class="dim">–</span>',
+        f ? (f.base_rate != null ? "기본 " + pct2(f.base_rate) : "") + (f.incentive_rate ? ", 성과 " + pct2(f.incentive_rate) + (f.incentive_cond ? " " + esc(f.incentive_cond) : "") : f.incentive_cond === "미지급" ? ", 성과수수료 없음" : "") : "") +
+      "</div>";
+    var src = [s.src ? "본문 " + dartLink(s.src) : "", s.src_fixed ? "확정본 " + dartLink(s.src_fixed) : ""].filter(Boolean).join(", ");
+    html += '<p class="snote">실효요율은 확정본 총 인수대가 ÷ (확정 공모총액 + 상장규정 의무취득금액 + 인수업무규정 조건부취득금액)입니다. 확정가가 나오기 전에는 기본수수료율을 &lsquo;확정 전&rsquo;으로 표시합니다. ' +
+      "조건부취득은 신고서의 취득 예정 표만으로는 발생 여부를 알 수 없어, 확정본 문장이나 총 인수대가 역산으로 판단합니다." +
+      (f && f.incentive_text ? ' 성과수수료 원문: &ldquo;' + esc(f.incentive_text) + "&rdquo;" : "") + (src ? " 근거: " + src + "." : "") + "</p>";
+    return section("공모구조 조건", html, true);
+  }
+  // 정정 이력 타임라인(증권신고서 최초본, 기재정정, 발행조건확정)
+  function amendBlock(d) {
+    var fs = (d.filings || []).filter(function (f) { return f.doc_kind === "reg_equity" && !/첨부정정/.test(f.report_nm || ""); });
+    if (!fs.some(function (f) { return f.changes; })) return "";
+    var won = function (v) { return v.toLocaleString("ko-KR"); };
+    var band = function (b) { return !b ? "–" : b[0] === b[1] ? "확정 " + won(b[0]) : won(b[0]) + "~" + won(b[1]); };
+    var li = fs.map(function (f, i) {
+      var c = f.changes, kind = /발행조건확정/.test(f.report_nm) ? "확정본" : /기재정정/.test(f.report_nm) ? "기재정정" : i === 0 ? "최초 신고" : "신고서";
+      var h = '<li class="' + (c ? "on" : "") + '"><div class="tl-h"><b class="mono">' + esc(f.rcept_dt) + "</b><span>" + kind + "</span>" +
+        (c ? '<span class="dim">' + c.n + "개 항목</span>" : "") + (c && c.ordered ? '<span class="tag b-etc">정정요구 관련 ' + c.ordered + "</span>" : "") + dartLink(f.rcept_no, "원문") + "</div>";
+      if (!c) return h + "</li>";
+      h += '<div class="tl-t">' + (c.tags || []).map(function (t) { return atag(t, c.items && c.items[t] ? c.items[t].length : 0); }).join("") + "</div>";
+      if (c.band && c.band[0]) h += '<div class="tl-k">희망 밴드 ' + band(c.band[0]) + " → " + band(c.band[1]) + "원</div>";
+      else if (c.band) h += '<div class="tl-k">' + (c.band[1][0] === c.band[1][1] ? "공모가 " : "희망 밴드 ") + band(c.band[1]) + "원</div>";
+      (c.key || []).filter(function (k) { return k[0] === "일정"; }).slice(0, 2).forEach(function (k) { h += '<div class="tl-k">' + esc(k[1]) + " " + esc(k[2]) + " → " + esc(k[3]) + "</div>"; });
+      if (c.reason && !/^기재사항\s*정정$/.test(c.reason)) h += '<div class="tl-k dim">사유: ' + esc(c.reason) + "</div>";
+      var keys = Object.keys(c.items || {});
+      if (keys.length) h += '<details class="tl-d"><summary>세부 항목</summary>' + ATAGS.filter(function (t) { return c.items[t]; }).map(function (t) {
+        return '<div class="tl-i">' + atag(t) + c.items[t].map(esc).join(", ") + "</div>"; }).join("") + "</details>";
+      return h + "</li>";
+    }).join("");
+    return section("정정 이력", '<ol class="tl">' + li + "</ol>" +
+      '<p class="snote">정정신고서 앞부분의 정정사항 표(정정 항목, 사유, 정정 전후)를 항목별로 읽어 영역을 붙였습니다. 표가 없으면 직전 신고서와 섹션별로 비교했습니다. 영역 옆 숫자는 해당 영역의 정정 항목 수입니다.</p>', true, fs.filter(function (f) { return f.changes; }).length);
+  }
   function section(title, body, open, count) {
     return '<details class="sec"' + (open ? " open" : "") + "><summary>" + esc(title) +
       (count != null ? '<span class="cnt">' + count + "</span>" : "") + "</summary>" + body + "</details>";
@@ -1567,6 +1687,7 @@
     html += d1Block(d);
     html += '<div id="bandviz-slot"></div>';
     html += structBlock(d);
+    html += condBlock(d) + amendBlock(d);
     html += finBlock(d);
     html += lockupBlock(d);
     if (bc) html += bioDetail(bc, true, !!companyBlock(d)) + '<h3 class="bio-hd">공모 세부 정보<span>일정·공시·인수인·자금 사용</span></h3>';
@@ -1913,7 +2034,7 @@
   }
 
   // ================================================================ 통계 공통
-  var STAT_TABS = [["ov", "시장 추이"], ["px", "가격 결정"], ["af", "상장 후 성과"], ["uw", "주관사"], ["sc", "심사와 일정"], ["tc", "기술특례"], ["fl", "유통물량"]];
+  var STAT_TABS = [["ov", "시장 추이"], ["px", "가격 결정"], ["af", "상장 후 성과"], ["uw", "주관사"], ["sc", "심사와 일정"], ["tc", "기술특례"], ["fl", "유통물량"], ["ac", "공모 조건"]];
   // 검색창 '통계로 이동' 항목: [이름, 탭, 패널 id, 찾는 말]
   var STAT_ITEMS = [
     ["핵심 지표", "", "st-score", "요약 올해 작년 동기 비교"],
@@ -2332,6 +2453,71 @@
       '<p class="snote">심사기간은 예심 청구일부터 승인일까지(KIND), 신고서 제출부터 상장은 첫 증권신고서 제출일부터 상장일까지입니다. 기재정정 2회 이상은 [기재정정] 증권신고서가 2번 이상 나온 상장 건의 비율, 공모 철회 괄호는 철회÷(상장+철회)입니다.' + (sfOnlyUw() ? "" : " 예심 수치에는 업종, 등급 조건이 적용되지 않습니다.") + "</p></div></section>";
   }
 
+  // ---- 통계 「공모 조건」 탭: 정정 영역 추세, 많이 정정된 세부 항목, 주관사별 실효요율, 시장과 공모규모별 분포
+  function acPanels(wf, wt, unit) {
+    var base = data.deals.filter(function (d) { return d.structure && candOk(d, "ipo") && (state.spac || !isSpac(d)) && boardOk(d, state.board) && sampleOk(d); });
+    var inWin = function (dt) { if (!dt) return false; var m = mIdx(dt.slice(0, 7)); return m >= wf && m <= wt; };
+    var scope = '<p class="snote">최초 증권신고서 접수일이 2024년 1월 1일 이후인 딜과 진행 중인 딜만 집계합니다. 정정 영역은 기재정정 신고서 기준입니다.</p>';
+    // 1) 정정 영역 추세
+    var pu = unit === "month" ? "month" : "quarter";
+    var per = {}, docs = 0;
+    base.forEach(function (d) { amendDocs(d).forEach(function (f) {
+      if (!inWin(f.rcept_dt)) return;
+      var k = pu === "month" ? f.rcept_dt.slice(0, 7) : f.rcept_dt.slice(0, 4) + " " + (Math.floor((+f.rcept_dt.slice(5, 7) - 1) / 3) + 1) + "분기";
+      var o = per[k] || (per[k] = { n: 0 }); o.n++; docs++;
+      (f.changes.tags || []).forEach(function (t) { o[t] = (o[t] || 0) + 1; });
+    }); });
+    var ks = Object.keys(per).sort();
+    var mx = Math.max.apply(null, [1].concat(ks.map(function (k) { return ATAGS.reduce(function (a, t) { return a + (per[k][t] || 0); }, 0); })));
+    var bars = '<div class="acbars" role="img" aria-label="기간별 정정 영역 막대">' + ks.map(function (k) {
+      var o = per[k];
+      return '<div class="acb" title="' + esc(k) + " 기재정정 " + o.n + '건"><div class="acs">' + ATAGS.map(function (t, i) { return o[t] ? '<i class="t' + i + '" style="height:' + (o[t] / mx * 100) + '%"></i>' : ""; }).join("") +
+        '</div><span class="acl">' + (pu === "month" ? esc(k.slice(2).replace("-", ".")) : esc(k.slice(2, 4)) + "<br>" + esc(k.slice(5).replace("분기", "Q"))) + "</span></div>";
+    }).join("") + "</div>";
+    var tblT = table(["기간", "기재정정"].concat(ATAGS), ks.map(function (k) { return [esc(k), int(per[k].n)].concat(ATAGS.map(function (t) { return per[k][t] ? int(per[k][t]) : '<span class="dim">-</span>'; })); }),
+      ATAGS.map(function (_, i) { return i + 2; }).concat([1]));
+    var p1 = '<section class="panel sg g-ac wide" id="st-amend"><header><div><h2>정정 영역 추세</h2><p class="psub">' + (pu === "month" ? "월별" : "분기별") + " 기재정정 신고서 " + int(docs) + "건, 영역별 건수(한 신고서가 여러 영역에 걸치면 각각 셈)</p></div></header>" +
+      '<div class="pbody">' + (ks.length ? '<div class="aclg">' + ATAGS.map(function (t) { return atag(t); }).join("") + "</div>" + bars + '<details class="tv"><summary>표로 보기</summary>' + tblT + "</details>" : '<p class="muted">기간 안에 기재정정 신고서가 없습니다.</p>') + scope + "</div></section>";
+    // 2) 많이 정정된 세부 항목 Top 20
+    var fld = {};
+    base.forEach(function (d) { var seen = {}; amendDocs(d).forEach(function (f) {
+      if (!inWin(f.rcept_dt)) return;
+      Object.keys(f.changes.items || {}).forEach(function (t) { f.changes.items[t].forEach(function (x) {
+        var o = fld[x] || (fld[x] = { n: 0, d: 0, t: {} }); o.n++; o.t[t] = (o.t[t] || 0) + 1;
+        if (!seen[x]) { seen[x] = 1; o.d++; }
+      }); });
+    }); });
+    var top = Object.keys(fld).sort(function (a, b) { return fld[b].n - fld[a].n || fld[b].d - fld[a].d; }).slice(0, 20);
+    var mainTag = function (o) { return Object.keys(o.t).sort(function (a, b) { return o.t[b] - o.t[a]; })[0]; };
+    var p2 = '<section class="panel sg g-ac" id="st-amtop"><header><div><h2>많이 정정된 세부 항목 Top 20</h2><p class="psub">정정사항 표의 항목 이름 기준</p></div></header><div class="pbody">' +
+      table(["순위", "세부 항목", "영역", "정정 횟수", "딜 수"], top.map(function (x, i) { return [int(i + 1), esc(x), atag(mainTag(fld[x])), int(fld[x].n), int(fld[x].d)]; }), [3, 4], "actop") + "</div></section>";
+    // 3) 주관사별 평균 실효요율
+    var fx = base.filter(function (d) { return d.fee && d.fee.effective_rate != null && inWin(listDate(d) || d.first_filing_dt); });
+    var uw = {};
+    fx.forEach(function (d) { splitNames(d.lead_underwriters).map(uwKey).forEach(function (n) { (uw[n] = uw[n] || []).push(d); }); });
+    var avg = function (a) { a = a.filter(function (v) { return v != null; }); return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null; };
+    var uws = Object.keys(uw).sort(function (a, b) { return uw[b].length - uw[a].length || (a === FOCUS_NAME ? -1 : b === FOCUS_NAME ? 1 : a < b ? -1 : 1); });
+    var p3 = '<section class="panel sg g-ac" id="st-feeuw"><header><div><h2>주관사별 평균 실효요율</h2><p class="psub">확정본 기준 ' + int(fx.length) + "건, 공동 대표주관은 각 주관사에 모두 셈</p></div></header><div class=\"pbody\">" +
+      table(["대표주관", "건수", "평균 실효요율", "중앙값", "평균 기본수수료율", "성과수수료 반영"], uws.map(function (n) {
+        var a = uw[n], inc = a.filter(function (d) { return d.fee.base_rate != null && d.fee.effective_rate > d.fee.base_rate + 0.05; }).length;
+        return [esc(n), int(a.length), pct2(avg(a.map(function (d) { return d.fee.effective_rate; })), 2), pct2(median(a.map(function (d) { return d.fee.effective_rate; })), 2),
+          pct2(avg(a.map(function (d) { return d.fee.base_rate; })), 2), int(inc) + "건"];
+      }), [1, 2, 3, 4, 5], "acuw") +
+      '<p class="snote">실효요율 = 확정본 총 인수대가 ÷ (확정 공모총액 + 상장규정 의무취득금액 + 인수업무규정 조건부취득금액). 성과수수료 반영은 실효요율이 기본수수료율보다 0.05%p 넘게 높은 건수입니다.</p></div></section>';
+    // 4) 시장, 공모규모별 분포
+    var BK = [["200억 미만", 0, 2e10], ["200~500억", 2e10, 5e10], ["500~1,000억", 5e10, 1e11], ["1,000억 이상", 1e11, Infinity]];
+    var cell = function (a) { var v = a.map(function (d) { return d.fee.effective_rate; }); return a.length ? pct2(median(v), 2) + ' <span class="dim">(' + a.length + ")</span>" : '<span class="dim">-</span>'; };
+    var rowsM = Object.keys(BOARDS).map(function (b) { var a = fx.filter(function (d) { return d.board === b; });
+      return [esc(BOARDS[b])].concat(BK.map(function (k) { return cell(a.filter(function (d) { return d.offer_amount >= k[1] && d.offer_amount < k[2]; })); })).concat([cell(a)]); });
+    rowsM.push(["<b>전체</b>"].concat(BK.map(function (k) { return cell(fx.filter(function (d) { return d.offer_amount >= k[1] && d.offer_amount < k[2]; })); })).concat([cell(fx)]));
+    var p4 = '<section class="panel sg g-ac" id="st-feedist"><header><div><h2>시장, 공모규모별 실효요율</h2><p class="psub">칸은 실효요율 중앙값(건수), 공모규모는 확정 공모총액</p></div></header><div class="pbody">' +
+      table(["시장"].concat(BK.map(function (k) { return k[0]; })).concat(["전체"]), rowsM, [1, 2, 3, 4, 5], "acdist") + "</div></section>";
+    // 5) 공모구조 조건 비율
+    var cw = base.filter(function (d) { return inWin(listDate(d) || d.first_filing_dt); });
+    var p5 = '<section class="panel sg g-ac" id="st-cond"><header><div><h2>공모구조 조건 비율</h2><p class="psub">기간 안 ' + int(cw.length) + "건 중 조건에 해당하는 딜</p></div></header><div class=\"pbody\">" +
+      table(["조건", "건수", "비율"], CONDS.map(function (c) { var n = cw.filter(function (d) { return condOk(d, c[0]); }).length; return [c[1], int(n), cw.length ? pct2(n / cw.length * 100) : "-"]; }), [1, 2], "accond") + "</div></section>";
+    return p1 + '<div class="panels even">' + p2 + p3 + "</div>" + '<div class="panels even">' + p4 + p5 + "</div>";
+  }
   function renderStats() {
     document.title = "통계 · IPO Tracker";
     view = "stats";
@@ -2535,7 +2721,7 @@
         : '<div class="empty">선택한 조건에 상장 건이 없습니다.</div>') + "</div></section>";
 
     rest = '<div class="stack">' + sectorPanel + commitPanel(byK, keys, labels, unit, halfW, H - 10) + valPanel(deals) +
-      afterPanel(byK, keys, labels, unit, W, H) + bucketPanel(deals) + uwPanel(deals, wf, wt) + schedPanel(wf, wt, W, H) + techPanel + floatPanel(deals, periodText, W, halfW, H) + "</div>";
+      afterPanel(byK, keys, labels, unit, W, H) + bucketPanel(deals) + uwPanel(deals, wf, wt) + schedPanel(wf, wt, W, H) + techPanel + floatPanel(deals, periodText, W, halfW, H) + acPanels(wf, wt, unit) + "</div>";
     })();
     var stab = STAT_TABS.some(function (t) { return t[0] === state.sTab; }) ? state.sTab : "ov";
     var stabs = '<div class="stabs" role="tablist" aria-label="통계 분류">' + STAT_TABS.map(function (t) {

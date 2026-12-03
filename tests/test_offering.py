@@ -56,6 +56,14 @@ class StructureTest(unittest.TestCase):
         eff = offering.effective_rate(fee, 40_000_000_000, 1_000_000_000, None)
         self.assertAlmostEqual(eff, 5.976, places=3)
 
+    def test_esop_none_and_mand_table(self):
+        t = ("주2) | 우리사주조합에게 공모주식의 100분의 20의 범위에서 우선적으로 배정할 수 있으나, 금번 공모에서는 우리사주조합에 대한 우선배정을 진행하지 않습니다. |\n"
+             "취득자 | 증권의 종류 | 취득수량 | 취득금액 | 비 고 |\n"
+             "대신증권㈜ | 기명식보통주 | 30,000주 | 369,000,000원 | 코스닥시장 상장규정에 따른 상장주선인의 의무인수분 |\n")
+        st = offering.extract_structure(t, None, offered=1_000_000)
+        self.assertEqual(st["esop_ratio"], 0.0)
+        self.assertEqual(st["mandatory_acq"]["shares"], 30000)
+
     def test_holder_type(self):
         self.assertEqual(offering.holder_type("한앤코시멘트홀딩스 사모투자합자회사"), "PEF")
         self.assertEqual(offering.holder_type("케이비디지털플랫폼투자조합"), "FI")

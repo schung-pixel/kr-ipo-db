@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-STRUCT_VERSION = 1   # 추출 규칙이 바뀌면 올립니다(이전 버전 결과는 다시 읽음)
+STRUCT_VERSION = 2   # 추출 규칙이 바뀌면 올립니다(이전 버전 결과는 다시 읽음)
 
 _N = r"([\d,]{2,})"
 
@@ -184,7 +184,8 @@ def _esop(text: str) -> float | None:
     m = re.search(r"우리사주조합\s*배정\s*(?:비율|분)[^\d%]{0,30}?(?:[\d,]+\s*주\s*)?\(?\s*([\d.]+)\s*%", text)
     if m:
         return _f(m.group(1))
-    if re.search(r"우리사주조합[^.]{0,40}(?:배정하지\s*않|배정\s*(?:물량|주식)이?\s*없)", text):
+    if re.search(r"우리사주조합[^.]{0,80}?(?:배정하지\s*않|배정\s*(?:물량|주식)이?\s*없|우선\s*배정을?\s*(?:진행|실시)하지\s*않|"
+                 r"(?:금번|이번)\s*공모\s*(?:시|에서는|는|에는)\s*해당\s*사항이\s*없)", text):
         return 0.0
     return None
 
@@ -195,7 +196,12 @@ def _mandatory(text: str, offered: int | None, price: int | None, last: bool = F
             r"의무\s*인수\s*분\s*" + _N + r"\s*주",
             r"상장\s*주선인[^.]{0,60}?(?:사모의\s*방식으로\s*)?(?:인수|취득)하는\s*" + _N + r"\s*주"]
     shares = None
-    for p in pats:
+    for ln in text.split("\n"):   # 취득자 | 증권의 종류 | 취득수량 | 취득금액 | 비고 표
+        cs = _cells(ln)
+        if len(cs) >= 5 and re.search(r"상장\s*주선인[^|]{0,20}의무\s*(?:인수|취득)", cs[-1]) and _num(cs[2]):
+            shares = _num(cs[2])
+            break
+    for p in ([] if shares else pats):
         ms = [m for m in re.finditer(p, text) if _num(m.group(1))]
         if ms:
             shares = _num((ms[-1] if last else ms[0]).group(1))

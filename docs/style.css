@@ -1737,3 +1737,49 @@ table.mini.bio-heat td.hc small, table.mini.bio-heat td.hc b { white-space: nowr
   .panel > header:has(> .xh) > div:first-child { padding-right: 76px; }
   .panel > header > .xh { position: absolute; top: 11px; right: 12px; margin: 0; }
 }
+
+/* ===== 공모구조 조건, 정정 이력, 실효요율 (A안) ===== */
+:root { --at0: #4f7fe0; --at1: #e0732f; --at2: #c0392b; --at3: #8e5bd6; --at4: #6b7a90; --at5: #1b9e77; --at6: #b8921c; --at7: #d6457a; --at8: #2a9fb0; --at9: #8b949e; }
+.atag { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 500; line-height: 18px; padding: 0 7px; border-radius: 999px; white-space: nowrap; margin: 0 4px 4px 0; vertical-align: 1px; }
+.atag b { font-family: var(--f-mono); font-weight: 600; font-size: 10.5px; opacity: .8; }
+.atag.t0, .acs i.t0 { --c: var(--at0); } .atag.t1, .acs i.t1 { --c: var(--at1); } .atag.t2, .acs i.t2 { --c: var(--at2); } .atag.t3, .acs i.t3 { --c: var(--at3); } .atag.t4, .acs i.t4 { --c: var(--at4); }
+.atag.t5, .acs i.t5 { --c: var(--at5); } .atag.t6, .acs i.t6 { --c: var(--at6); } .atag.t7, .acs i.t7 { --c: var(--at7); } .atag.t8, .acs i.t8 { --c: var(--at8); } .atag.t9, .acs i.t9 { --c: var(--at9); }
+.atag { color: var(--c, var(--muted)); background: color-mix(in srgb, var(--c, var(--muted)) 14%, transparent); }
+/* 목록: 공모 조건 칩(가로 스크롤) */
+.cchips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 10px; align-items: center; }
+.cchips::-webkit-scrollbar { display: none; }
+.cchips .cc { flex: 0 0 auto; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--edge); background: var(--surface); color: var(--ink); font-size: 13px; white-space: nowrap; }
+.cchips .cc[aria-pressed="true"] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-soft); font-weight: 600; }
+.cchips .cc[aria-pressed="true"]::before { content: "✓ "; }
+@media (hover: hover) { .cchips .cc:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); } }
+table.deals th.c-amend, table.deals td.c-amend { min-width: 150px; }
+table.deals td.c-amend .atag { margin-bottom: 0; }
+table.deals th.c-eff, table.deals td.c-eff { white-space: nowrap; }
+.card .r5 { margin-top: 3px; }
+.card .r5 .am i { font-style: normal; color: var(--ink); margin-left: 3px; }
+/* 상세: 공모구조 조건 타일, 정정 이력 타임라인 */
+.terms.cond .v.vt { font-size: 16px; }
+.terms.cond .v small { font-size: 11px; color: var(--muted); }
+.tl { list-style: none; margin: 4px 0 6px; padding: 0 0 0 14px; border-left: 2px solid var(--line2); }
+.tl li { position: relative; padding: 0 0 12px 12px; }
+.tl li::before { content: ""; position: absolute; left: -21px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--line2); box-shadow: 0 0 0 3px var(--surface); }
+.tl li.on::before { background: var(--accent); }
+.tl-h { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; font-size: 13px; }
+.tl-h a { margin-left: auto; font-size: 12px; }
+.tl-t { margin-top: 5px; }
+.tl-k { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.tl-d { margin-top: 3px; }
+.tl-d summary { font-size: 12px; color: var(--muted); cursor: pointer; }
+.tl-i { font-size: 12px; line-height: 1.6; margin: 4px 0; }
+/* 통계: 정정 영역 막대 */
+.stat-page[data-st="ac"] .sg.g-ac { display: grid; }
+.aclg { margin: 0 0 6px; }
+.acbars { display: flex; align-items: stretch; gap: 6px; height: 190px; padding: 4px 2px 0; overflow-x: auto; }
+.acb { flex: 1 0 28px; display: flex; flex-direction: column; min-width: 28px; }
+.acs { flex: 1; display: flex; flex-direction: column-reverse; justify-content: flex-start; }
+.acs i { display: block; background: var(--c); min-height: 2px; }
+.acs i:last-child { border-radius: 4px 4px 0 0; }
+.acl { font-size: 10.5px; color: var(--muted); text-align: center; margin-top: 4px; line-height: 1.2; font-family: var(--f-mono); white-space: nowrap; }
+table.mini.actop td:nth-child(2) { white-space: normal; }
+.terms.cond .v.vt { font-size: 15px; white-space: normal; overflow-wrap: anywhere; }
+table.mini.actop td:first-child, table.mini.actop th:first-child { width: 3em; color: var(--muted); }

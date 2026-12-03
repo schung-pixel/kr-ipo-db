@@ -341,7 +341,7 @@ def _struct_view(conn, deals: list) -> None:
             "foreign": d.get("corp_code") in kdr or "증권예탁증권" in stk,
             "src": src.get("full"), "src_fixed": src.get("fixed"),
         }
-        final_total = (fee.get("uw_amount") or d.get("offer_amount")) if d.get("final_price") else None
+        final_total = (d.get("offer_amount") or fee.get("uw_amount")) if d.get("final_price") else None
         tot = fee.get("total_consideration")
         if cont and cont.get("occurred") is None and tot and final_total and cont.get("amt"):
             # 확정본 총 인수대가를 역산해 조건부취득분이 수수료 산정 기준에 들어갔는지(발생했는지) 판단합니다.
@@ -353,6 +353,8 @@ def _struct_view(conn, deals: list) -> None:
             elif rnd(r1) and not rnd(r2):
                 cont["occurred"], cont["basis"] = False, "인수대가 역산"
         eff = effective_rate(fee, final_total, (mand or {}).get("amt"), cont["amt"] if cont and cont.get("occurred") else None)
+        if eff is not None and not (0.05 <= eff <= 15):   # 표를 잘못 읽은 경우(확인 불가)는 비움
+            eff = None
         d["fee"] = {
             "base_rate": fee.get("base_rate"), "incentive_text": (fee.get("incentive_text") or "")[:180] or None, "incentive_rate": fee.get("incentive_rate"),
             "incentive_cond": fee.get("incentive_cond"), "total_consideration": fee.get("total_consideration"),
