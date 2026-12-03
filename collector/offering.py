@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-STRUCT_VERSION = 2   # 추출 규칙이 바뀌면 올립니다(이전 버전 결과는 다시 읽음)
+STRUCT_VERSION = 3   # 추출 규칙이 바뀌면 올립니다(이전 버전 결과는 다시 읽음)
 
 _N = r"([\d,]{2,})"
 
@@ -190,17 +190,30 @@ def _esop(text: str) -> float | None:
     return None
 
 
+def _acq_rows(text: str, note_pat: str):
+    """취득 내역 표에서 비고가 note_pat인 행의 (취득수량 합계, 취득금액 합계). 공동주관이면 주관사별로 행이 나뉘므로 더합니다."""
+    sh = amt = 0
+    hit = False
+    for ln in text.split("\n"):
+        cs = _cells(ln)
+        if len(cs) >= 4 and re.search(note_pat, cs[-1]) and _num(cs[2]):
+            sh += _num(cs[2])
+            amt += _num(cs[3]) or 0
+            hit = True
+        elif hit:
+            break   # 첫 표의 연속된 행만(요약정보와 본문에 같은 표가 반복됨)
+    return (sh, amt or None) if hit else None
+
+
 def _mandatory(text: str, offered: int | None, price: int | None, last: bool = False) -> dict | None:
     """상장규정상 상장주선인 의무인수(취득). 주식수, 금액(가격 × 주식수, 원문 금액이 있으면 원문), 공모주식 대비 비율"""
     pats = [r"상장\s*주선인\s*(?:의\s*)?의무\s*(?:인수|취득)\s*(?:분|물량|주식\s*수|수량)?\s*(?:은|는|:)?\s*" + _N + r"\s*주",
             r"의무\s*인수\s*분\s*" + _N + r"\s*주",
             r"상장\s*주선인[^.]{0,60}?(?:사모의\s*방식으로\s*)?(?:인수|취득)하는\s*" + _N + r"\s*주"]
     shares = None
-    for ln in text.split("\n"):   # 취득자 | 증권의 종류 | 취득수량 | 취득금액 | 비고 표
-        cs = _cells(ln)
-        if len(cs) >= 5 and re.search(r"상장\s*주선인[^|]{0,20}의무\s*(?:인수|취득)", cs[-1]) and _num(cs[2]):
-            shares = _num(cs[2])
-            break
+    got = _acq_rows(text, r"상장\s*주선인[^|]{0,20}의무\s*(?:인수|취득)")   # 취득자 | 증권의 종류 | 취득수량 | 취득금액 | 비고 표
+    if got:
+        shares = got[0]
     for p in ([] if shares else pats):
         ms = [m for m in re.finditer(p, text) if _num(m.group(1))]
         if ms:
@@ -231,11 +244,9 @@ def _contingent(full: str, fixed: str | None, price: int | None = None) -> dict 
     for doc in (fixed, full):
         if not doc:
             continue
-        for ln in doc.split("\n"):
-            cs = _cells(ln)
-            if len(cs) >= 4 and re.search(r"의무\s*배정\s*수량\s*미달|의무\s*보유\s*확약[^|]{0,40}미달", cs[-1]) and _num(cs[2]):
-                planned = {"shares": _num(cs[2]), "amt": _num(cs[3])}
-                break
+        got = _acq_rows(doc, r"의무\s*배정\s*수량\s*미달|의무\s*보유\s*확약[^|]{0,40}미달")
+        if got:
+            planned = {"shares": got[0], "amt": got[1]}
         if planned:
             break
     rule = planned is not None or re.search(r"잠재\s*배정\s*물량의\s*40\s*%|확약[^.]{0,60}40\s*%[^.]{0,40}미달", full or "")
