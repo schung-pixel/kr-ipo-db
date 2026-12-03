@@ -795,6 +795,92 @@ def save_deal_val(conn, deal_id: str, corp_code: str, data: dict, tried: list, n
         "parser_version": VAL_VERSION, "fetched_at": now}, volatile=("fetched_at",))
 
 
+STRUCT_MIN_DATE = "2024-01-01"   # 공모구조, 수수료, 정정 태깅 대상: 이 날 이후 최초 신고 딜과 진행 중인 딜
+_ONGOING = ("filed", "price_fixed", "approved", "review")
+
+
+def _struct_deals(conn, min_date: str = STRUCT_MIN_DATE) -> list:
+    """대상 딜: [(deal_id, corp_code, 증권신고서 목록)]. 스팩은 제외."""
+    cands = conn.execute(
+        "SELECT d.deal_id, d.corp_code, d.first_filing_dt, d.status, COALESCE(c.corp_name, f.corp_name) AS corp_name "
+        "FROM ipo_deal d LEFT JOIN company c USING (corp_code) LEFT JOIN filing f ON f.rcept_no = d.first_rcept_no "
+        "WHERE d.is_ipo_candidate=1 AND COALESCE(d.doc_signal, 1) != 0").fetchall()
+    alls = _group(conn)[1]
+    out = []
+    for c in sorted(cands, key=lambda r: r["first_filing_dt"] or "", reverse=True):
+        if c["deal_id"] not in alls:
+            continue
+        if (c["first_filing_dt"] or "") < min_date and c["status"] not in _ONGOING:
+            continue
+        nm = c["corp_name"] or ""
+        if "기업인수목적" in nm or "스팩" in nm:
+            continue
+        regs = [f for f in alls[c["deal_id"]] if f["doc_kind"] == "reg_equity"]
+        if regs:
+            out.append((c["deal_id"], c["corp_code"], regs))
+    return out
+
+
+def _full_body(f) -> bool:
+    nm = f["report_nm"] or ""
+    return not any(k in nm for k in ("발행조건확정", "첨부정정", "정정제출요구"))
+
+
+def struct_plan(conn, min_date: str = STRUCT_MIN_DATE) -> list:
+    """공모구조, 수수료 추출 계획: [(deal_id, corp_code, 본문 접수번호, 확정본 접수번호|None)].
+    본문은 전문이 실린 가장 최근 신고서, 확정본은 가장 최근 [발행조건확정] 신고서입니다."""
+    from .offering import STRUCT_VERSION
+    done = {r["deal_id"]: r for r in conn.execute("SELECT deal_id, srcs, parser_version FROM deal_struct")}
+    plan = []
+    for deal_id, corp, regs in _struct_deals(conn, min_date):
+        full = [f["rcept_no"] for f in regs if _full_body(f)]
+        fixed = [f["rcept_no"] for f in regs if "발행조건확정" in (f["report_nm"] or "")]
+        if not full:
+            continue
+        key = f"{full[-1]}|{fixed[-1] if fixed else ''}"
+        d = done.get(deal_id)
+        if d and d["srcs"] == key and (d["parser_version"] or 0) >= STRUCT_VERSION:
+            continue
+        plan.append((deal_id, corp, full[-1], fixed[-1] if fixed else None))
+    return plan
+
+
+def save_deal_struct(conn, deal_id: str, corp_code: str, data: dict, srcs: str, now: str) -> None:
+    import json as _json
+    from .offering import STRUCT_VERSION
+    upsert(conn, "deal_struct", "deal_id", {
+        "deal_id": deal_id, "corp_code": corp_code, "data": _json.dumps(data, ensure_ascii=False, sort_keys=True),
+        "srcs": srcs, "status": "ok" if data else "not_found", "parser_version": STRUCT_VERSION, "fetched_at": now},
+        volatile=("fetched_at",))
+
+
+def change_plan(conn, min_date: str = STRUCT_MIN_DATE) -> list:
+    """정정 태깅 계획: [(deal_id, 정정 신고서 접수번호, 직전 본문 신고서 접수번호|None)].
+    [기재정정]과 [발행조건확정] 신고서를 접수 순서대로 처리합니다([첨부추가], [첨부정정]은 본문 변경이 없어 제외)."""
+    from .amend import AMEND_VERSION
+    done = {r["rcept_no"]: r["parser_version"] or 0 for r in conn.execute("SELECT rcept_no, parser_version FROM filing_change")}
+    plan = []
+    for deal_id, _corp, regs in _struct_deals(conn, min_date):
+        prev = None
+        for f in regs:
+            nm = f["report_nm"] or ""
+            if ("기재정정" in nm or "발행조건확정" in nm) and done.get(f["rcept_no"], 0) < AMEND_VERSION:
+                plan.append((deal_id, f["rcept_no"], prev))
+            if _full_body(f):
+                prev = f["rcept_no"]
+    plan.sort(key=lambda x: x[1])
+    return plan
+
+
+def save_filing_change(conn, rcept_no: str, deal_id: str, data: dict, now: str) -> None:
+    import json as _json
+    from .amend import AMEND_VERSION
+    upsert(conn, "filing_change", "rcept_no", {
+        "rcept_no": rcept_no, "deal_id": deal_id, "data": _json.dumps(data, ensure_ascii=False, sort_keys=True),
+        "status": "ok" if data.get("items") else "empty", "parser_version": AMEND_VERSION, "fetched_at": now},
+        volatile=("fetched_at",))
+
+
 def result_plan(conn) -> list:
     """증권발행실적보고서 추출 계획: [(corp_code, rcept_no)] 후보 딜의 가장 최근 보고서 중 미추출·구버전 건."""
     from .doctext import PARSER_VERSION

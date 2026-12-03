@@ -352,3 +352,24 @@ CREATE TABLE IF NOT EXISTS field_source (
   created_at    TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_field_source_deal ON field_source (deal_id);
+
+-- 공모구조 조건과 인수수수료(전문이 실린 최신 신고서 + 발행조건확정 신고서). 2024년 이후 최초 신고 딜과 진행 중인 딜
+CREATE TABLE IF NOT EXISTS deal_struct (
+    deal_id        TEXT PRIMARY KEY,
+    corp_code      TEXT,
+    data           TEXT,       -- JSON: structure, fee, src(full, fixed)
+    srcs           TEXT,       -- 읽은 접수번호 "본문|확정본"(새 신고서가 나오면 다시 읽음)
+    status         TEXT,
+    parser_version INTEGER,
+    fetched_at     TEXT
+);
+
+-- 정정 신고서(기재정정, 발행조건확정)별 변경 내용과 태그
+CREATE TABLE IF NOT EXISTS filing_change (
+    rcept_no       TEXT PRIMARY KEY,
+    deal_id        TEXT,
+    data           TEXT,       -- JSON: method, reason, tags, items[], band_before, band_after
+    status         TEXT,
+    parser_version INTEGER,
+    fetched_at     TEXT
+);

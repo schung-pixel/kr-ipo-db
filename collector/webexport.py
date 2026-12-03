@@ -11,7 +11,7 @@ from pathlib import Path
 
 from . import store
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2   # 2: structure, fee, filings[].changes 추가(추가만, 기존 필드 유지)
 
 DEAL_FIELDS = (
     "deal_id", "corp_code", "first_rcept_no", "first_filing_dt", "latest_rcept_no",
@@ -252,6 +252,115 @@ def _val_view(v: dict, d: dict):
     return out
 
 
+def _change_view(c: dict) -> dict:
+    """정정 내용(앱용 축약형). items는 [태그, 세부 항목] 목록, key는 일정, 밴드, 확정가 등 주요 변경의 전후 값."""
+    items = c.get("items") or []
+    key = []
+    for it in items:
+        if it.get("tag") in ("밴드", "확정가") or (it.get("tag") == "일정" and it.get("section") == "공모일정"):
+            if it.get("before") or it.get("after"):
+                key.append([it["tag"], it.get("field"), (it.get("before") or "")[:70], (it.get("after") or "")[:70]])
+        if len(key) >= 4:
+            break
+    out = {"tags": c.get("tags") or [], "method": c.get("method"), "n": len(items),
+           "items": {}, "key": key}
+    for it in items[:40]:
+        out["items"].setdefault(it.get("tag") or "기타", []).append((it.get("field") or "")[:40])
+    if c.get("reason"):
+        out["reason"] = c["reason"][:60]
+    if c.get("band_after") and c.get("band_before") != c.get("band_after"):
+        out["band"] = [c.get("band_before"), c.get("band_after")]
+    if any(it.get("ordered") for it in items):
+        out["ordered"] = sum(1 for it in items if it.get("ordered"))
+    return out
+
+
+def _struct_view(conn, deals: list) -> None:
+    """공모구조 조건(structure), 인수수수료(fee), 정정 신고서별 변경 내용(filings[].changes)을 붙입니다.
+    대상 밖(2024년 이전 최초 신고이고 진행 중이 아닌 딜)은 structure, fee를 None으로 둡니다."""
+    from . import kind
+    from .offering import effective_rate
+    sd = {r["deal_id"]: json.loads(r["data"]) for r in conn.execute("SELECT deal_id, data FROM deal_struct") if r["data"]}
+    ch = {r["rcept_no"]: json.loads(r["data"]) for r in conn.execute("SELECT rcept_no, data FROM filing_change") if r["data"]}
+    listed = {r[0] for r in conn.execute("SELECT name_key FROM kind_corp")}
+    kdr = {r[0] for r in conn.execute(
+        "SELECT DISTINCT corp_code FROM filing WHERE doc_kind='reg_equity' AND report_nm LIKE '%증권예탁증권%'")}
+    fails: dict = {}
+    for r in conn.execute("SELECT name_key, filed_dt, decided_dt, result FROM kind_review"):
+        if r["result"] and re.search(r"철회|미승인|부적격", r["result"]):
+            fails.setdefault(r["name_key"], []).append(r["decided_dt"] or r["filed_dt"] or "")
+    by_corp: dict = {}
+    for d in deals:
+        by_corp.setdefault(d.get("corp_code"), []).append(d)
+    for d in deals:
+        for f in d.get("filings") or []:
+            c = ch.get(f["rcept_no"])
+            if c is not None:
+                f["changes"] = _change_view(c)
+        x = sd.get(d["deal_id"])
+        if not x:
+            d["structure"] = d["fee"] = None
+            continue
+        st, fee, src = x.get("structure") or {}, x.get("fee") or {}, x.get("src") or {}
+        price = d.get("final_price") or d.get("offer_price_low")
+        mand = dict(st.get("mandatory_acq") or {}) or None
+        if mand and mand.get("shares") is not None and price and not mand.get("na"):
+            if mand.get("cap"):   # 확정가 기준 취득금액 상한(예: 10억원)
+                mand["shares"] = min(mand["shares"], mand["cap"] // price)
+            mand["amt"] = mand["shares"] * price
+            if d.get("shares_offered"):
+                mand["ratio"] = round(mand["shares"] / d["shares_offered"] * 100, 2)
+        cont = dict(st.get("contingent_acq") or {}) or None
+        if cont and cont.get("shares") and d.get("final_price"):
+            cont["amt"] = cont["shares"] * d["final_price"]
+        mh = dict(st.get("major_holder") or {})
+        if mh.get("after") is None:   # 유통물량 표의 최대주주등 상장 후 지분율로 보완
+            g = [x for x in ((d.get("lockup") or {}).get("groups") or []) if x.get("category") == "최대주주등"]
+            if g and all(x.get("pct") is not None for x in g):
+                mh["after"], mh["after_src"] = round(sum(x["pct"] for x in g), 2), "유통물량 표"
+        name = mh.get("name")
+        dual = None
+        if name and mh.get("type") == "법인":
+            dual = kind.name_key(name) in listed
+        elif mh.get("type") in ("개인", "PEF", "FI"):
+            dual = False
+        sec = d.get("secondary_shares")
+        nk = kind.name_key(d.get("corp_name") or "")
+        f0 = (d.get("prelim") or {}).get("filed_dt") or d.get("first_filing_dt") or ""
+        retry = any(x and x < f0 for x in fails.get(nk, [])) or any(
+            o is not d and o.get("status") == "withdrawn" and (o.get("first_filing_dt") or "") < (d.get("first_filing_dt") or "")
+            for o in by_corp.get(d.get("corp_code"), []))
+        stk = " ".join(str(s.get("stksen") or "") for s in d.get("securities") or [])
+        d["structure"] = {
+            "putback": st.get("putback"), "warrant": st.get("warrant"), "esop_ratio": st.get("esop_ratio"),
+            "mandatory_acq": {k: mand.get(k) for k in ("shares", "amt", "ratio", "na") if k in mand} if mand else None,
+            "contingent_acq": cont, "joint_lockup": st.get("joint_lockup"),
+            "secondary_ratio": round(sec / d["shares_offered"] * 100, 1) if sec and d.get("shares_offered") else (0.0 if d.get("shares_offered") else None),
+            "major_holder": {k: mh.get(k) for k in ("before", "after", "name", "type", "after_src") if mh.get(k) is not None} or None,
+            "dual_listing": dual, "retry": bool(retry), "konex": st.get("konex"),
+            "foreign": d.get("corp_code") in kdr or "증권예탁증권" in stk,
+            "src": src.get("full"), "src_fixed": src.get("fixed"),
+        }
+        final_total = (fee.get("uw_amount") or d.get("offer_amount")) if d.get("final_price") else None
+        tot = fee.get("total_consideration")
+        if cont and cont.get("occurred") is None and tot and final_total and cont.get("amt"):
+            # 확정본 총 인수대가를 역산해 조건부취득분이 수수료 산정 기준에 들어갔는지(발생했는지) 판단합니다.
+            r1 = tot / (final_total + ((mand or {}).get("amt") or 0)) * 100
+            r2 = tot / (final_total + ((mand or {}).get("amt") or 0) + cont["amt"]) * 100
+            rnd = lambda r: abs(r * 20 - round(r * 20)) < 0.004   # 0.05%p 단위로 떨어지는지
+            if rnd(r2) and not rnd(r1):
+                cont["occurred"], cont["basis"] = True, "인수대가 역산"
+            elif rnd(r1) and not rnd(r2):
+                cont["occurred"], cont["basis"] = False, "인수대가 역산"
+        eff = effective_rate(fee, final_total, (mand or {}).get("amt"), cont["amt"] if cont and cont.get("occurred") else None)
+        d["fee"] = {
+            "base_rate": fee.get("base_rate"), "incentive_text": (fee.get("incentive_text") or "")[:180] or None, "incentive_rate": fee.get("incentive_rate"),
+            "incentive_cond": fee.get("incentive_cond"), "total_consideration": fee.get("total_consideration"),
+            "effective_rate": eff, "basis": "final" if eff is not None else "base",
+            "src": src.get("fixed") if eff is not None else src.get("full"),
+        }
+
+
 def build_payload(conn) -> dict:
     deals = _rows(conn, f"SELECT {','.join('d.' + f for f in DEAL_FIELDS)}, "
                         "COALESCE(c.corp_name, f.corp_name) AS corp_name, c.corp_cls, c.stock_code, "
@@ -441,6 +550,8 @@ def build_payload(conn) -> dict:
         pay = _first_date(d.get("payment_raw"))
         if pay and pay >= (_date.today() - __import__("datetime").timedelta(days=14)).isoformat():
             d["listing_est"], d["listing_est_days"] = _add_bizdays(pay, off), off
+
+    _struct_view(conn, deals)
 
     # 예심 이력(KIND): 청구·승인·철회 전체. 같은 회사의 이후 DART 딜이 있으면 연결합니다.
     by_key = {}

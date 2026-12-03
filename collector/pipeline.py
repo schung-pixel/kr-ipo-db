@@ -5,7 +5,7 @@ import os
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from . import doctext, financials, lockup, store
+from . import amend, doctext, financials, lockup, offering, store
 from .dart import FATAL_STATUS, DartError, DartQuotaExceeded
 from .parse import windows
 
@@ -265,6 +265,104 @@ def _collect_valuations(client, conn, now, stats, log, workers, budget):
     return budget
 
 
+def _fetch_rows(pf, no, stats, log, tried):
+    """원문(행 보존 텍스트)을 받습니다. 한도 초과면 None과 함께 stats["quota_hit"]를 세웁니다."""
+    try:
+        return pf.document(no)
+    except DartQuotaExceeded:
+        stats["quota_hit"] = True
+        log("DART 일일 요청 한도 도달: 남은 원문은 다음 실행에서 이어서 처리합니다.")
+        return None
+    except DartError as exc:
+        if exc.status in FATAL_STATUS:
+            raise
+        _kind(stats, "조회:" + str(getattr(exc, "status", "") or type(exc).__name__))
+    except Exception as exc:
+        stats["errors"] += 1
+        _kind(stats, "처리:" + type(exc).__name__)
+    tried.add(no)
+    return ""
+
+
+def _collect_structs(client, conn, now, stats, log, workers, budget):
+    """공모구조 조건과 인수수수료(2024년 이후 최초 신고 딜과 진행 중인 딜)."""
+    plan = store.struct_plan(conn, min_date=os.environ.get("STRUCT_MIN_DATE", store.STRUCT_MIN_DATE))
+    cap = os.environ.get("STRUCT_MAX")
+    if cap:
+        plan = plan[: int(cap)]
+    order = [no for _, _, full, fixed in plan for no in (full, fixed) if no]
+    pf = _Prefetch(client, order[: budget if budget is not None else None], workers, ahead=workers * 3, fetch=doc_rows)
+    deal = {r["deal_id"]: r for r in conn.execute(
+        "SELECT deal_id, shares_offered, final_price, offer_price_low, market FROM ipo_deal")}
+    for deal_id, corp, full, fixed in plan:
+        if stats["quota_hit"] or (budget is not None and budget < (2 if fixed else 1)):
+            break
+        tried: set = set()
+        ft = _fetch_rows(pf, full, stats, log, tried)
+        if ft is None:
+            break
+        xt = _fetch_rows(pf, fixed, stats, log, tried) if fixed else None
+        if fixed and xt is None:
+            break
+        if budget is not None:
+            budget -= 1 + (1 if fixed else 0)
+        if not ft:
+            continue
+        d = deal.get(deal_id) or {}
+        try:
+            st = offering.extract_structure(ft, xt or None, d["shares_offered"] if d else None, None,
+                                            d["market"] if d else None)
+            fee = offering.extract_fee(ft, xt or None)
+        except Exception as exc:
+            _kind(stats, "구조추출:" + type(exc).__name__)
+            continue
+        data = {"structure": st, "fee": fee, "src": {"full": full, "fixed": fixed if xt else None}}
+        store.save_deal_struct(conn, deal_id, corp, data, f"{full}|{fixed or ''}", now)
+        conn.commit()
+        stats["structs"] += 1
+    pf.close()
+    return budget
+
+
+def _collect_changes(client, conn, now, stats, log, workers, budget):
+    """정정 신고서별 변경 내용 태깅(1차 정정사항 표, 2차 직전 버전과 섹션 비교)."""
+    plan = store.change_plan(conn, min_date=os.environ.get("STRUCT_MIN_DATE", store.STRUCT_MIN_DATE))
+    cap = os.environ.get("CHANGE_MAX")
+    if cap:
+        plan = plan[: int(cap)]
+    pf = _Prefetch(client, [no for _, no, _ in plan][: budget if budget is not None else None], workers,
+                   ahead=workers * 3, fetch=doc_rows)
+    for deal_id, no, prev in plan:
+        if stats["quota_hit"] or (budget is not None and budget <= 0):
+            break
+        tried: set = set()
+        text = _fetch_rows(pf, no, stats, log, tried)
+        if text is None:
+            break
+        if budget is not None:
+            budget -= 1
+        if not text:
+            continue
+        try:
+            got = amend.parse_table(text)
+            if (not got or not got["items"]) and prev:
+                pt = _fetch_rows(pf, prev, stats, log, tried)
+                if pt is None:
+                    break
+                if budget is not None:
+                    budget -= 1
+                got = amend.analyze(text, pt or None)
+            got = got or {"method": "table", "reason": amend.doc_reason(text), "items": [], "tags": []}
+        except Exception as exc:
+            _kind(stats, "정정추출:" + type(exc).__name__)
+            continue
+        store.save_filing_change(conn, no, deal_id, got, now)
+        conn.commit()
+        stats["changes"] += 1
+    pf.close()
+    return budget
+
+
 def _kind(stats: dict, key: str) -> None:
     stats["error_kinds"][key] = stats["error_kinds"].get(key, 0) + 1
 
@@ -499,6 +597,16 @@ def collect(client, conn, bgn: date, end: date, max_corps: int | None = None,
     stats["valuations"] = 0
     if lockups and not stats["quota_hit"] and (budget is None or budget > 0):
         budget = _collect_valuations(client, conn, now, stats, log, workers, budget)
+
+    # 3-7) 공모구조 조건, 인수수수료(증권신고서 본문과 발행조건확정 신고서)
+    stats["structs"] = 0
+    if lockups and not stats["quota_hit"] and (budget is None or budget > 0):
+        budget = _collect_structs(client, conn, now, stats, log, workers, budget)
+
+    # 3-8) 정정 신고서별 변경 내용 태깅
+    stats["changes"] = 0
+    if lockups and not stats["quota_hit"] and (budget is None or budget > 0):
+        budget = _collect_changes(client, conn, now, stats, log, workers, budget)
 
     # 4) IPO 후보 기업 개황 (신규 또는 비상장 상태로 오래된 건만 갱신)
     candidates = [r["corp_code"] for r in conn.execute(
