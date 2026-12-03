@@ -907,15 +907,28 @@
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, legacy);
     else legacy();
   }
+  var dlNs = null;   // 아티팩트 화면: 내려받기는 플랫폼 downloads 기능으로만 가능
+  if (EMBED && window.claude && typeof window.claude.use === "function") {
+    try { window.claude.use("downloads").then(function (n) { dlNs = n; }, function () {}); } catch (e) { dlNs = null; }
+  }
   function saveCsv(text, fname) {
+    var alt = function (msg) { showText(text, fname, msg); };
+    if (EMBED) {
+      if (!dlNs) { alt("이 화면에서는 내려받기를 할 수 없습니다. 아래 내용을 복사해 메모장에 붙여 넣고 .csv로 저장하세요."); return; }
+      dlNs.save({ filename: fname, data: text }).then(function () { toast(fname + " 저장"); }, function (e) {
+        if (e && e.code === "declined") toast("저장을 취소했습니다");
+        else if (e && e.code === "rate_limited") toast("잠시 후 다시 눌러 주세요");
+        else alt("내려받기를 할 수 없는 환경입니다. 아래 내용을 복사해 .csv로 저장하세요.");
+      });
+      return;
+    }
     try {
       var url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
       var a = document.createElement("a");
       a.href = url; a.download = fname; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
       toast(fname + " 저장");
-      if (EMBED) setTimeout(function () { showText(text, fname, "내려받기가 되지 않았다면 아래 내용을 복사해 메모장에 붙여 넣고 .csv로 저장하세요."); }, 400);
-    } catch (e) { showText(text, fname, "내려받기를 할 수 없는 환경입니다. 아래 내용을 복사해 .csv로 저장하세요."); }
+    } catch (e) { alt("내려받기를 할 수 없는 환경입니다. 아래 내용을 복사해 .csv로 저장하세요."); }
   }
   function showText(text, title, msg) {   // 클립보드와 내려받기가 모두 막힌 환경(아티팩트 iframe 등)의 대체 창
     var w = document.createElement("div");
