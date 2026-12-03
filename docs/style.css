@@ -1745,13 +1745,6 @@ table.mini.bio-heat td.hc small, table.mini.bio-heat td.hc b { white-space: nowr
 .atag.t0, .acs i.t0 { --c: var(--at0); } .atag.t1, .acs i.t1 { --c: var(--at1); } .atag.t2, .acs i.t2 { --c: var(--at2); } .atag.t3, .acs i.t3 { --c: var(--at3); } .atag.t4, .acs i.t4 { --c: var(--at4); }
 .atag.t5, .acs i.t5 { --c: var(--at5); } .atag.t6, .acs i.t6 { --c: var(--at6); } .atag.t7, .acs i.t7 { --c: var(--at7); } .atag.t8, .acs i.t8 { --c: var(--at8); } .atag.t9, .acs i.t9 { --c: var(--at9); }
 .atag { color: var(--c, var(--muted)); background: color-mix(in srgb, var(--c, var(--muted)) 14%, transparent); }
-/* 목록: 공모 조건 칩(가로 스크롤) */
-.cchips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 10px; align-items: center; }
-.cchips::-webkit-scrollbar { display: none; }
-.cchips .cc { flex: 0 0 auto; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--edge); background: var(--surface); color: var(--ink); font-size: 13px; white-space: nowrap; }
-.cchips .cc[aria-pressed="true"] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-soft); font-weight: 600; }
-.cchips .cc[aria-pressed="true"]::before { content: "✓ "; }
-@media (hover: hover) { .cchips .cc:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); } }
 table.deals th.c-amend, table.deals td.c-amend { min-width: 150px; }
 table.deals td.c-amend .atag { margin-bottom: 0; }
 table.deals th.c-eff, table.deals td.c-eff { white-space: nowrap; }

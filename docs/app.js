@@ -720,6 +720,7 @@
     if (secs.length) a.push({ k: "sector", t: secs[0] + (secs.length > 1 ? " 외 " + (secs.length - 1) : "") });
     if (state.focus) a.push({ k: "focus", t: FOCUS_SHORT + (state.focus === "lead" ? " 대표주관" : " 참여") });
     if (state.spac !== DEFAULTS.spac) a.push({ k: "spac", t: state.spac ? "스팩 포함" : "스팩 제외" });
+    multi("cond").forEach(function (c) { var x = CONDS.filter(function (y) { return y[0] === c; })[0]; if (x) a.push({ k: "cond", v: c, t: x[1] }); });
     var am = multi("amend");
     if (am.length) a.push({ k: "amend", t: "정정 " + am[0] + (am.length > 1 ? " 외 " + (am.length - 1) : "") });
     return a;
@@ -736,9 +737,8 @@
       '<button type="button" class="fbtn' + (act.length ? " on" : "") + '" id="f-menu" aria-haspopup="dialog" aria-expanded="false" aria-label="필터' + (act.length ? " " + act.length + "개 적용" : "") + '">' + FILTER_ICON +
       (act.length ? '<span class="fb-n">' + act.length + "</span>" : "") + "</button></div>" + xBtns("xa", "목록") + "</div>" +
       (act.length ? '<div class="afilters" aria-label="적용된 필터">' + act.map(function (f) {
-        return '<button type="button" class="af" data-k="' + f.k + '" aria-label="' + esc(f.t) + ' 필터 해제">' + esc(f.t) + '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>';
+        return '<button type="button" class="af" data-k="' + f.k + '"' + (f.v ? ' data-v="' + esc(f.v) + '"' : "") + ' aria-label="' + esc(f.t) + ' 필터 해제">' + esc(f.t) + '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>';
       }).join("") + '<button type="button" class="linkbtn" id="f-reset">모두 지우기</button></div>' : "") +
-      condChips() +
       '<section class="ledger" aria-label="IPO 딜 목록"><div id="result"></div></section>' +
       '<p class="note">희망 밴드·확정가·경쟁률·상장일은 공시 원문에서 규칙으로 추출한 값입니다. 스팩 등 단일 희망가는 밴드에 한 값으로 표시하고, 밴드가 없는 건의 * 값은 신고서 기재 기준가입니다. 공모액은 확정 건은 확정 금액, 그 외는 신고서 기재 금액입니다. 상장사 유상증자 등은 제외했습니다.' +
       (data.last_list_date ? " 자료 기준: DART " + esc(data.last_list_date) + (data.kind_as_of ? " · KIND " + esc(data.kind_as_of) : "") + "." : "") + "</p>" +
@@ -748,16 +748,11 @@
     qc.addEventListener("click", function () { state.q = ""; qi.value = ""; qc.hidden = true; renderRows(); qi.focus(); });
     document.getElementById("f-menu").addEventListener("click", function () { if (fpOpen) fpClose(true); else fpShow(); });
     app.querySelectorAll(".af").forEach(function (b) {
-      b.addEventListener("click", function () { state[b.dataset.k] = DEFAULTS[b.dataset.k]; persist(); renderList(); });
+      b.addEventListener("click", function () { if (b.dataset.v) toggleMulti(b.dataset.k, b.dataset.v); else state[b.dataset.k] = DEFAULTS[b.dataset.k]; persist(); renderList(); });
     });
     var rb = document.getElementById("f-reset");
     if (rb) rb.addEventListener("click", resetFilters);
     document.querySelectorAll(".xa .xb").forEach(function (b) { b.addEventListener("click", function () { exportList(b.dataset.x); }); });
-    app.querySelectorAll(".cchips .cc").forEach(function (b) {
-      b.addEventListener("click", function () { toggleMulti("cond", b.dataset.c); persist(); renderList(); var nb = app.querySelector('.cchips [data-c="' + b.dataset.c + '"]'); if (nb) nb.focus(); });
-    });
-    var ccx = document.getElementById("cc-clear");
-    if (ccx) ccx.addEventListener("click", function () { state.cond = DEFAULTS.cond; persist(); renderList(); });
     renderRows();
   }
   // ---- 필터 패널: PC는 버튼 아래 팝오버, 휴대폰은 아래에서 올라오는 시트
@@ -767,10 +762,12 @@
     baseRows(true).forEach(function (d) { var k = stKey(d); counts.all++; counts[k] = (counts[k] || 0) + 1; });
     var secCounts = {};
     data.deals.forEach(function (d) { if (candOk(d, state.cand) && (state.spac || !isSpac(d)) && d.sector) secCounts[d.sector] = (secCounts[d.sector] || 0) + 1; });
+    var ccCounts = {};
+    baseRows(true).forEach(function (d) { CONDS.forEach(function (c) { if (condOk(d, c[0])) ccCounts[c[0]] = (ccCounts[c[0]] || 0) + 1; }); });
     var amCounts = {};
     baseRows(true).forEach(function (d) { var at = amendTags(d); Object.keys(at).forEach(function (t) { amCounts[t] = (amCounts[t] || 0) + 1; }); });
     var opt2 = function (k, v, label, n) {
-      var on = k === "status" || k === "year" || k === "sector" || k === "amend" ? (multi(k).length ? multi(k).indexOf(String(v)) >= 0 : v === "all" || v === "") : String(state[k]) === String(v);
+      var on = k === "status" || k === "year" || k === "sector" || k === "amend" || k === "cond" ? (multi(k).length ? multi(k).indexOf(String(v)) >= 0 : v === "all" || v === "") : String(state[k]) === String(v);
       return '<button type="button" class="fo" data-k="' + k + '" data-v="' + esc(v) + '" aria-pressed="' + on + '">' + esc(label) +
         (n != null ? '<span class="n">' + n + "</span>" : "") + "</button>";
     };
@@ -782,6 +779,8 @@
       years().map(function (y) { return opt2("year", y, y); }).join("") + "</div></div>" +
       '<div class="fp-sec"><div class="fp-h">업종<small>여러 개 선택</small></div><div class="fp-opts">' + opt2("sector", "", "전체") +
       SECTORS.filter(function (k) { return secCounts[k]; }).map(function (k) { return opt2("sector", k, k, secCounts[k]); }).join("") + "</div></div>" +
+      '<div class="fp-sec"><div class="fp-h">공모 조건<small>모두 해당, 2024년 이후 신고 딜</small></div><div class="fp-opts">' +
+      CONDS.map(function (c) { return opt2("cond", c[0], c[1], ccCounts[c[0]] || 0); }).join("") + "</div></div>" +
       '<div class="fp-sec"><div class="fp-h">정정 영역<small>기재정정에서 바뀐 영역, 여러 개 선택(하나라도 해당)</small></div><div class="fp-opts">' + opt2("amend", "", "전체") +
       MULTI.amend.filter(function (t) { return amCounts[t] || multi("amend").indexOf(t) >= 0; }).map(function (t) { return opt2("amend", t, t, amCounts[t] || 0); }).join("") + "</div></div>" +
       '<div class="fp-sec"><div class="fp-h">' + FOCUS_NAME + '</div><div class="fp-opts">' + opt2("focus", "", "전체") + opt2("focus", "any", "참여 딜") + opt2("focus", "lead", "대표주관") + "</div></div>" +
@@ -794,13 +793,13 @@
     o.body.querySelectorAll(".fo").forEach(function (b) {
       b.addEventListener("click", function () {
         var k = b.dataset.k;
-        if (k === "status" || k === "year" || k === "sector" || k === "amend") toggleMulti(k, b.dataset.v); else state[k] = b.dataset.v;
+        if (k === "status" || k === "year" || k === "sector" || k === "amend" || k === "cond") toggleMulti(k, b.dataset.v); else state[k] = b.dataset.v;
         persist(); fpRefresh();
       });
     });
     o.body.querySelector("#fp-spac").addEventListener("change", function (e) { state.spac = e.target.checked; persist(); fpRefresh(); });
     o.body.querySelector("#fp-reset").addEventListener("click", function () {
-      ["status", "spac", "year", "board", "sector", "focus", "amend"].forEach(function (k) { state[k] = DEFAULTS[k]; }); persist(); fpRefresh();
+      ["status", "spac", "year", "board", "sector", "focus", "cond", "amend"].forEach(function (k) { state[k] = DEFAULTS[k]; }); persist(); fpRefresh();
     });
     o.body.querySelector("#fp-done").addEventListener("click", function () { fpClose(true); });
   }
@@ -915,13 +914,6 @@
     if (k === "sec") return s.secondary_ratio > 0;
     if (k === "pef") return !!(s.major_holder && (s.major_holder.type === "PEF" || s.major_holder.type === "FI"));
     return s[{ dual: "dual_listing", retry: "retry", konex: "konex", foreign: "foreign" }[k]] === true;
-  }
-  function condChips() {
-    var cur = multi("cond");
-    return '<div class="cchips" role="group" aria-label="공모 조건 필터(여러 개 선택, 모두 해당)">' + CONDS.map(function (c) {
-      var on = cur.indexOf(c[0]) >= 0;
-      return '<button type="button" class="cc" data-c="' + c[0] + '" aria-pressed="' + on + '">' + c[1] + "</button>";
-    }).join("") + (cur.length ? '<button type="button" class="linkbtn" id="cc-clear">조건 해제</button>' : "") + "</div>";
   }
   // ---- 표 복사(TSV)와 CSV 내보내기: 목록은 현재 필터, 묶음, 정렬과 열 그대로, 통계는 화면의 표 그대로
   var COPY_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6.5" y="6.5" width="9" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 13V5.5a2 2 0 0 1 2-2H12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
