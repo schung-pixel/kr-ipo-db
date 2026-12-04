@@ -1604,7 +1604,7 @@ table.mini.rv.wait:not(.wdt) td:nth-child(4), table.mini.rv.wait:not(.wdt) th:nt
 /* ===== 통계 탭 개편(A안): 핵심 지표 표, 주제 탭(휴대폰 포함), 표본 좁히기 ===== */
 .stat-page[data-st] .sg { display: none; }
 .stat-page[data-st="ov"] .sg.g-ov, .stat-page[data-st="px"] .sg.g-px, .stat-page[data-st="af"] .sg.g-af, .stat-page[data-st="uw"] .sg.g-uw,
-.stat-page[data-st="sc"] .sg.g-sc, .stat-page[data-st="tc"] .sg.g-tc, .stat-page[data-st="fl"] .sg.g-fl { display: grid; }
+.stat-page[data-st="sc"] .sg.g-sc, .stat-page[data-st="tc"] .sg.g-tc, .stat-page[data-st="ac"] .sg.g-ac { display: grid; }
 .stat-page .stabs { display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--track); overflow-x: auto; scrollbar-width: none; max-width: 100%; justify-self: start; }
 .stat-page .stabs::-webkit-scrollbar { display: none; }
 .stat-page .stabs button { flex: none; border: 0; background: none; height: 34px; padding: 0 13px; border-radius: 999px; font-size: 13.5px; color: var(--muted); white-space: nowrap; }
@@ -1934,3 +1934,40 @@ table.mini.acdist td:first-child, table.mini.acdist th:first-child { white-space
 .stabs-w > .stabs.fl.fr { -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
 @media (max-width: 719px) { .stat-page > .stabs-w { margin: 2px 0 10px; } }
 @media (max-width: 1060px) { .bio-page .stabs-w { margin: 2px 0 12px; } }
+
+/* 표본 5~9건 값은 흐리게(통계 개편 R4) */
+.lown { opacity: .5; }
+/* 정정 영역과 항목: 영역 고르기 칩, 소제목 */
+#st-amend .subh { font-size: 14px; font-weight: 700; margin: 16px 0 8px; }
+.acsel { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 1px 0 8px; }
+.acsel::-webkit-scrollbar { display: none; }
+.acsel button { flex: none; height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: none; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.acsel button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+/* 공모가 산정 근거 분포 표: 중앙값 줄 */
+table.mini.vdist tr.sum td { font-weight: 600; border-top: 1px solid var(--line); }
+table.mini.vdist th.bar-cell, table.mini.vdist td.bar-cell { width: 24%; min-width: 60px; }
+table.mini.vdist th:nth-child(n+2):not(.bar-cell), table.mini.vdist td:nth-child(n+2):not(.bar-cell) { width: 11%; }
+/* 청구 시점 조건과 통과율 표: 숫자 열과 통과율 칸 간격 */
+table.mini.bio-heat.bcond td.num, table.mini.bio-heat.bcond th.num { padding-right: 10px; text-align: right; }
+table.mini.bio-heat.bcond td.hc { min-width: 56px; }
+table.mini.bio-heat.bcond tr.sep td { border-top: 2px solid var(--line); }
+/* 바이오 화면 맨 위 기간 막대(통계 개편 R2-A): 모든 바이오 카드에 적용 */
+.bio-page > .bfilt .los-ctl .seg { display: flex; }
+.bio-page > .bfilt .fl-t { font-size: 13px; font-weight: 600; color: var(--muted); flex: none; }
+@media (max-width: 719px) {
+  .bio-page > .bfilt { display: flex; gap: 8px; padding: 5px 5px 5px 12px; }
+  .bio-page > .bfilt .fl-t { display: inline; }
+  .bio-page > .bfilt .los-ctl { flex: 1 1 auto; min-width: 0; }
+  .bio-page > .bfilt .los-ctl .seg { width: 100%; }
+  .bio-page > .bfilt .los-ctl .seg button { min-width: 0; padding: 0 4px; font-size: 12.5px; }
+}
+/* 심사와 공모 일정: 심사기간 분포 */
+#st-sched .minih { margin: 16px 0 4px; font-size: 14px; font-weight: 700; }
+#st-sched .dsum { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+#st-sched .dsum b { color: var(--ink); }
+/* 휴대폰: 카드 머리, 표 위 보기 전환 막대를 카드 폭 안에 맞춤(보기가 4~6개인 카드) */
+@media (max-width: 719px) {
+  .stat-page .panel > header > .seg, .bio-page .panel > header > .seg, .stat-page .uwctl > .seg { flex: 1 1 100%; width: 100%; min-width: 0; max-width: 100%; }
+  .stat-page .panel > header > .seg button, .bio-page .panel > header > .seg button, .stat-page .uwctl > .seg button { min-width: 0; padding: 0 4px; font-size: 12.5px; white-space: nowrap; }
+  .stat-page .uwctl { justify-content: stretch; }
+}

@@ -162,11 +162,28 @@ async def run(widths, dark_widths, report):
                         await check("%s %s" % (name, k))
                         n = await pg.evaluate("()=>{let n=0; document.querySelectorAll('details.tv, details.sec').forEach(d=>{ if(d.offsetParent && !d.open){ d.open=true; n++; } }); return n}")
                         if n: await check("%s %s 펼침" % (name, k))
+                async def views(name, attrs):   # 통계, 바이오 카드 안 보기 전환(2026-12-05 개편)
+                    sts = await pg.evaluate("()=>[...document.querySelectorAll('.stabs button')].filter(b=>b.offsetParent).map(b=>b.dataset.st)")
+                    for st in sts:
+                        try: await pg.click('.stabs button[data-st="%s"]' % st, timeout=1500)
+                        except Exception: continue
+                        for at in attrs:
+                            vs = await pg.evaluate("(a)=>[...document.querySelectorAll('['+a+']')].filter(b=>b.offsetParent).map(b=>b.getAttribute(a))", at)
+                            for v in vs:
+                                try: await pg.click('[%s="%s"]' % (at, v), timeout=1500)
+                                except Exception: continue
+                                await check("%s %s %s=%s" % (name, st, at, v))
                 for path, name in (("#/cal", "일정"), ("#/list", "목록"), ("#/stats", "통계"), ("#/bio", "바이오")):
                     await pg.goto(base + path); await pg.wait_for_timeout(1200)
                     await check(name)
                     if name == "목록": await tabs(".lseg button", "목록")
                     if name in ("통계", "바이오"): await tabs(".stabs button", name)
+                    if name == "통계": await views(name, ["data-dv", "data-vv", "data-uv", "data-bk", "data-act"])
+                    if name == "바이오":
+                        await views(name, ["data-brv", "data-bcv", "data-bvv"])
+                        for q in ["3", "all", "10"]:
+                            try: await pg.click('.bfilt [data-losq="%s"]' % q, timeout=1500); await check("바이오 기간 %s" % q)
+                            except Exception: pass
                 for label, did in deals.items():
                     if label == "_bio": continue
                     await pg.goto(base + "#/deal/" + did); await pg.wait_for_timeout(900)

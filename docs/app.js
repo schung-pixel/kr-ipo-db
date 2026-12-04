@@ -79,17 +79,19 @@
   })();
 
   var DEFAULTS = { status: "all", cand: "ipo", spac: false, year: "", board: "", sector: "", focus: "", cond: "", amend: "", q: "", sortKey: "date", sortDir: -1 };
-  var state = Object.assign({}, DEFAULTS, { sYear: "", sPeriod: "all", sUnit: "year", sWin: null, metric: "count", league: "count", fSeg: "all", fKey: "inst_demand_ratio", listScroll: 0, lSeg: "pre", sF: [], sTab: "ov", bKey: "inst", vBy: "method", uView: "perf" });
+  var state = Object.assign({}, DEFAULTS, { sYear: "", sPeriod: "5y", sUnit: "year", sWin: null, metric: "count", league: "count", fSeg: "all", fKey: "inst_demand_ratio", listScroll: 0, lSeg: "pre", sF: [], sTab: "ov", bKey: "inst", vBy: "method", uView: "perf" });
   try {
     var saved = JSON.parse(localStorage.getItem("ipo-db-view") || "null");
-    if (saved) ["status", "spac", "year", "board", "sector", "focus", "cond", "amend", "sortKey", "sortDir", "sPeriod", "sUnit", "sWin", "metric", "league", "fSeg", "fKey", "lSeg", "sF", "sTab", "bKey", "vBy", "uView"].forEach(function (k) {
+    if (saved) ["status", "spac", "year", "board", "sector", "focus", "cond", "amend", "sortKey", "sortDir", "sPeriod", "sUnit", "sWin", "metric", "league", "fSeg", "fKey", "lSeg", "sF", "sTab", "bKey", "vBy", "uView", "dView", "acTag", "vView"].forEach(function (k) {
       if (k in saved) state[k] = saved[k];
     });
+    if (saved && !saved.r5) { state.sPeriod = "5y"; state.sWin = null; state.sUnit = "year"; }   // 통계 개편(5번): 기본 기간을 최근 5년으로
   } catch (e) { /* 저장소를 쓸 수 없으면 기본값으로 시작 */ }
   function persist() {
     try {
       var o = {};
-      ["status", "cand", "spac", "year", "board", "sector", "focus", "cond", "amend", "sortKey", "sortDir", "sPeriod", "sUnit", "sWin", "metric", "league", "fSeg", "fKey", "lSeg", "sF", "sTab", "bKey", "vBy", "uView"].forEach(function (k) { o[k] = state[k]; });
+      ["status", "cand", "spac", "year", "board", "sector", "focus", "cond", "amend", "sortKey", "sortDir", "sPeriod", "sUnit", "sWin", "metric", "league", "fSeg", "fKey", "lSeg", "sF", "sTab", "bKey", "vBy", "uView", "dView", "acTag", "vView"].forEach(function (k) { o[k] = state[k]; });
+      o.r5 = 1;
       localStorage.setItem("ipo-db-view", JSON.stringify(o));
     } catch (e) { /* 무시 */ }
   }
@@ -732,7 +734,7 @@
     app.innerHTML = '<div class="content">' +
       '<div class="srow" role="search"><div class="sbox">' +
       '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' +
-      '<input class="search" id="f-q" type="search" autocomplete="off" placeholder="검색어 입력" aria-label="기업명, 주관사 검색(초성 가능)" value="' + esc(state.q) + '">' +
+      '<input class="search" id="f-q" type="search" autocomplete="off" placeholder="검색어 입력" aria-label="기업명·주관사 검색(초성 가능)" value="' + esc(state.q) + '">' +
       '<button type="button" class="sclear" id="f-clear" aria-label="검색어 지우기"' + (state.q ? "" : " hidden") + '><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>' +
       '<button type="button" class="fbtn' + (act.length ? " on" : "") + '" id="f-menu" aria-haspopup="dialog" aria-expanded="false" aria-label="필터' + (act.length ? " " + act.length + "개 적용" : "") + '">' + FILTER_ICON +
       (act.length ? '<span class="fb-n">' + act.length + "</span>" : "") + "</button></div>" + xBtns("xa", "목록") + "</div>" +
@@ -880,7 +882,7 @@
     { key: "retail", label: "일반청약", xl: "일반청약 경쟁률(대1)", cls: "c-retail n", x: function (d) { return d.retail_ratio != null ? ratio(d.retail_ratio) : ""; } },
     { key: "amount", label: "공모액(억원)", cls: "c-amt n", x: function (d) { return d.offer_amount != null ? Math.round(d.offer_amount / 1e7) / 10 : ""; } },
     { key: "amend", label: "정정 영역", cls: "c-amend", x: function (d) { return d.structure ? amendTop(d, 10).join(", ") : ""; } },
-    { key: "eff", label: "실효요율", xl: "실효요율(%)", cls: "c-eff n", x: function (d) { return d.fee ? (d.fee.effective_rate != null ? d.fee.effective_rate : d.fee.base_rate != null ? d.fee.base_rate + "(기본, 확정 전)" : "") : ""; } }
+    { key: "eff", label: "실효요율", xl: "실효요율(%)", cls: "c-eff n", x: function (d) { return d.fee ? (d.fee.effective_rate != null ? d.fee.effective_rate : d.fee.base_rate != null ? d.fee.base_rate + "(기본·확정 전)" : "") : ""; } }
   ];
   // ---- 공모구조 조건, 정정 영역, 실효요율(2024년 이후 최초 신고 딜과 진행 중인 딜. 그 밖은 –)
   var ATAGS = MULTI.amend;
@@ -902,7 +904,7 @@
     return '<span class="dim">–</span>';
   }
   var CONDS = [["putback", "환매청구권"], ["warrant", "주관사 신주인수권"], ["mand", "의무취득"], ["cont", "조건부취득 발생"], ["joint", "공동목적보유확약"],
-    ["sec", "구주매출 있음"], ["pef", "최대주주 PEF, FI"], ["dual", "중복상장"], ["retry", "예심 재도전"], ["konex", "코넥스 이전"], ["foreign", "외국기업"]];
+    ["sec", "구주매출 있음"], ["pef", "최대주주 PEF·FI"], ["dual", "중복상장"], ["retry", "예심 재도전"], ["konex", "코넥스 이전"], ["foreign", "외국기업"]];
   function condOk(d, k) {
     var s = d.structure;
     if (!s) return false;
@@ -1068,7 +1070,7 @@
       if (h && parts.length) h.insertAdjacentHTML("beforeend", infoBtn(h.textContent.trim(), parts, "sinfo"));
     });
   }
-  // 화면 맨 아래: 회색 문단(p.note)과 공통 면책 문구를 「자료 출처, 유의사항 ⓘ」 한 줄로
+  // 화면 맨 아래: 회색 문단(p.note)과 공통 면책 문구를 「자료 출처·유의사항 ⓘ」 한 줄로
   var footBase = null, footNotes = {};
   function footInfo() {
     var f = document.querySelector("footer.foot"); if (!f) return;
@@ -1081,7 +1083,7 @@
     var k = parts.join("\n");
     if (f.querySelector(".pinfo") && f.dataset.k === k) return;
     f.dataset.k = k;
-    f.innerHTML = '<button type="button" class="pinfo finfo" aria-haspopup="dialog" aria-expanded="false" aria-label="자료 출처, 유의사항" data-info="' + esc(k) + '">' + INFO_ICON + "<span>자료 출처, 유의사항</span></button>";
+    f.innerHTML = '<button type="button" class="pinfo finfo" aria-haspopup="dialog" aria-expanded="false" aria-label="자료 출처·유의사항" data-info="' + esc(k) + '">' + INFO_ICON + "<span>자료 출처·유의사항</span></button>";
   }
   var infoPop = null;
   function infoClose(refocus) {
@@ -1616,8 +1618,8 @@
       term("구주매출 비중", s.secondary_ratio != null ? pct2(s.secondary_ratio) : '<span class="dim">–</span>', "공모주식 중 구주") +
       term("최대주주등 지분", h.before != null || h.after != null ? pct2(h.before) + " → " + pct2(h.after) : '<span class="dim">–</span>', [h.name ? esc(h.name) : "", h.type ? esc(h.type) : "", h.after_src ? "공모 후는 " + esc(h.after_src) : ""].filter(Boolean).join(", ")) +
       term("모회사 상장(중복상장)", yn(s.dual_listing)) +
-      term("예심 재도전", yn(s.retry), s.retry ? "과거 철회, 미승인 이력" : "") +
-      term("코넥스 이전, 외국기업", s.konex ? "코넥스 이전" : s.foreign ? "외국기업" : s.konex === false && s.foreign === false ? "해당 없음" : '<span class="dim">–</span>') +
+      term("예심 재도전", yn(s.retry), s.retry ? "과거 철회·미승인 이력" : "") +
+      term("코넥스 이전·외국기업", s.konex ? "코넥스 이전" : s.foreign ? "외국기업" : s.konex === false && s.foreign === false ? "해당 없음" : '<span class="dim">–</span>') +
       term("실효 인수수수료율", f ? (f.effective_rate != null ? pct2(f.effective_rate, 2) : f.base_rate != null ? pct2(f.base_rate) + '<small> 확정 전</small>' : '<span class="dim">–</span>') : '<span class="dim">–</span>',
         f ? (f.base_rate != null ? "기본 " + pct2(f.base_rate) : "") + (f.incentive_rate ? ", 성과 " + pct2(f.incentive_rate) + (f.incentive_cond ? " " + esc(f.incentive_cond) : "") : f.incentive_cond === "미지급" ? ", 성과수수료 없음" : "") : "") +
       "</div>";
@@ -1693,7 +1695,7 @@
     document.documentElement.classList.remove("lock");
   }
   // nav: 바이오 명단에서 연 경우 {sid, idx, len, prev, next} — 같은 카드를 그리되 앞뒤 이동만 바이오 명단 기준
-  var SHEET_TABS = [["sum", "요약"], ["st", "공모 구조"], ["fin", "재무, 보호예수"], ["bio", "신약 개발"], ["dis", "공시, 인수인"]], sheetTab = "sum";
+  var SHEET_TABS = [["sum", "요약"], ["st", "공모 구조"], ["fin", "재무·보호예수"], ["bio", "신약 개발"], ["dis", "공시·인수인"]], sheetTab = "sum";
   function sheetTabsDraw(tabs) {
     var el = document.getElementById("sheet-tabs");
     if (!el) return;
@@ -2139,7 +2141,7 @@
     var all = ds.filter(inSeg);
     var ctrl = '<div class="fctl">' + segBtns("data-fs", FSEG, seg) + segBtns("data-fk", [["inst_demand_ratio", "수요예측"], ["retail_ratio", "일반청약"]], key) + "</div>";
     var hd = '<header><div><h2>상장일 유통물량</h2>' + "</div>" + ctrl + "</header>";
-    var open = '<section class="panel fpanel sg g-fl wide" id="st-float">';
+    var open = '<section class="panel fpanel sg g-ac wide" id="st-float">';
     if (!ds.length) return open + hd + '<div class="pbody"><div class="empty">유통물량을 읽은 상장 건이 없습니다.</div></div></section>';
     var kpi = '<div class="cmp f4">' +
       '<div><span class="k">상장일 유통가능 중앙값</span><span class="v">' + pct1(median(all.map(f0))) + '</span><span class="s">' + all.length + "건, 가운데 50% " + pct1(quant(all.map(f0), .25)) + "~" + pct1(quant(all.map(f0), .75)) + "</span></div></div>";
@@ -2190,22 +2192,26 @@
   }
 
   // ================================================================ 통계 공통
-  var STAT_TABS = [["ov", "시장 추이"], ["px", "가격 결정"], ["af", "상장 후 성과"], ["uw", "주관사"], ["sc", "심사와 일정"], ["tc", "기술특례"], ["fl", "유통물량"], ["ac", "공모 조건"]];
+  // 표본 기준(공통): 5건 미만은 비우고, 5~9건은 흐리게(표본 n건) 표시합니다
+  var MIN_N = 5, OK_N = 10, BIO_SECTOR = "바이오·제약";
+  function lowN(n, html) { return n < MIN_N ? "-" : n < OK_N ? '<span class="lown" title="표본 ' + n + '건">' + html + "</span>" : html; }
+  var STAT_TABS = [["ov", "시장 추이"], ["px", "수요·가격"], ["af", "상장 후 성과"], ["ac", "공모 구조"], ["sc", "심사·정정"], ["tc", "기술특례"], ["uw", "주관사"]];
   // 검색창 '통계로 이동' 항목: [이름, 탭, 패널 id, 찾는 말]
   var STAT_ITEMS = [
     ["핵심 지표", "", "st-score", "요약 올해 작년 동기 비교"],
     ["상장 추이", "ov", "st-trend", "건수 공모액 시장 연도별 분기별 월별"],
-    ["경쟁률 추이", "ov", "st-comp", "수요예측 일반청약 경쟁률"],
     ["업종별 현황", "ov", "st-sector", "업종 섹터 산업"],
-    ["밴드 대비 확정가 위치", "px", "st-band", "밴드 상단 하단 초과 미달 확정가"],
-    ["의무보유확약 비율", "px", "st-commit", "확약 락업 의무보유"],
-    ["공모가 산정(할인율, 적용 배수)", "px", "st-val", "할인율 PER EV/EBITDA PSR 배수 밸류에이션 산정 근거 공모가"],
+    ["수요예측 결과 추이", "px", "st-demand", "수요예측 일반청약 경쟁률 밴드 상단 하단 초과 미달 확정가 확약 락업 의무보유"],
+    ["공모가 산정 근거", "px", "st-val", "할인율 PER EV/EBITDA PSR 배수 밸류에이션 산정 근거 공모가 기준 연도 연할인율 비교기업 시가총액"],
     ["상장 후 성과", "af", "st-after", "시초가 종가 수익률 하회 상장일 주가 따상 2배"],
-    ["구간별 상장일 성과", "af", "st-bucket", "경쟁률 구간 확약 구간 공모액 구간 수익률"],
-    ["주관사별 실적과 조건", "uw", "st-uw", "주관사 순위 수수료 예심 실적 승인율 리그테이블 하우스"],
-    ["심사와 공모 일정", "sc", "st-sched", "예심 심사기간 승인율 정정 기재정정 철회 소요일 신고서"],
+    ["구간별 상장일 성과", "af", "st-bucket", "경쟁률 구간 확약 구간 공모액 구간 유통물량 구주매출 수익률"],
+    ["상장일 유통물량", "ac", "st-float", "유통 유통가능 물량 오버행"],
+    ["시장·공모규모별 실효요율", "ac", "st-feedist", "수수료 실효요율 인수수수료"],
+    ["공모구조 조건 비율", "ac", "st-cond", "환매청구권 신주인수권 의무취득 조건부취득 공동목적보유확약 구주매출"],
+    ["심사와 공모 일정", "sc", "st-sched", "예심 심사기간 승인율 기재정정 철회 소요일 신고서"],
+    ["정정 영역과 항목", "sc", "st-amend", "정정 기재정정 영역 항목"],
     ["기술특례 분석", "tc", "st-tech", "기술특례 기술평가 등급 성장성 추천 트랙"],
-    ["상장일 유통물량", "fl", "st-float", "유통 유통가능 물량 오버행"]
+    ["주관사별 실적과 조건", "uw", "st-uw", "주관사 순위 수수료 실효요율 예심 실적 승인율 리그테이블 하우스 바이오"]
   ];
   var GRADES = ["AAA", "AA", "A", "BBB", "BB", "B"];
   var SF_LABEL = { uw: "주관", sec: "업종", gr: "기술평가" };
@@ -2272,7 +2278,7 @@
         var tab = STAT_TABS.filter(function (t) { return t[0] === it[1]; })[0];
         return '<button type="button" class="gri sgo" data-tab="' + it[1] + '" data-id="' + it[2] + '"><span class="ktag go">이동</span><span class="nm">' + esc(it[0]) + '</span><span class="gst">' + (tab ? esc(tab[1]) : "맨 위") + "</span></button>";
       }).join("") : "") +
-      (!r.add.length && !r.go.length ? '<div class="gdh">"' + esc(qi.value.trim()) + '"에 맞는 주관사, 업종, 등급, 통계가 없습니다.</div>' : "");
+      (!r.add.length && !r.go.length ? '<div class="gdh">"' + esc(qi.value.trim()) + '"에 맞는 주관사·업종·등급·통계가 없습니다.</div>' : "");
     dd.hidden = false; qi.setAttribute("aria-expanded", "true");
   }
   function statGo(tab, id) {
@@ -2326,7 +2332,7 @@
     var ns = ds.filter(function (d) { return !isSpac(d); });
     var cl = ns.map(function (d) { return d1Ret(d, "d1_close"); }).filter(isNum);
     var kq = ns.filter(function (d) { return d.board === "KOSDAQ" || d.board === "KOSDAQ_TECH"; });
-    var rv = decidedReviews().filter(function (r) { return rvKind(r) === "approved" && inR(r.d); });
+    var rva = decidedReviews().filter(function (r) { return inR(r.f); }), rv = rva.filter(function (r) { return rvKind(r) === "approved"; });
     var am = ns.filter(function (d) { return d.amendment_count != null; });
     return {
       n: ds.length, amt: ds.reduce(function (a, d) { return a + (d.offer_amount || 0); }, 0) / 1e8,
@@ -2334,7 +2340,7 @@
       inst: median(ns.map(function (d) { return d.inst_demand_ratio; })), ret: median(ns.map(function (d) { return d.retail_ratio; })),
       up: upRate(ns), commit: median(ns.map(commitOf)),
       open: median(ns.map(function (d) { return d1Ret(d, "d1_open"); })), close: median(cl), below: shareOf(cl, function (v) { return v < 0; }),
-      rvd: median(rv.map(function (r) { return daysBetween(r.f, r.d); })),
+      rvd: median(rv.map(function (r) { return daysBetween(r.f, r.d); })), rvok: rva.length >= MIN_N ? rv.length / rva.length * 100 : null,
       f2l: median(ns.map(function (d) { return d.first_filing_dt && listDate(d) ? daysBetween(d.first_filing_dt, listDate(d)) : null; })),
       amend2: shareOf(am, function (d) { return d.amendment_count >= 2; }),
       wd: withdrawnDeals().filter(function (d) { return inR(d.withdrawn_dt); }).length,
@@ -2347,13 +2353,10 @@
     var dAmt = function (x, y) { var v = x - y; return (v > 0 ? "+" : v < 0 ? "-" : "") + jo(Math.abs(v)); };
     var cnt = function (u) { return function (v) { return int(v) + u; }; };
     var G = [
-      ["공모 규모", [["상장 건수", "n", cnt("건"), dNum("건"), "ov", "st-trend"], ["공모액 합계", "amt", jo, dAmt, "ov", "st-trend"], ["공모액 중앙값", "amtMed", function (v) { return int(Math.round(v)) + "억"; }, dNum("억"), "ov", "st-trend"]]],
-      ["수요와 가격", [["수요예측 경쟁률", "inst", function (v) { return ratio(v, 0); }, dNum(""), "ov", "st-comp"], ["일반청약 경쟁률", "ret", function (v) { return ratio(v, 0); }, dNum(""), "ov", "st-comp"],
-        ["상단 이상 확정", "up", pct0, dNum("%p"), "px", "st-band"], ["확약 비율", "commit", pct1, dNum("%p", 1), "px", "st-commit"]]],
-      ["상장 후 성과", [["시초가 수익률", "open", function (v) { return sgnPct(v); }, dNum("%p", 1), "af", "st-after"], ["종가 수익률", "close", function (v) { return sgnPct(v); }, dNum("%p", 1), "af", "st-after"],
-        ["종가 하회 비율", "below", pct0, dNum("%p"), "af", "st-after"]]],
-      ["심사와 일정", [["예심 심사기간", "rvd", function (v) { return Math.round(v) + "일"; }, dNum("일"), "sc", "st-sched"], ["신고서~상장", "f2l", function (v) { return Math.round(v) + "일"; }, dNum("일"), "sc", "st-sched"],
-        ["기재정정 2회+", "amend2", pct0, dNum("%p"), "sc", "st-sched"], ["공모 철회", "wd", cnt("건"), dNum("건"), "sc", "st-sched"], ["기술특례 비중", "techsh", pct0, dNum("%p"), "tc", "st-tech"]]]
+      ["공모 규모", [["상장 건수", "n", cnt("건"), dNum("건"), "ov", "st-trend"], ["공모액 합계", "amt", jo, dAmt, "ov", "st-trend"]]],
+      ["수요와 가격", [["수요예측 경쟁률", "inst", function (v) { return ratio(v, 0); }, dNum(""), "px", "st-demand"], ["상단 이상 확정", "up", pct0, dNum("%p"), "px", "st-demand"], ["확약 비율", "commit", pct1, dNum("%p", 1), "px", "st-demand"]]],
+      ["상장 후 성과", [["종가 수익률", "close", function (v) { return sgnPct(v); }, dNum("%p", 1), "af", "st-after"], ["종가 하회 비율", "below", pct0, dNum("%p"), "af", "st-after"]]],
+      ["심사·기술특례", [["예심 승인율", "rvok", pct0, dNum("%p"), "sc", "st-sched"], ["예심 심사기간", "rvd", function (v) { return Math.round(v) + "일"; }, dNum("일"), "sc", "st-sched"], ["기술특례 비중", "techsh", pct0, dNum("%p"), "tc", "st-tech"]]]
     ];
     var ca = rg.Y, cb = rg.PY + (rg.cur ? " 동기" : "");
     var groups = G.map(function (g) {
@@ -2367,7 +2370,7 @@
     }).join("");
     var sub = (rg.cur ? rg.Y + "년 1.1~" + md(rg.to) + ", " + rg.PY + "년 같은 기간과 비교" : rg.Y + "년, " + rg.PY + "년과 비교") + ". 비율과 중앙값은 스팩 제외";
     return '<section class="panel score wide" id="st-score"><header><div><h2>핵심 지표</h2><p class="psub">' + esc(sub) + "</p></div></header>" +
-      '<div class="pbody"><div class="scgs">' + groups + '</div><p class="snote">행을 누르면 해당 통계로 이동합니다. 기간을 연도로 고르면 그 연도와 전년을 비교합니다. 기술특례 비중은 코스닥 상장 중 비율, 신고서~상장은 첫 증권신고서 제출일부터 상장일까지입니다.' + (sfOnlyUw() ? "" : " 예심 심사기간은 주관사 조건만 적용됩니다.") + "</p></div></section>";
+      '<div class="pbody"><div class="scgs">' + groups + '</div><p class="snote">기준: 상장 지표는 상장일, 예심 지표는 청구일(결과가 나온 건만). 행을 누르면 해당 통계로 이동합니다. 기간을 연도로 고르면 그 연도와 전년을 비교합니다. 예심 승인율은 결과가 나온 청구 건 중 승인 비율, 기술특례 비중은 코스닥 상장 중 비율입니다.' + (sfOnlyUw() ? "" : " 예심 지표는 주관사 조건만 적용됩니다.") + "</p></div></section>";
   }
 
   // ---- 음수가 있는 막대(종가 수익률 등): 0 기준선, 위아래 눈금
@@ -2382,7 +2385,7 @@
 
   // ---- 상장 후 성과: 공모가 대비 시초가, 종가(스팩 제외)
   function afterPanel(byK, keys, labels, unit, W, H) {
-    var MIN = 3, L = 48, R = 10, T = 24, B = 30, ih = H - T - B;
+    var MIN = MIN_N, L = 48, R = 10, T = 24, B = 30, ih = H - T - B;
     var rows = byK.map(function (ds) {
       var xs = ds.filter(function (d) { return !isSpac(d) && isNum(d1Ret(d, "d1_close")); }), cl = xs.map(function (d) { return d1Ret(d, "d1_close"); });
       return { n: xs.length, base: ds.filter(function (d) { return !isSpac(d); }).length, open: xs.length >= MIN ? median(xs.map(function (d) { return d1Ret(d, "d1_open"); })) : null, close: xs.length >= MIN ? median(cl) : null,
@@ -2429,29 +2432,37 @@
     inst: { label: "수요예측 경쟁률", get: function (d) { return d.inst_demand_ratio; }, b: [[0, 200, "200:1 미만"], [200, 500, "200~500:1"], [500, 1000, "500~1000:1"], [1000, 1500, "1000~1500:1"], [1500, 1e9, "1500:1 이상"]] },
     commit: { label: "의무보유확약 비율", get: commitOf, b: [[0, 5, "5% 미만"], [5, 10, "5~10%"], [10, 20, "10~20%"], [20, 101, "20% 이상"]] },
     amt: { label: "공모액", get: function (d) { return d.offer_amount ? d.offer_amount / 1e8 : null; }, b: [[0, 100, "100억 미만"], [100, 200, "100~200억"], [200, 500, "200~500억"], [500, 1000, "500~1000억"], [1000, 1e9, "1000억 이상"]] },
+    flt: { label: "상장일 유통가능", get: function (d) { return d.lockup && d.lockup.float0 ? d.lockup.float0.pct : null; }, b: [[0, 25, "25% 미만"], [25, 30, "25~30%"], [30, 35, "30~35%"], [35, 40, "35~40%"], [40, 101, "40% 이상"]] },
+    sec: { label: "구주매출 비중", get: secRatio, b: [[0, 1e-9, "구주매출 없음"], [1e-9, 20, "20% 미만"], [20, 40, "20~40%"], [40, 101, "40% 이상"]] },
     mk: { label: "시장", get: seriesOf, cat: [["KOSPI", "유가증권"], ["KOSDAQ", "코스닥 일반"], ["KOSDAQ_TECH", "기술특례"]] }
   };
+  // 공모주식 중 구주매출 비중(%): 2024년 이후 딜은 공모구조 추출값, 그 전은 매출 주식수 ÷ 공모주식수
+  function secRatio(d) {
+    if (d.structure && d.structure.secondary_ratio != null) return d.structure.secondary_ratio;
+    if (!d.shares_offered) return null;
+    return d.secondary_shares ? d.secondary_shares / d.shares_offered * 100 : 0;
+  }
   function bucketPanel(deals) {
     var key = BKT[state.bKey] ? state.bKey : "inst", B = BKT[key];
     var xs = deals.filter(function (d) { return !isSpac(d) && isNum(d1Ret(d, "d1_close")); });
     var groups = B.cat ? B.cat.map(function (c) { return [c[1], xs.filter(function (d) { return B.get(d) === c[0]; })]; })
       : B.b.map(function (b) { return [b[2], xs.filter(function (d) { var v = B.get(d); return isNum(v) && v >= b[0] && v < b[1]; })]; });
-    var meds = groups.map(function (g) { return g[1].length >= 3 ? median(g[1].map(function (d) { return d1Ret(d, "d1_close"); })) : null; });
+    var meds = groups.map(function (g) { return g[1].length >= MIN_N ? median(g[1].map(function (d) { return d1Ret(d, "d1_close"); })) : null; });
     var mx = Math.max.apply(null, meds.filter(isNum).map(Math.abs).concat([1]));
     var rows = groups.map(function (g, i) {
-      var c = g[1].map(function (d) { return d1Ret(d, "d1_close"); }), m = meds[i], ok = g[1].length >= 3;
-      return "<tr><td>" + g[0] + '</td><td class="num">' + g[1].length + '</td><td class="num">' + (ok ? sgnPct(median(g[1].map(function (d) { return d1Ret(d, "d1_open"); }))) : "-") + '</td><td class="num"><b>' + (ok ? sgnPct(m) : "-") + '</b></td><td class="num">' + (ok ? pct0(shareOf(c, function (v) { return v < 0; })) : "-") +
+      var c = g[1].map(function (d) { return d1Ret(d, "d1_close"); }), m = meds[i], n = g[1].length, ok = n >= MIN_N;
+      return "<tr><td>" + g[0] + '</td><td class="num">' + n + '</td><td class="num">' + (ok ? lowN(n, sgnPct(median(g[1].map(function (d) { return d1Ret(d, "d1_open"); })))) : "-") + '</td><td class="num"><b>' + (ok ? lowN(n, sgnPct(m)) : "-") + '</b></td><td class="num">' + (ok ? lowN(n, pct0(shareOf(c, function (v) { return v < 0; }))) : "-") +
         '</td><td class="bar-cell"><div class="hbar' + (m < 0 ? " neg" : "") + '" style="width:' + (ok && m != null ? Math.abs(m) / mx * 100 : 0).toFixed(1) + '%"></div></td></tr>';
     }).join("");
     return '<section class="panel sg g-af" id="st-bucket"><header><div><h2>구간별 상장일 성과</h2></div>' +
-      segBtns("data-bk", [["inst", "경쟁률"], ["commit", "확약"], ["amt", "공모액"], ["mk", "시장"]], key) + "</header>" +
+      segBtns("data-bk", [["inst", "경쟁률"], ["commit", "확약"], ["flt", "유통"], ["sec", "구주"], ["amt", "공모액"], ["mk", "시장"]], key) + "</header>" +
       '<div class="pbody"><div class="scroll"><table class="mini sect bkt"><thead><tr><th>' + B.label + '</th><th class="num">건수</th><th class="num">시초가</th><th class="num">종가</th><th class="num">하회</th><th class="bar-cell"><span class="sr">종가 막대</span></th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
-      '<p class="snote">공모가 대비 중앙값, 하회는 종가가 공모가보다 낮은 비율입니다. 3건 미만 구간은 비웁니다.</p></div></section>';
+      '<p class="snote">기준: 상장일. 공모가 대비 중앙값, 하회는 종가가 공모가보다 낮은 비율입니다. 5건 미만 구간은 비우고 5~9건은 흐리게 표시합니다. 유통은 상장일 유통가능 물량 비율, 구주는 공모주식 중 구주매출 비중입니다.</p></div></section>';
   }
   // ---- 의무보유확약 비율 추이(스팩 제외)
-  function commitPanel(byK, keys, labels, unit, W, H) {
+  function commitSvg(byK, keys, labels, unit, W, H) {
     var L = 44, R = 10, T = 24, B = 30, ih = H - T - B;
-    var rows = byK.map(function (ds) { var v = ds.filter(function (d) { return !isSpac(d); }).map(commitOf).filter(isNum); return { n: v.length, m: v.length >= 3 ? median(v) : null, q3: v.length >= 3 ? quant(v, .75) : null }; });
+    var rows = byK.map(function (ds) { var v = ds.filter(function (d) { return !isSpac(d); }).map(commitOf).filter(isNum); return { n: v.length, m: v.length >= MIN_N ? median(v) : null, q3: v.length >= MIN_N ? quant(v, .75) : null }; });
     var top = Math.max(10, Math.ceil(Math.max.apply(null, rows.map(function (r) { return r.m || 0; }).concat([1])) / 5) * 5);
     var band = (W - L - R) / keys.length, bw = Math.min(unit === "year" ? 30 : 16, band * 0.6);
     var svg = '<svg data-w="' + W + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="의무보유확약 비율 중앙값 추이">' + frame(W, H, L, R, T, B, top, labels, function (v) { return Math.round(v) + "%"; });
@@ -2460,10 +2471,40 @@
       svg += colHit(L + band * i, T, band, ih, "<b>" + unitTitle(keys[i], unit) + "</b>" + tipRow("var(--accent)", "확약 비율 중앙값", r.m != null ? pct1(r.m) : "-") + tipRow("", "상위 25%", r.q3 != null ? pct1(r.q3) : "-") + tipRow("", "확약 자료", r.n + "건"), unitTitle(keys[i], unit)) +
         (r.m != null ? '<path class="rbar' + (i === rows.length - 1 ? " last" : "") + '" d="' + barPath(x, T + ih - h, bw, Math.max(1, h), 3) + '"/>' + (keys.length <= 14 ? '<text class="vlabel" x="' + (x + bw / 2) + '" y="' + (T + ih - h - 5) + '" text-anchor="middle">' + (Math.round(r.m * 10) / 10) + "</text>" : "") : "") + "</g>";
     });
-    return '<section class="panel sg g-px" id="st-commit"><header><div><h2>의무보유확약 비율</h2><p class="psub">기관 배정 물량 중 확약 비율의 중앙값</p></div></header><div class="pbody chart">' + svg + "</svg></div></section>";
+    return svg + "</svg>";
   }
   // ---- 공모가 산정 근거: 기준을 바꿔 가며(방법, 시장, 업종, 주관사)
+  // 산정 근거 분포(N1, N2): 구간별 건수를 전체와 기술특례로 나눠 봅니다
+  function basisRel(d) { var m = d.val && d.val.basis && /(20\d\d)/.exec(d.val.basis), ld = listDate(d); return m && ld ? +m[1] - +ld.slice(0, 4) : null; }
+  function mcapOf(d) { return d.final_price && d.listed_shares ? d.final_price * d.listed_shares / 1e8 : null; }
+  var VDIST = {
+    yr: { label: "추정 손익 기준 연도", sub: "적용 이익의 기준 연도(상장 연도 대비)", get: basisRel, b: [[-9, -1, "상장 전년 이전"], [0, 0, "상장 연도"], [1, 1, "1년 뒤"], [2, 2, "2년 뒤"], [3, 9, "3년 뒤 이후"]] },
+    pv: { label: "연할인율", sub: "미래 추정이익을 현재가치로 할인한 연 할인율(미래 이익 적용 건)", get: function (d) { return d.val ? d.val.pv_rate : null; }, b: [[0, 14.99, "15% 미만"], [15, 19.99, "15~19%"], [20, 24.99, "20~24%"], [25, 29.99, "25~29%"], [30, 99, "30% 이상"]], fmt: function (v) { return f1(v, "%"); } },
+    peer: { label: "비교기업 수", sub: "적용 배수 산정에 쓴 비교기업 수", get: function (d) { return d.val ? d.val.peers_n : null; }, b: [[1, 2, "1~2개"], [3, 3, "3개"], [4, 4, "4개"], [5, 5, "5개"], [6, 99, "6개 이상"]], fmt: function (v) { return f1(v, "개"); } },
+    cap: { label: "상장 시 시가총액", sub: "확정 공모가 × 상장주식수", get: mcapOf, b: [[0, 999.99, "1,000억 미만"], [1000, 1999.99, "1,000~2,000억"], [2000, 4999.99, "2,000~5,000억"], [5000, 9999.99, "5,000억~1조"], [10000, 1e9, "1조 이상"]], fmt: function (v) { return eok(v * 1e8) + "억"; } }
+  };
+  function vdistTable(V, ds, one) {
+    var xs = ds.filter(function (d) { return isNum(V.get(d)); }), tx = xs.filter(function (d) { return d.board === "KOSDAQ_TECH"; });
+    var inB = function (b) { return function (d) { var v = V.get(d); return v >= b[0] && v <= b[1]; }; };
+    var mx = Math.max.apply(null, [1].concat(V.b.map(function (b) { return xs.filter(inB(b)).length; })));
+    var rows = V.b.map(function (b) {
+      var n = xs.filter(inB(b)).length, t = tx.filter(inB(b)).length;
+      return "<tr><td>" + b[2] + '</td><td class="num">' + n + '</td><td class="num">' + (xs.length ? pct0(n / xs.length * 100) : "-") + '</td><td class="num">' + t + '</td><td class="num">' + (tx.length ? pct0(t / tx.length * 100) : "-") +
+        '</td><td class="bar-cell"><div class="hbar" style="width:' + (n / mx * 100).toFixed(1) + '%"></div></td></tr>';
+    }).join("");
+    var fm = V.fmt || function (v) { return f1(v, "년"); };
+    var medRow = '<tr class="sum"><td>중앙값</td><td class="num" colspan="2">' + (xs.length >= MIN_N ? fm(median(xs.map(V.get))) : "-") + '</td><td class="num" colspan="2">' + (tx.length >= MIN_N ? fm(median(tx.map(V.get))) : "-") + '</td><td class="bar-cell"></td></tr>';
+    if (one) {
+      rows = V.b.map(function (b) { var n = xs.filter(inB(b)).length; return "<tr><td>" + b[2] + '</td><td class="num">' + n + '</td><td class="num">' + (xs.length ? pct0(n / xs.length * 100) : "-") + '</td><td class="bar-cell"><div class="hbar" style="width:' + (n / mx * 100).toFixed(1) + '%"></div></td></tr>'; }).join("");
+      medRow = '<tr class="sum"><td>중앙값</td><td class="num" colspan="2">' + (xs.length >= MIN_N ? fm(median(xs.map(V.get))) : "-") + '</td><td class="bar-cell"></td></tr>';
+      return '<div class="scroll"><table class="mini sect vdist one"><thead><tr><th>' + V.label + '</th><th class="num">회사</th><th class="num">비중</th><th class="bar-cell"><span class="sr">막대</span></th></tr></thead><tbody>' + rows + medRow + "</tbody></table></div>" +
+        '<p class="snote">' + V.sub + ". 값을 확인한 " + xs.length + "개사 기준입니다.</p>";
+    }
+    return '<div class="scroll"><table class="mini sect vdist"><thead><tr><th>' + V.label + '</th><th class="num">전체</th><th class="num">비중</th><th class="num">기술특례</th><th class="num">비중</th><th class="bar-cell"><span class="sr">막대</span></th></tr></thead><tbody>' + rows + medRow + "</tbody></table></div>" +
+      '<p class="snote">' + V.sub + ". 값을 확인한 상장 " + xs.length + "건(기술특례 " + tx.length + "건) 기준입니다.</p>";
+  }
   function valPanel(deals) {
+    var vv = ["disc", "yr", "pv", "peer", "cap"].indexOf(state.vView) >= 0 ? state.vView : "disc";
     var vds = deals.filter(function (d) { return !isSpac(d) && d.val && (d.val.disc_low != null || d.val.value); });
     var by = ["method", "board", "sector", "uw"].indexOf(state.vBy) >= 0 ? state.vBy : "method";
     var row = function (label, ds, showMul) {
@@ -2488,39 +2529,50 @@
       rows = Object.keys(ug).filter(function (k) { return ug[k].length >= 5; }).sort(function (a, b) { return ug[b].length - ug[a].length; }).map(function (k) { return row(k, ug[k], false); }).join("");
       note = "대표주관 5건 이상인 주관사입니다. 공동 대표주관은 각 주관사에 모두 셉니다.";
     }
-    return '<section class="panel sg g-px wide" id="st-val"><header><div><h2>공모가 산정 근거</h2><p class="psub">밴드 할인율은 평균, 확정가 할인율과 적용 배수는 중앙값</p></div>' +
-      segBtns("data-vb", [["method", "방법"], ["board", "시장"], ["sector", "업종"], ["uw", "주관사"]], by) + "</header>" +
-      '<div class="pbody">' + (rows ? '<div class="scroll"><table class="mini sect"><thead><tr><th>구분</th><th class="num">건수</th><th class="num">밴드 할인율</th><th class="num">확정가 할인율</th><th class="num">적용 배수</th></tr></thead><tbody>' + rows + "</tbody></table></div>" + (note ? '<p class="snote">' + note + "</p>" : "")
+    var head = '<section class="panel sg g-px wide" id="st-val"><header><div><h2>공모가 산정 근거</h2><p class="psub">기준: 상장일. ' + (vv === "disc" ? "밴드 할인율은 평균, 확정가 할인율과 적용 배수는 중앙값" : VDIST[vv].label + " 분포(스팩 제외)") + "</p></div>" +
+      segBtns("data-vv", [["disc", "할인율"], ["yr", "기준 연도"], ["pv", "연할인율"], ["peer", "비교기업"], ["cap", "시총"]], vv) + "</header>";
+    if (vv !== "disc") return head + '<div class="pbody">' + vdistTable(VDIST[vv], deals.filter(function (d) { return !isSpac(d); })) + "</div></section>";
+    return head + '<div class="pbody"><div class="uwctl">' + segBtns("data-vb", [["method", "방법"], ["board", "시장"], ["sector", "업종"], ["uw", "주관사"]], by) + "</div>" + (rows ? '<div class="scroll"><table class="mini sect"><thead><tr><th>구분</th><th class="num">건수</th><th class="num">밴드 할인율</th><th class="num">확정가 할인율</th><th class="num">적용 배수</th></tr></thead><tbody>' + rows + "</tbody></table></div>" + (note ? '<p class="snote">' + note + "</p>" : "")
         : '<div class="empty">선택한 조건에 산정 근거를 읽은 상장 건이 없습니다.</div>') + "</div></section>";
   }
   // ---- 주관사: 실적, 공모 조건, 예심, 상장 후 성과를 한 표에서 바꿔 보기
   function uwPanel(deals, wf, wt) {
-    var view0 = ["perf", "terms", "review", "after"].indexOf(state.uView) >= 0 ? state.uView : "perf";
+    var view0 = ["perf", "terms", "fee", "review", "after"].indexOf(state.uView) >= 0 ? state.uView : "perf";
     var head = "", rows = [], note = "", ctl2 = "";
     var focusTr = function (n, extra) { return "<tr" + (n.indexOf(FOCUS_NAME) >= 0 ? ' class="focus' + (extra ? " " + extra : "") + '"' : extra ? ' class="' + extra + '"' : ""); };
     if (view0 === "perf") {
       var lg = {};
       deals.forEach(function (d) {
         var names = uwSet(d);
-        names.forEach(function (n) { var r = lg[n] = lg[n] || { name: n, count: 0, amount: 0, tech: 0 }; r.count++; if (d.offer_amount) r.amount += d.offer_amount / names.length; if (d.board === "KOSDAQ_TECH") r.tech++; });
+        names.forEach(function (n) { var r = lg[n] = lg[n] || { name: n, count: 0, amount: 0, tech: 0, bio: 0 }; r.count++; if (d.offer_amount) r.amount += d.offer_amount / names.length; if (d.board === "KOSDAQ_TECH") r.tech++; if (d.sector === BIO_SECTOR) r.bio++; });
       });
-      var lk = ["amount", "tech"].indexOf(state.league) >= 0 ? state.league : "count";
+      var lk = ["amount", "tech", "bio"].indexOf(state.league) >= 0 ? state.league : "count";
       // 같은 값이면 같은 순위(1, 1, 3 …), 동률 안에서는 NH투자증권을 맨 위에
       var L = Object.keys(lg).map(function (k) { return lg[k]; }).sort(function (a, b) {
         return b[lk] - a[lk] || (b.name === FOCUS_NAME) - (a.name === FOCUS_NAME) || b.count - a.count || a.name.localeCompare(b.name, "ko");
       });
       L.forEach(function (r, i) { r.rank = i && L[i - 1][lk] === r[lk] ? L[i - 1].rank : i + 1; });
       var mx = L.length ? Math.max(1, L[0][lk]) : 1;
-      head = '<th class="rank">순위</th><th>대표주관</th><th class="num">건수</th><th class="num">기술특례</th><th class="num">공모액(억)</th><th class="bar-cell"><span class="sr">막대</span></th>';
+      head = '<th class="rank">순위</th><th>대표주관</th><th class="num">건수</th><th class="num">기술특례</th><th class="num">바이오</th><th class="num">공모액(억)</th><th class="bar-cell"><span class="sr">막대</span></th>';
       rows = L.map(function (r, i) {
-        return '<tr class="go' + (r.name === FOCUS_NAME ? " focus" : "") + '" tabindex="0" data-uw="' + esc(r.name) + '"><td class="rank">' + r.rank + "</td><td>" + esc(r.name) + '</td><td class="num">' + r.count + '</td><td class="num">' + r.tech + '</td><td class="num">' + eok(r.amount) +
+        return '<tr class="go' + (r.name === FOCUS_NAME ? " focus" : "") + '" tabindex="0" data-uw="' + esc(r.name) + '"><td class="rank">' + r.rank + "</td><td>" + esc(r.name) + '</td><td class="num">' + r.count + '</td><td class="num">' + r.tech + '</td><td class="num">' + r.bio + '</td><td class="num">' + eok(r.amount) +
           '</td><td class="bar-cell"><div class="hbar" style="width:' + (r[lk] / mx * 100).toFixed(1) + '%"></div></td></tr>';
       });
-      ctl2 = segBtns("data-l", [["count", "건수순"], ["amount", "공모액순"], ["tech", "기술특례순"]], lk);
-      note = "공모액은 공동 대표주관이면 나눠서 셉니다. 행을 누르면 해당 주관사의 상장 건 목록으로 이동합니다.";
+      ctl2 = segBtns("data-l", [["count", "건수순"], ["amount", "공모액순"], ["tech", "기술특례순"], ["bio", "바이오순"]], lk);
+      note = "기준: 상장일. 공모액은 공동 대표주관이면 나눠서 셉니다. 바이오는 업종이 " + BIO_SECTOR + "인 상장 건입니다. 행을 누르면 해당 주관사의 상장 건 목록으로 이동합니다.";
+    } else if (view0 === "fee") {
+      var fx = feeDeals(wf, wt), fu = {};
+      fx.forEach(function (d) { splitNames(d.lead_underwriters).map(uwKey).forEach(function (n) { (fu[n] = fu[n] || []).push(d); }); });
+      head = '<th>대표주관</th><th class="num">건수</th><th class="num">평균 실효요율</th><th class="num">중앙값</th><th class="num">평균 기본수수료율</th><th class="num">성과수수료 반영</th>';
+      rows = Object.keys(fu).sort(function (a, b) { return fu[b].length - fu[a].length || (a === FOCUS_NAME ? -1 : b === FOCUS_NAME ? 1 : a < b ? -1 : 1); }).map(function (n) {
+        var a = fu[n], ef = a.map(function (d) { return d.fee.effective_rate; }), inc = a.filter(function (d) { return d.fee.base_rate != null && d.fee.effective_rate > d.fee.base_rate + 0.05; }).length;
+        return focusTr(n) + "><td>" + esc(n) + '</td><td class="num">' + a.length + '</td><td class="num">' + lowN(a.length, pct2(avgOf(ef), 2)) + '</td><td class="num">' + lowN(a.length, pct2(median(ef), 2)) +
+          '</td><td class="num">' + lowN(a.length, pct2(avgOf(a.map(function (d) { return d.fee.base_rate; })), 2)) + '</td><td class="num">' + inc + "건</td></tr>";
+      });
+      note = "기준: 상장일(미상장은 최초 신고일). 확정본 기준 " + fx.length + "건, 공동 대표주관은 각 주관사에 모두 셉니다. 실효요율 = 확정본 총 인수대가 ÷ (확정 공모총액 + 상장규정 의무취득금액 + 인수업무규정 조건부취득금액). 성과수수료 반영은 실효요율이 기본수수료율보다 0.05%p 넘게 높은 건수입니다. 최초 증권신고서 접수일이 2024년 이후인 딜만 있습니다.";
     } else if (view0 === "review") {
       var sp = {};
-      decidedReviews().filter(function (r) { var m = mIdx(r.d.slice(0, 7)); return m >= wf && m <= wt; }).forEach(function (r) {
+      decidedReviews().filter(function (r) { var m = mIdx(r.f.slice(0, 7)); return m >= wf && m <= wt; }).forEach(function (r) {
         splitNames(r.s || "미확인").map(uwKey).forEach(function (s) {
           var o = sp[s] = sp[s] || { s: s, n: 0, ok: 0, rej: 0, wd: 0, durs: [] }, k = rvKind(r);
           o.n++; if (k === "approved") { o.ok++; o.durs.push(daysBetween(r.f, r.d)); } else if (k === "rejected") o.rej++; else o.wd++;
@@ -2531,20 +2583,20 @@
         return focusTr(o.s) + "><td>" + esc(o.s) + '</td><td class="num">' + o.n + '</td><td class="num">' + o.ok + '</td><td class="num">' + (o.wd || '<span class="dim">0</span>') + '</td><td class="num">' + (o.rej || '<span class="dim">0</span>') +
           '</td><td class="num"><b>' + Math.round(o.ok / o.n * 100) + '%</b></td><td class="num">' + (o.durs.length ? medInt(o.durs) + "일" : "-") + "</td></tr>";
       });
-      note = "예심 결과일 기준. 심사기간은 승인 건의 청구일부터 결과일까지 중앙값입니다. 출처: 한국거래소 KIND 상장예비심사 현황." + (sfOnlyUw() ? "" : " 업종, 등급 조건은 적용되지 않습니다.");
+      note = "기준: 예심 청구일(결과가 나온 건만). 심사기간은 승인 건의 청구일부터 결과일까지 중앙값입니다. 출처: 한국거래소 KIND 상장예비심사 현황." + (sfOnlyUw() ? "" : " 업종, 등급 조건은 적용되지 않습니다.");
     } else {
       var ug = {};
       deals.filter(function (d) { return !isSpac(d); }).forEach(function (d) { uwSet(d).forEach(function (n) { (ug[n] = ug[n] || []).push(d); }); });
       var ks = Object.keys(ug).filter(function (k) { return ug[k].length >= 5; }).sort(function (a, b) { return ug[b].length - ug[a].length; });
       if (view0 === "terms") {
-        head = '<th>대표주관</th><th class="num">건수</th><th class="num">수수료율</th><th class="num">밴드 할인율</th><th class="num">확정가 할인율</th><th class="num">상단 이상</th><th class="num">수요예측</th>';
+        head = '<th>대표주관</th><th class="num">건수</th><th class="num">밴드 할인율</th><th class="num">확정가 할인율</th><th class="num">상단 이상</th><th class="num">수요예측</th>';
         rows = ks.map(function (k) {
-          var ds = ug[k], fees = ds.map(function (d) { return structInfo(d).fee; }).filter(function (v) { return v != null && v > 0 && v < 15; }), vs = ds.filter(function (d) { return d.val; });
+          var ds = ug[k], vs = ds.filter(function (d) { return d.val; });
           var lo = avgOf(vs.map(function (d) { return d.val.disc_low; })), hi = avgOf(vs.map(function (d) { return d.val.disc_high; }));
-          return focusTr(k) + "><td>" + esc(k) + '</td><td class="num">' + ds.length + '</td><td class="num">' + (fees.length ? f1(avgOf(fees), "%") : "-") + '</td><td class="num">' + (lo != null ? f1(lo) + "~" + f1(hi, "%") : "-") +
+          return focusTr(k) + "><td>" + esc(k) + '</td><td class="num">' + ds.length + '</td><td class="num">' + (lo != null ? f1(lo) + "~" + f1(hi, "%") : "-") +
             '</td><td class="num">' + discTxt(median(vs.map(function (d) { return d.val.final_disc; }))) + '</td><td class="num">' + pct0(upRate(ds)) + '</td><td class="num">' + (median(ds.map(function (d) { return d.inst_demand_ratio; })) != null ? ratio(median(ds.map(function (d) { return d.inst_demand_ratio; })), 0) : "-") + "</td></tr>";
         });
-        note = "대표주관 5건 이상(스팩 제외). 수수료율은 평균, 할인율은 밴드 평균과 확정가 중앙값입니다.";
+        note = "기준: 상장일. 대표주관 5건 이상(스팩 제외). 할인율은 밴드 평균과 확정가 중앙값입니다. 수수료는 「수수료」 보기에서 봅니다.";
       } else {
         head = '<th>대표주관</th><th class="num">건수</th><th class="num">시초가</th><th class="num">종가</th><th class="num">하회</th><th class="num">2배 이상</th>';
         rows = ks.map(function (k) {
@@ -2557,7 +2609,7 @@
     }
     var TOP = 15, more = rows.length > TOP;
     var tb = function (rs) { return '<div class="scroll"><table class="mini sect uw' + (view0 === "perf" ? "" : " uwx") + '"><thead><tr>' + head + "</tr></thead><tbody>" + rs.join("") + "</tbody></table></div>"; };
-    return '<section class="panel sg g-uw wide" id="st-uw"><header><div><h2>주관사</h2></div>' + segBtns("data-uv", [["perf", "실적"], ["terms", "공모 조건"], ["review", "예심"], ["after", "상장 후"]], view0) + "</header>" +
+    return '<section class="panel sg g-uw wide" id="st-uw"><header><div><h2>주관사</h2></div>' + segBtns("data-uv", [["perf", "실적"], ["terms", "공모 조건"], ["fee", "수수료"], ["review", "예심"], ["after", "상장 후"]], view0) + "</header>" +
       '<div class="pbody">' + (ctl2 ? '<div class="uwctl">' + ctl2 + "</div>" : "") + (rows.length ? tb(rows.slice(0, TOP)) + (more ? '<details class="tv"><summary>나머지 ' + (rows.length - TOP) + "개사 보기</summary>" + tb(rows.slice(TOP)) + "</details>" : "") : '<div class="empty">선택한 조건에 해당하는 주관사가 없습니다.</div>') +
       '<p class="snote">' + note + "</p></div></section>";
   }
@@ -2568,12 +2620,12 @@
     var RV = decidedReviews(), WD = withdrawnDeals();
     var LS = listedDeals().filter(function (d) { return !isSpac(d) && sampleOk(d); });
     var rows = years.map(function (y) {
-      var rv = RV.filter(function (r) { return r.d.slice(0, 4) === y; }), ok = rv.filter(function (r) { return rvKind(r) === "approved"; });
+      var rv = RV.filter(function (r) { return r.f.slice(0, 4) === y; }), ok = rv.filter(function (r) { return rvKind(r) === "approved"; });
       var ls = LS.filter(function (d) { return listDate(d).slice(0, 4) === y; }), am = ls.filter(function (d) { return d.amendment_count != null; });
       var wd = WD.filter(function (d) { return d.withdrawn_dt.slice(0, 4) === y; }).length;
-      return { y: y, rvn: rv.length, okr: rv.length ? ok.length / rv.length * 100 : null, rvd: ok.length >= 3 ? median(ok.map(function (r) { return daysBetween(r.f, r.d); })) : null,
-        f2l: ls.length >= 3 ? median(ls.map(function (d) { return d.first_filing_dt ? daysBetween(d.first_filing_dt, listDate(d)) : null; })) : null,
-        am2: am.length >= 3 ? shareOf(am, function (d) { return d.amendment_count >= 2; }) : null, wd: wd, wdr: wd + ls.length ? wd / (wd + ls.length) * 100 : null, ls: ls.length };
+      return { y: y, rvn: rv.length, okr: rv.length ? ok.length / rv.length * 100 : null, rvd: ok.length >= MIN_N ? median(ok.map(function (r) { return daysBetween(r.f, r.d); })) : null,
+        f2l: ls.length >= MIN_N ? median(ls.map(function (d) { return d.first_filing_dt ? daysBetween(d.first_filing_dt, listDate(d)) : null; })) : null,
+        am2: am.length >= MIN_N ? shareOf(am, function (d) { return d.amendment_count >= 2; }) : null, wd: wd, wdr: wd + ls.length ? wd / (wd + ls.length) * 100 : null, ls: ls.length };
     });
     var L = 44, R = 10, T = 24, B = 30, ih = H - T - B, labels = years.map(function (y) { return years.length > 8 ? "'" + y.slice(2) : y; });
     var top = niceMax(Math.max.apply(null, rows.map(function (r) { return Math.max(r.rvd || 0, r.f2l || 0); }).concat([10])));
@@ -2596,32 +2648,67 @@
         return "<tr><td>" + r.y + '</td><td class="num">' + r.rvn + '</td><td class="num">' + pct0(r.okr) + '</td><td class="num"><b>' + (r.rvd != null ? Math.round(r.rvd) + "일" : "-") + '</b></td><td class="num">' + (r.f2l != null ? Math.round(r.f2l) + "일" : "-") +
           '</td><td class="num">' + pct0(r.am2) + '</td><td class="num">' + r.wd + (r.wdr != null && r.wd ? ' <span class="dim">(' + Math.round(r.wdr) + "%)</span>" : "") + "</td></tr>";
       }).join("") + "</tbody></table></div>";
+    // 심사기간 분포(N4-B): 청구 연도별 승인 건의 가운데 50%(막대)와 중앙값(선)
+    var dRows = years.map(function (y) {
+      var v = RV.filter(function (r) { return r.f.slice(0, 4) === y && rvKind(r) === "approved"; }).map(function (r) { return daysBetween(r.f, r.d); }).filter(isNum);
+      return { y: y, n: v.length, q1: v.length >= MIN_N ? quant(v, .25) : null, m: v.length >= MIN_N ? median(v) : null, q3: v.length >= MIN_N ? quant(v, .75) : null };
+    });
+    var allD = [].concat.apply([], years.map(function (y) { return RV.filter(function (r) { return r.f.slice(0, 4) === y && rvKind(r) === "approved"; }).map(function (r) { return daysBetween(r.f, r.d); }); })).filter(isNum);
+    var dMax = niceMax(Math.max.apply(null, dRows.map(function (r) { return r.q3 || 0; }).concat([60])) * 1.1), DL = 44, DR = 64, rowH = 26, dW = W, dH = dRows.length * rowH + 26;
+    var dx = function (v) { return DL + v / dMax * (dW - DL - DR); };
+    var dSvg = '<svg data-w="' + dW + '" viewBox="0 0 ' + dW + " " + dH + '" role="img" aria-label="청구 연도별 예심 심사기간 분포">' +
+      [0, dMax / 2, dMax].map(function (v) { return '<line class="grid" x1="' + dx(v) + '" x2="' + dx(v) + '" y1="4" y2="' + (dH - 20) + '"/><text x="' + dx(v) + '" y="' + (dH - 6) + '" text-anchor="middle">' + Math.round(v) + "일</text>"; }).join("") +
+      dRows.map(function (r, i) {
+        var y = 6 + i * rowH;
+        var tip = "<b>" + r.y + "년 청구, 승인 " + r.n + "건</b>" + (r.m != null ? tipRow("var(--accent)", "가운데 50%", Math.round(r.q1) + "~" + Math.round(r.q3) + "일") + tipRow("", "중앙값", Math.round(r.m) + "일") : "<div>승인 5건 미만</div>");
+        return colHit(0, y - 2, dW, rowH, tip, r.y + "년") + '<text x="' + (DL - 8) + '" y="' + (y + 12) + '" text-anchor="end">' + (years.length > 8 ? "'" + r.y.slice(2) : r.y) + "</text>" +
+          (r.m != null ? '<rect x="' + dx(r.q1) + '" y="' + y + '" width="' + Math.max(2, dx(r.q3) - dx(r.q1)) + '" height="16" rx="4" fill="var(--accent)" opacity="' + (r.n < OK_N ? ".18" : ".35") + '"/><line x1="' + dx(r.m) + '" x2="' + dx(r.m) + '" y1="' + (y - 2) + '" y2="' + (y + 18) + '" stroke="var(--accent)" stroke-width="2.5"/>' +
+            '<text class="vlabel" x="' + (dx(r.q3) + 6) + '" y="' + (y + 12) + '">' + Math.round(r.m) + "일</text>" : '<text x="' + DL + '" y="' + (y + 12) + '" class="dim">-</text>') + "</g>";
+      }).join("") + "</svg>";
+    var dBlock = '<h3 class="minih">청구부터 승인까지 기간 분포</h3><p class="dsum">' + (allD.length >= MIN_N ? "기간 안 승인 " + allD.length + "건의 중앙값 <b>" + Math.round(median(allD)) + "일</b>, 가운데 50%는 " + Math.round(quant(allD, .25)) + "~" + Math.round(quant(allD, .75)) + "일" : "승인 건이 적어 분포를 표시하지 않습니다.") + "</p>" + dSvg;
     // 분기별 심사기간은 접어 둡니다
     var qs = {};
-    RV.filter(function (r) { var m = mIdx(r.d.slice(0, 7)); return m >= wf && m <= wt; }).forEach(function (r) {
-      var q = r.d.slice(0, 4) + " Q" + (Math.floor((+r.d.slice(5, 7) - 1) / 3) + 1), o = qs[q] = qs[q] || { q: q, n: 0, ok: 0, durs: [] };
+    RV.filter(function (r) { var m = mIdx(r.f.slice(0, 7)); return m >= wf && m <= wt; }).forEach(function (r) {
+      var q = r.f.slice(0, 4) + " Q" + (Math.floor((+r.f.slice(5, 7) - 1) / 3) + 1), o = qs[q] = qs[q] || { q: q, n: 0, ok: 0, durs: [] };
       o.n++; if (rvKind(r) === "approved") { o.ok++; o.durs.push(daysBetween(r.f, r.d)); }
     });
     var qTbl = '<div class="scroll"><table class="mini rv q"><thead><tr><th>분기</th><th class="num">결과</th><th class="num">승인율</th><th class="num">심사기간</th></tr></thead><tbody>' +
       Object.keys(qs).sort().reverse().map(function (k) { var o = qs[k], m = medInt(o.durs); return "<tr><td>" + esc(o.q) + '</td><td class="num">' + o.n + '</td><td class="num">' + Math.round(o.ok / o.n * 100) + '%</td><td class="num">' + (m != null ? m + "일" : "-") + "</td></tr>"; }).join("") + "</tbody></table></div>";
-    return '<section class="panel sg g-sc wide" id="st-sched"><header><div><h2>심사와 공모 일정</h2><p class="psub">연 단위, 스팩 제외</p></div></header>' +
-      '<div class="pbody chart">' + legend + svg + tbl + '<details class="tv"><summary>분기별 심사기간 보기</summary>' + qTbl + "</details>" +
+    return '<section class="panel sg g-sc wide" id="st-sched"><header><div><h2>심사와 공모 일정</h2><p class="psub">기준: 예심은 청구일(결과가 나온 건만), 신고서~상장과 기재정정은 상장일, 공모 철회는 철회일. 연 단위, 스팩 제외</p></div></header>' +
+      '<div class="pbody chart">' + legend + svg + tbl + dBlock + '<details class="tv"><summary>분기별 심사기간 보기</summary>' + qTbl + "</details>" +
       '<p class="snote">심사기간은 예심 청구일부터 승인일까지(KIND), 신고서 제출부터 상장은 첫 증권신고서 제출일부터 상장일까지입니다. 기재정정 2회 이상은 [기재정정] 증권신고서가 2번 이상 나온 상장 건의 비율, 공모 철회 괄호는 철회÷(상장+철회)입니다.' + (sfOnlyUw() ? "" : " 예심 수치에는 업종, 등급 조건이 적용되지 않습니다.") + "</p></div></section>";
   }
 
-  // ---- 통계 「공모 조건」 탭: 정정 영역 추세, 많이 정정된 세부 항목, 주관사별 실효요율, 시장과 공모규모별 분포
+  // ---- 통계 「공모 구조」, 「심사·정정」 탭: 정정 영역과 항목, 시장·공모규모별 실효요율, 공모구조 조건 비율
+  function condKnown(d, k) {
+    var s = d.structure;
+    if (k === "cont") return !!(s.contingent_acq && s.contingent_acq.occurred != null);
+    if (k === "joint") return s.joint_lockup != null;
+    return true;
+  }
+  function feeDeals(wf, wt) {
+    return data.deals.filter(function (d) {
+      var dt = listDate(d) || d.first_filing_dt, m = dt ? mIdx(dt.slice(0, 7)) : -1;
+      return d.structure && d.fee && d.fee.effective_rate != null && m >= wf && m <= wt && candOk(d, "ipo") && (state.spac || !isSpac(d)) && boardOk(d, state.board) && sampleOk(d);
+    });
+  }
   function acPanels(wf, wt, unit) {
     var base = data.deals.filter(function (d) { return d.structure && candOk(d, "ipo") && (state.spac || !isSpac(d)) && boardOk(d, state.board) && sampleOk(d); });
     var inWin = function (dt) { if (!dt) return false; var m = mIdx(dt.slice(0, 7)); return m >= wf && m <= wt; };
-    var scope = '<p class="snote">최초 증권신고서 접수일이 2024년 1월 1일 이후인 딜과 진행 중인 딜만 집계합니다. 정정 영역은 기재정정 신고서 기준입니다.</p>';
-    // 1) 정정 영역 추세
+    var scope = "최초 증권신고서 접수일이 2024년 1월 1일 이후인 딜과 진행 중인 딜만 집계합니다.";
+    // 1) 정정 영역과 항목(영역 추세 + 영역별 상위 항목)
     var pu = unit === "month" ? "month" : "quarter";
-    var per = {}, docs = 0;
-    base.forEach(function (d) { amendDocs(d).forEach(function (f) {
+    var per = {}, docs = 0, fld = {};
+    base.forEach(function (d) { var seen = {}; amendDocs(d).forEach(function (f) {
       if (!inWin(f.rcept_dt)) return;
       var k = pu === "month" ? f.rcept_dt.slice(0, 7) : f.rcept_dt.slice(0, 4) + " " + (Math.floor((+f.rcept_dt.slice(5, 7) - 1) / 3) + 1) + "분기";
       var o = per[k] || (per[k] = { n: 0 }); o.n++; docs++;
       (f.changes.tags || []).forEach(function (t) { o[t] = (o[t] || 0) + 1; });
+      Object.keys(f.changes.items || {}).forEach(function (t) { f.changes.items[t].forEach(function (x) {
+        if (!x || !String(x).trim()) return;
+        var key = t + "\u0001" + x, q = fld[key] || (fld[key] = { x: x, t: t, n: 0, d: 0 }); q.n++;
+        if (!seen[key]) { seen[key] = 1; q.d++; }
+      }); });
     }); });
     var ks = Object.keys(per).sort();
     var mx = Math.max.apply(null, [1].concat(ks.map(function (k) { return ATAGS.reduce(function (a, t) { return a + (per[k][t] || 0); }, 0); })));
@@ -2632,47 +2719,39 @@
     }).join("") + "</div>";
     var tblT = table(["기간", "기재정정"].concat(ATAGS), ks.map(function (k) { return [esc(k), int(per[k].n)].concat(ATAGS.map(function (t) { return per[k][t] ? int(per[k][t]) : '<span class="dim">-</span>'; })); }),
       ATAGS.map(function (_, i) { return i + 2; }).concat([1]));
-    var p1 = '<section class="panel sg g-ac wide" id="st-amend"><header><div><h2>정정 영역 추세</h2><p class="psub">' + (pu === "month" ? "월별" : "분기별") + " 기재정정 신고서 " + int(docs) + "건, 영역별 건수(한 신고서가 여러 영역에 걸치면 각각 셈)</p></div></header>" +
-      '<div class="pbody">' + (ks.length ? '<div class="aclg">' + ATAGS.map(function (t) { return atag(t); }).join("") + "</div>" + bars + '<details class="tv"><summary>표로 보기</summary>' + tblT + "</details>" : '<p class="muted">기간 안에 기재정정 신고서가 없습니다.</p>') + scope + "</div></section>";
-    // 2) 많이 정정된 세부 항목 Top 20
-    var fld = {};
-    base.forEach(function (d) { var seen = {}; amendDocs(d).forEach(function (f) {
-      if (!inWin(f.rcept_dt)) return;
-      Object.keys(f.changes.items || {}).forEach(function (t) { f.changes.items[t].forEach(function (x) {
-        var o = fld[x] || (fld[x] = { n: 0, d: 0, t: {} }); o.n++; o.t[t] = (o.t[t] || 0) + 1;
-        if (!seen[x]) { seen[x] = 1; o.d++; }
-      }); });
-    }); });
-    var top = Object.keys(fld).sort(function (a, b) { return fld[b].n - fld[a].n || fld[b].d - fld[a].d; }).slice(0, 20);
+    var at = state.acTag && ATAGS.indexOf(state.acTag) >= 0 ? state.acTag : "";
+    var items = Object.keys(fld).map(function (k) { return fld[k]; }).filter(function (q) { return at ? q.t === at : q.t !== "일정"; });
+    var agg = {};   // 같은 항목 이름은 영역이 달라도 합칩니다(영역 지정 시는 그 영역만)
+    items.forEach(function (q) { var o = agg[q.x] || (agg[q.x] = { x: q.x, n: 0, d: 0, t: {} }); o.n += q.n; o.d += q.d; o.t[q.t] = (o.t[q.t] || 0) + q.n; });
+    var top = Object.keys(agg).map(function (k) { return agg[k]; }).sort(function (a, b) { return b.n - a.n || b.d - a.d; }).slice(0, 15);
     var mainTag = function (o) { return Object.keys(o.t).sort(function (a, b) { return o.t[b] - o.t[a]; })[0]; };
-    var p2 = '<section class="panel sg g-ac" id="st-amtop"><header><div><h2>많이 정정된 세부 항목 Top 20</h2><p class="psub">정정사항 표의 항목 이름 기준</p></div></header><div class="pbody">' +
-      table(["순위", "세부 항목", "영역", "정정 횟수", "딜 수"], top.map(function (x, i) { return [int(i + 1), esc(x), atag(mainTag(fld[x])), int(fld[x].n), int(fld[x].d)]; }), [3, 4], "actop") + "</div></section>";
-    // 3) 주관사별 평균 실효요율
-    var fx = base.filter(function (d) { return d.fee && d.fee.effective_rate != null && inWin(listDate(d) || d.first_filing_dt); });
-    var uw = {};
-    fx.forEach(function (d) { splitNames(d.lead_underwriters).map(uwKey).forEach(function (n) { (uw[n] = uw[n] || []).push(d); }); });
-    var avg = function (a) { a = a.filter(function (v) { return v != null; }); return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null; };
-    var uws = Object.keys(uw).sort(function (a, b) { return uw[b].length - uw[a].length || (a === FOCUS_NAME ? -1 : b === FOCUS_NAME ? 1 : a < b ? -1 : 1); });
-    var p3 = '<section class="panel sg g-ac" id="st-feeuw"><header><div><h2>주관사별 평균 실효요율</h2><p class="psub">확정본 기준 ' + int(fx.length) + "건, 공동 대표주관은 각 주관사에 모두 셈</p></div></header><div class=\"pbody\">" +
-      table(["대표주관", "건수", "평균 실효요율", "중앙값", "평균 기본수수료율", "성과수수료 반영"], uws.map(function (n) {
-        var a = uw[n], inc = a.filter(function (d) { return d.fee.base_rate != null && d.fee.effective_rate > d.fee.base_rate + 0.05; }).length;
-        return [esc(n), int(a.length), pct2(avg(a.map(function (d) { return d.fee.effective_rate; })), 2), pct2(median(a.map(function (d) { return d.fee.effective_rate; })), 2),
-          pct2(avg(a.map(function (d) { return d.fee.base_rate; })), 2), int(inc) + "건"];
-      }), [1, 2, 3, 4, 5], "acuw") +
-      '<p class="snote">실효요율 = 확정본 총 인수대가 ÷ (확정 공모총액 + 상장규정 의무취득금액 + 인수업무규정 조건부취득금액). 성과수수료 반영은 실효요율이 기본수수료율보다 0.05%p 넘게 높은 건수입니다.</p></div></section>';
-    // 4) 시장, 공모규모별 분포
+    var chips = '<div class="acsel" role="group" aria-label="정정 영역 고르기"><button type="button" data-act="" aria-pressed="' + (!at) + '">일정 외 전체</button>' +
+      ATAGS.map(function (t) { return '<button type="button" data-act="' + esc(t) + '" aria-pressed="' + (at === t) + '">' + esc(t) + "</button>"; }).join("") + "</div>";
+    var p1 = '<section class="panel sg g-sc wide" id="st-amend"><header><div><h2>정정 영역과 항목</h2><p class="psub">기준: 정정 신고서 접수일. ' + (pu === "month" ? "월별" : "분기별") + " 기재정정 신고서 " + int(docs) + "건, 영역별 건수(한 신고서가 여러 영역에 걸치면 각각 셈)</p></div></header>" +
+      '<div class="pbody">' + (ks.length ? '<div class="aclg">' + ATAGS.map(function (t) { return atag(t); }).join("") + "</div>" + bars + '<details class="tv"><summary>표로 보기</summary>' + tblT + "</details>" +
+        '<h3 class="subh">많이 정정된 세부 항목</h3>' + chips +
+        table(["순위", "세부 항목", "영역", "정정 횟수", "딜 수"], top.map(function (o, i) { return [int(i + 1), esc(o.x), atag(mainTag(o)), int(o.n), int(o.d)]; }), [3, 4], "actop")
+        : '<p class="muted">기간 안에 기재정정 신고서가 없습니다.</p>') +
+      '<p class="snote">' + scope + " 세부 항목은 정정사항 표의 항목 이름 기준이며, 기본 보기는 일정 영역(청약기일, 수요예측일 등)을 뺀 상위 15개입니다.</p></div></section>";
+    // 2) 시장·공모규모별 실효요율
+    var fx = feeDeals(wf, wt);
     var BK = [["200억 미만", 0, 2e10], ["200~500억", 2e10, 5e10], ["500~1,000억", 5e10, 1e11], ["1,000억 이상", 1e11, Infinity]];
-    var cell = function (a) { var v = a.map(function (d) { return d.fee.effective_rate; }); return a.length ? pct2(median(v), 2) + ' <span class="dim">(' + a.length + ")</span>" : '<span class="dim">-</span>'; };
+    var cell = function (a) { var v = a.map(function (d) { return d.fee.effective_rate; }); return a.length >= MIN_N ? lowN(a.length, pct2(median(v), 2)) + ' <span class="dim">(' + a.length + ")</span>" : '<span class="dim">' + (a.length ? "- (" + a.length + ")" : "-") + "</span>"; };
     var rowsM = Object.keys(BOARDS).map(function (b) { var a = fx.filter(function (d) { return d.board === b; });
       return [esc(BOARDS[b])].concat(BK.map(function (k) { return cell(a.filter(function (d) { return d.offer_amount >= k[1] && d.offer_amount < k[2]; })); })).concat([cell(a)]); });
     rowsM.push(["<b>전체</b>"].concat(BK.map(function (k) { return cell(fx.filter(function (d) { return d.offer_amount >= k[1] && d.offer_amount < k[2]; })); })).concat([cell(fx)]));
-    var p4 = '<section class="panel sg g-ac" id="st-feedist"><header><div><h2>시장, 공모규모별 실효요율</h2><p class="psub">칸은 실효요율 중앙값(건수), 공모규모는 확정 공모총액</p></div></header><div class="pbody">' +
-      table(["시장"].concat(BK.map(function (k) { return k[0]; })).concat(["전체"]), rowsM, [1, 2, 3, 4, 5], "acdist") + "</div></section>";
-    // 5) 공모구조 조건 비율
+    var p4 = '<section class="panel sg g-ac" id="st-feedist"><header><div><h2>시장·공모규모별 실효요율</h2><p class="psub">기준: 상장일(미상장은 최초 신고일). 칸은 실효요율 중앙값(건수), 공모규모는 확정 공모총액</p></div></header><div class="pbody">' +
+      table(["시장"].concat(BK.map(function (k) { return k[0]; })).concat(["전체"]), rowsM, [1, 2, 3, 4, 5], "acdist") +
+      '<p class="snote">실효요율 = 확정본 총 인수대가 ÷ (확정 공모총액 + 상장규정 의무취득금액 + 인수업무규정 조건부취득금액). ' + scope + " 5건 미만 칸은 비웁니다.</p></div></section>";
+    // 3) 공모구조 조건 비율(추출률이 낮은 항목은 확인된 건이 분모)
     var cw = base.filter(function (d) { return inWin(listDate(d) || d.first_filing_dt); });
-    var p5 = '<section class="panel sg g-ac" id="st-cond"><header><div><h2>공모구조 조건 비율</h2><p class="psub">기간 안 ' + int(cw.length) + "건 중 조건에 해당하는 딜</p></div></header><div class=\"pbody\">" +
-      table(["조건", "건수", "비율"], CONDS.map(function (c) { var n = cw.filter(function (d) { return condOk(d, c[0]); }).length; return [c[1], int(n), cw.length ? pct2(n / cw.length * 100) : "-"]; }), [1, 2], "accond") + "</div></section>";
-    return p1 + '<div class="panels even">' + p2 + p3 + "</div>" + '<div class="panels even">' + p4 + p5 + "</div>";
+    var p5 = '<section class="panel sg g-ac" id="st-cond"><header><div><h2>공모구조 조건 비율</h2><p class="psub">기준: 상장일(미상장은 최초 신고일). 기간 안 ' + int(cw.length) + "건(진행 중 딜 포함) 중 조건에 해당하는 딜</p></div></header><div class=\"pbody\">" +
+      table(["조건", "건수", "확인", "비율"], CONDS.map(function (c) {
+        var kn = cw.filter(function (d) { return condKnown(d, c[0]); }), n = kn.filter(function (d) { return condOk(d, c[0]); }).length;
+        return [c[1], int(n), int(kn.length), kn.length >= MIN_N ? lowN(kn.length, pct2(n / kn.length * 100)) : "-"];
+      }), [1, 2, 3], "accond") +
+      '<p class="snote">비율의 분모는 그 조건을 확인한 건입니다. 조건부취득 발생과 공동목적보유확약은 신고서에서 확인되는 건이 일부라 확인 건수가 적습니다. 공동목적보유확약은 체결한 경우에만 적는 신고서가 많아 확인 건 기준 비율이 높게 나오므로, 전체 대비 비율(건수 ÷ 기간 안 딜)도 함께 보시기 바랍니다.</p></div></section>';
+    return { amend: p1, fee: '<div class="panels even">' + p4 + p5 + "</div>" };
   }
   function renderStats() {
     document.title = "통계 · IPO Tracker";
@@ -2687,7 +2766,7 @@
     var spacSw = function (id) { return '<label class="switch"><input type="checkbox" class="s-spac" id="' + id + '"' + (state.spac ? " checked" : "") + ">스팩 포함</label>"; };
     var head = '<div class="sfilters glass" role="group" aria-label="통계 조건">' +
       (custom ? '<button type="button" class="wchip" id="s-win-reset" title="확대 해제">' + esc(winText(win[0], win[1])) + '<span aria-hidden="true">×</span><span class="sr">전체 기간으로</span></button>' : "") +
-      '<label class="flabel"><span class="fl-t">기간</span><select class="sel" id="s-period" aria-label="기간" data-def="all">' + (custom ? '<option value="custom" selected hidden data-s="' + esc(winText(win[0], win[1]).replace(/(^|~)20(\d\d)/g, "$1$2")) + '">' + esc(winText(win[0], win[1])) + "</option>" : "") +
+      '<label class="flabel"><span class="fl-t">기간</span><select class="sel" id="s-period" aria-label="기간" data-def="5y">' + (custom ? '<option value="custom" selected hidden data-s="' + esc(winText(win[0], win[1]).replace(/(^|~)20(\d\d)/g, "$1$2")) + '">' + esc(winText(win[0], win[1])) + "</option>" : "") +
       '<optgroup label="빠른 선택">' + opt("all", "전체 기간", custom ? "" : state.sPeriod) + opt("5y", "최근 5년", custom ? "" : state.sPeriod) + opt("3y", "최근 3년", custom ? "" : state.sPeriod) + "</optgroup>" +
       '<optgroup label="연도별" data-grid="1">' + ys.map(function (y) { return opt(y, y + "년", custom ? "" : state.sPeriod); }).join("") + "</optgroup></select></label>" +
       '<div class="flabel"><span class="fl-t">단위</span>' + segBtns("data-u", [["year", "연"], ["quarter", "분기"], ["month", "월"]], unit) + "</div>" +
@@ -2764,14 +2843,13 @@
 
     // ---- 2) 경쟁률 중앙값 추이 (선)
     var LN = [{ key: "inst_demand_ratio", label: "수요예측", css: "var(--ln-inst)" }, { key: "retail_ratio", label: "일반청약", css: "var(--ln-retail)" }];
-    var MIN_N = 5;   // 표본이 적은 기간은 중앙값이 흔들리므로 선을 끊습니다
     var nOf = LN.map(function (s) { return byK.map(function (ds) { return ds.filter(function (d) { return !isSpac(d) && d[s.key] != null; }).length; }); });
     var baseN = byK.map(function (ds) { return ds.filter(function (d) { return !isSpac(d); }).length; });
     var enough = function (si, i) { return nOf[si][i] >= MIN_N && nOf[si][i] >= baseN[i] * 0.5; };   // 추출률 50% 미만이면 편향 우려
     var med = LN.map(function (s, si) { return byK.map(function (ds, i) { return enough(si, i) ? median(ds.filter(function (d) { return !isSpac(d); }).map(function (d) { return d[s.key]; })) : null; }); });
     var mx = Math.max.apply(null, med[0].concat(med[1]).filter(function (v) { return v != null; }).concat([1]));
-    var top2 = niceMax(mx), W2 = halfW, H2 = H - 10, ih2 = H2 - T - B, band2 = (W2 - L - R) / keys.length;
-    var svg2 = '<svg data-w="' + W2 + '" data-l="' + L + '" data-r="' + R + '" viewBox="0 0 ' + W2 + " " + H2 + '" role="img" aria-label="수요예측, 일반청약 경쟁률 중앙값 추이">' +
+    var top2 = niceMax(mx), W2 = W, H2 = H - 10, ih2 = H2 - T - B, band2 = (W2 - L - R) / keys.length;
+    var svg2 = '<svg data-w="' + W2 + '" data-l="' + L + '" data-r="' + R + '" viewBox="0 0 ' + W2 + " " + H2 + '" role="img" aria-label="수요예측·일반청약 경쟁률 중앙값 추이">' +
       frame(W2, H2, L, R, T, B, top2, labels, function (v) { return int(Math.round(v)); });
     var px = function (i) { return L + band2 * i + band2 / 2; }, py = function (v) { return T + ih2 - (v / top2) * ih2; };
     LN.forEach(function (s, si) {
@@ -2798,7 +2876,7 @@
 
     // ---- 3) 밴드 대비 위치 비중 (100% 누적 막대)
     var pc = byK.map(function (ds) { var o = {}; POS.forEach(function (p) { o[p] = 0; }); ds.forEach(function (d) { var p = position(d); if (p) o[p]++; }); return o; });
-    var W3 = halfW, H3 = H - 10, ih3 = H3 - T - B, band3 = (W3 - L - R) / keys.length, bw3 = Math.min(unit === "year" ? 34 : 20, band3 * 0.64);
+    var W3 = W, H3 = H - 10, ih3 = H3 - T - B, band3 = (W3 - L - R) / keys.length, bw3 = Math.min(unit === "year" ? 34 : 20, band3 * 0.64);
     var svg3 = '<svg data-w="' + W3 + '" data-l="' + L + '" data-r="' + R + '" viewBox="0 0 ' + W3 + " " + H3 + '" role="img" aria-label="밴드 대비 확정가 위치 비중">' +
       frame(W3, H3, L, R, T, B, 100, labels, function (v) { return Math.round(v) + "%"; });
     pc.forEach(function (o, i) {
@@ -2822,6 +2900,11 @@
     var posTot = {}; POS.forEach(function (p) { posTot[p] = pc.reduce(function (a, o) { return a + o[p]; }, 0); });
     var legend3 = '<div class="legend">' + POS.map(function (p) { return '<span><i style="background:var(--pos-' + POS_KEY[p] + ')"></i>' + p + " " + posTot[p] + "</span>"; }).join("") + "</div>";
 
+    var dv = ["comp", "band", "commit"].indexOf(state.dView) >= 0 ? state.dView : "comp";
+    var DSUB = { comp: "수요예측·일반청약 경쟁률 중앙값(스팩 제외)", band: "밴드가 있는 확정 건의 확정가 위치 비중", commit: "기관 배정 물량 중 의무보유확약 비율의 중앙값(스팩 제외)" };
+    var demandPanel = '<section class="panel sg g-px wide" id="st-demand"><header><div><h2>수요예측 결과 추이</h2><p class="psub">기준: 상장일. ' + DSUB[dv] + "</p></div>" +
+      segBtns("data-dv", [["comp", "경쟁률"], ["band", "밴드 위치"], ["commit", "확약"]], dv) + '</header><div class="pbody chart zoomable">' +
+      (dv === "comp" ? legend2 + svg2 : dv === "band" ? legend3 + svg3 : commitSvg(byK, keys, labels, unit, W, H - 10)) + "</div></section>";
     var rest = "";
     if (!statFast) (function () {
     // ---- 기술특례 분석
@@ -2834,16 +2917,20 @@
         : d.tech_grades.split(/\s*,\s*/).sort(function (a, b) { return (GR[a] || 9) - (GR[b] || 9); }).join("·")) : d.tech_track === "성장성 추천" ? "성장성 추천" : "등급 미확인";
       (grp[g] = grp[g] || []).push(d);
     });
+    Object.keys(grp).forEach(function (g) {   // 1건뿐인 등급 조합은 묶어서 보여 줍니다
+      if (grp[g].length < 2 && g.indexOf("·") > 0) { (grp["그 밖의 조합"] = grp["그 밖의 조합"] || []).push.apply(grp["그 밖의 조합"], grp[g]); delete grp[g]; }
+    });
     var GRANK = { "AA·AA": 0, "AA·A": 1, "A·A": 2, "AA·BBB": 3, "A·BBB": 4 };
-    var gradeRank = function (g) { return g in GRANK ? GRANK[g] : /단수/.test(g) ? 6 : g === "성장성 추천" ? 8 : g === "등급 미확인" ? 9 : 5; };
+    var gradeRank = function (g) { return g in GRANK ? GRANK[g] : /단수/.test(g) ? 6 : g === "성장성 추천" ? 8 : g === "등급 미확인" ? 9 : g === "그 밖의 조합" ? 5.5 : 5; };
     gradeGroups = { grp: grp, period: periodText };
     var gkeys = Object.keys(grp).sort(function (a, b) { return gradeRank(a) - gradeRank(b) || grp[b].length - grp[a].length; });
     var gmax = Math.max.apply(null, gkeys.map(function (g) { return grp[g].length; }).concat([1]));
-    var closeMed = function (ds) { var c = ds.map(function (d) { return d1Ret(d, "d1_close"); }).filter(isNum); return c.length >= 3 ? median(c) : null; };
+    var closeMed = function (ds) { var c = ds.map(function (d) { return d1Ret(d, "d1_close"); }).filter(isNum); return c.length >= MIN_N ? median(c) : null; };
+    var closeN = function (ds) { return ds.map(function (d) { return d1Ret(d, "d1_close"); }).filter(isNum).length; };
     var gradeRows = gkeys.map(function (g) {
       var ds = grp[g], im = median(ds.map(function (d) { return d.inst_demand_ratio; }));
       return '<tr class="go" tabindex="0" data-grade="' + esc(g) + '"><td><span class="gtag">' + esc(g) + ' <span class="gchev" aria-hidden="true">›</span></span></td><td class="num">' + ds.length + '</td><td class="bar-cell"><div class="hbar t" style="width:' + (ds.length / gmax * 100).toFixed(1) + '%"></div></td><td class="num">' +
-        (im != null ? ratio(im, 0) : "-") + '</td><td class="num">' + pct0(upRate(ds)) + '</td><td class="num">' + sgnPct(closeMed(ds)) + "</td></tr>";
+        lowN(ds.length, im != null ? ratio(im, 0) : "-") + '</td><td class="num">' + lowN(ds.length, pct0(upRate(ds))) + '</td><td class="num">' + lowN(closeN(ds), sgnPct(closeMed(ds))) + "</td></tr>";
     }).join("");
     var routes = {};
     tech.forEach(function (d) { var r = d.tech_track || "기타"; routes[r] = (routes[r] || 0) + 1; });
@@ -2857,7 +2944,7 @@
       '<div class="pbody">' + (tech.length ? '<div class="cmp">' + cmp + "</div>" +
         '<div class="routes">' + Object.keys(routes).sort(function (a, b) { return routes[b] - routes[a]; }).map(function (r) { return '<span class="chip-s">' + esc(r) + " <b>" + routes[r] + "</b></span>"; }).join("") + "</div>" +
         '<div class="scroll"><table class="mini grades"><thead><tr><th>평가 등급</th><th class="num">건수</th><th class="bar-cell"><span class="sr">건수 막대</span></th><th class="num">수요예측</th><th class="num">상단 이상</th><th class="num">종가</th></tr></thead><tbody>' + gradeRows + "</tbody></table></div>" +
-        '<p class="snote">경쟁률과 종가 수익률(공모가 대비)은 중앙값입니다. 등급을 누르면 해당 회사 목록이 열립니다.</p>'
+        '<p class="snote">기준: 상장일. 경쟁률과 종가 수익률(공모가 대비)은 중앙값입니다. 5건 미만은 비우고 5~9건은 흐리게 표시합니다. 1건뿐인 등급 조합은 「그 밖의 조합」으로 묶었습니다. 등급을 누르면 해당 회사 목록이 열립니다.</p>'
         : '<div class="empty">선택한 조건에 기술특례 상장 건이 없습니다.</div>') + "</div></section>";
 
     // ---- 업종별 현황(스팩 제외)
@@ -2869,16 +2956,17 @@
       var ds = sg[k], im = median(ds.map(function (d) { return d.inst_demand_ratio; }));
       var amt = ds.reduce(function (a, d) { return a + (d.offer_amount || 0); }, 0);
       return '<tr class="go" tabindex="0" data-sec="' + esc(k) + '"><td>' + esc(k) + '</td><td class="num">' + ds.length + '</td><td class="bar-cell"><div class="hbar" style="width:' + (ds.length / smax * 100).toFixed(1) + '%"></div></td><td class="num">' + eok(amt) +
-        '</td><td class="num">' + (im != null ? ratio(im, 0) : "-") + '</td><td class="num">' + pct0(upRate(ds)) + '</td><td class="num">' + sgnPct(closeMed(ds)) + "</td></tr>";
+        '</td><td class="num">' + lowN(ds.length, im != null ? ratio(im, 0) : "-") + '</td><td class="num">' + lowN(ds.length, pct0(upRate(ds))) + '</td><td class="num">' + lowN(closeN(ds), sgnPct(closeMed(ds))) + "</td></tr>";
     }).join("");
     var sectorPanel = '<section class="panel sectors sg g-ov" id="st-sector"><header><div><h2>업종별 현황</h2>' + "</div></header>" +
       '<div class="pbody">' + (skeys.length ? '<div class="scroll"><table class="mini sect"><thead><tr><th>업종</th><th class="num">건수</th><th class="bar-cell"><span class="sr">막대</span></th><th class="num">공모액(억)</th><th class="num">수요예측</th><th class="num">상단 이상</th><th class="num">종가</th></tr></thead><tbody>' + sectorRows + "</tbody></table></div>" +
-        '<p class="snote">업종을 누르면 그 업종으로 표본을 좁힙니다. 종가는 공모가 대비 상장일 종가 수익률 중앙값입니다.</p>'
+        '<p class="snote">기준: 상장일. 업종을 누르면 그 업종으로 표본을 좁힙니다. 종가는 공모가 대비 상장일 종가 수익률 중앙값입니다. 5건 미만은 비우고 5~9건은 흐리게 표시합니다.</p>'
         : '<div class="empty">선택한 조건에 상장 건이 없습니다.</div>') + "</div></section>";
-
-    rest = '<div class="stack">' + sectorPanel + commitPanel(byK, keys, labels, unit, halfW, H - 10) + valPanel(deals) +
-      afterPanel(byK, keys, labels, unit, W, H) + bucketPanel(deals) + uwPanel(deals, wf, wt) + schedPanel(wf, wt, W, H) + techPanel + floatPanel(deals, periodText, W, halfW, H) + acPanels(wf, wt, unit) + "</div>";
+    var acp = acPanels(wf, wt, unit);
+    rest = '<div class="stack">' + sectorPanel + valPanel(deals) +
+      afterPanel(byK, keys, labels, unit, W, H) + bucketPanel(deals) + uwPanel(deals, wf, wt) + schedPanel(wf, wt, W, H) + acp.amend + techPanel + floatPanel(deals, periodText, W, halfW, H) + acp.fee + "</div>";
     })();
+    if (state.sTab === "fl") state.sTab = "ac";
     var stab = STAT_TABS.some(function (t) { return t[0] === state.sTab; }) ? state.sTab : "ov";
     var stabs = '<div class="stabs" role="tablist" aria-label="통계 분류">' + STAT_TABS.map(function (t) {
       return '<button type="button" role="tab" data-st="' + t[0] + '" aria-selected="' + (t[0] === stab) + '">' + t[1] + "</button>"; }).join("") + "</div>";
@@ -2886,11 +2974,7 @@
       '<section class="panel sg g-ov wide" id="st-trend"><header><div><h2>' + (unit === "year" ? "연도별" : unit === "quarter" ? "분기별" : "월별") + " 상장 추이</h2>" + "</div>" +
       segBtns("data-m", [["count", "건수"], ["amount", "공모액"]], isAmt ? "amount" : "count") + '</header><div class="pbody chart zoomable">' + legend1 + svg1 +
       '<details class="tv"><summary>표로 보기</summary>' + tbl1 + "</details></div></section>" +
-      '<div class="panels even">' +
-      '<section class="panel sg g-ov" id="st-comp"><header><div><h2>경쟁률 추이</h2>' + "</div></header>" +
-      '<div class="pbody chart zoomable">' + legend2 + svg2 + "</div></section>" +
-      '<section class="panel sg g-px" id="st-band"><header><div><h2>밴드 대비 확정가 위치</h2>' + "</div></header>" +
-      '<div class="pbody chart zoomable">' + legend3 + svg3 + "</div></section></div>" +
+      demandPanel +
       (statFast ? '<div class="keep"></div>' : rest) + "</div>");
     bindStats();
     bindChart();
@@ -2963,6 +3047,9 @@
     if (sfc) sfc.addEventListener("click", function () { state.sF = []; persist(); renderStats(); });
     if (statFast) return;   // 아래 표들은 그대로 두었으므로 다시 묶지 않음
     app.querySelectorAll("[data-bk]").forEach(function (b) { b.addEventListener("click", function () { state.bKey = b.dataset.bk; persist(); renderStats(); }); });
+    app.querySelectorAll("[data-act]").forEach(function (b) { b.addEventListener("click", function () { state.acTag = b.dataset.act; persist(); renderStats(); }); });
+    app.querySelectorAll("[data-dv]").forEach(function (b) { b.addEventListener("click", function () { state.dView = b.dataset.dv; persist(); renderStats(); }); });
+    app.querySelectorAll("[data-vv]").forEach(function (b) { b.addEventListener("click", function () { state.vView = b.dataset.vv; persist(); renderStats(); }); });
     app.querySelectorAll("[data-vb]").forEach(function (b) { b.addEventListener("click", function () { state.vBy = b.dataset.vb; persist(); renderStats(); }); });
     app.querySelectorAll("[data-uv]").forEach(function (b) { b.addEventListener("click", function () { state.uView = b.dataset.uv; persist(); renderStats(); }); });
     app.querySelectorAll("tr[data-sec]").forEach(function (tr) { onAct(tr, function () { sfAdd("sec", tr.dataset.sec); renderStats(); window.scrollTo(0, 0); }); });
@@ -2990,7 +3077,7 @@
   var COARSE = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
   var MIN_SPAN = 6;   // 최소 6개월
   var statLive = false, statFast = false, liveFrame = 0;
-  function resetWin() { state.sWin = null; state.sPeriod = "all"; state.sUnit = "year"; persist(); hideTip(); statLive = false; renderStats(); }
+  function resetWin() { state.sWin = null; state.sPeriod = "5y"; state.sUnit = "year"; persist(); hideTip(); statLive = false; renderStats(); }
   // 창 적용: final이면 단위 경계에 맞추고 저장, 아니면 다음 프레임에 그래프만 갱신
   function applyWin(f, t, final) {
     var n = statNow;
@@ -3418,8 +3505,8 @@
   function gsearchBox(mode) {
     var st = mode === "stat";
     return '<div class="srow gsr" role="search"><div class="sbox">' + SEARCH_ICON +
-      (mode === "bio" ? '<input class="search" id="g-q" data-mode="bio" type="search" autocomplete="off" placeholder="회사, 선두 단계, L/O, 통계 찾기" aria-label="회사 찾기, 명단 좁히기 또는 통계 찾기" aria-controls="g-dd" aria-expanded="false">' : st ? '<input class="search" id="g-q" data-mode="stat" type="search" autocomplete="off" placeholder="주관사, 업종, 등급, 통계 찾기" aria-label="주관사, 업종, 기술평가 등급으로 표본 좁히기 또는 통계 찾기" aria-controls="g-dd" aria-expanded="false">'
-        : '<input class="search" id="g-q" type="search" autocomplete="off" placeholder="검색어 입력" aria-label="기업명, 주관사 검색(초성 가능)" aria-controls="g-dd" aria-expanded="false">') +
+      (mode === "bio" ? '<input class="search" id="g-q" data-mode="bio" type="search" autocomplete="off" placeholder="회사·선두 단계·L/O·통계 찾기" aria-label="회사 찾기, 명단 좁히기 또는 통계 찾기" aria-controls="g-dd" aria-expanded="false">' : st ? '<input class="search" id="g-q" data-mode="stat" type="search" autocomplete="off" placeholder="주관사·업종·등급·통계 찾기" aria-label="주관사·업종·기술평가 등급으로 표본 좁히기 또는 통계 찾기" aria-controls="g-dd" aria-expanded="false">'
+        : '<input class="search" id="g-q" type="search" autocomplete="off" placeholder="검색어 입력" aria-label="기업명·주관사 검색(초성 가능)" aria-controls="g-dd" aria-expanded="false">') +
       '<button type="button" class="sclear" id="g-clear" aria-label="검색어 지우기" hidden><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>' +
       '</div><div class="gdd" id="g-dd" hidden></div></div>';
   }
@@ -3599,14 +3686,12 @@
     bindGsearch();
   }
   // ================================================================ 바이오 탭(통계 탭과 같은 틀: 핵심 지표 표, 주제 탭, 맨 위 검색)
-  var BIO_TABS = [["rv", "예심 결과"], ["cd", "청구 시점 조건"], ["vl", "밸류에이션"], ["gr", "기술평가 등급"], ["ls", "명단"], ["fl", "철회·미승인"]];
+  var BIO_TABS = [["rv", "예심"], ["vl", "밸류에이션"], ["gr", "공모·성과"], ["ls", "명단"], ["fl", "철회·미승인"]];
   var BIO_ITEMS = [
-    ["핵심 지표", "", "bio-score", "요약 통과율 비교"],
-    ["연도별 상장예비심사 결과", "rv", "bio-res", "예심 결과 승인 철회 미승인 통과율 연도별"],
-    ["청구부터 결과까지 걸린 기간", "rv", "bio-days", "심사기간 소요일 기간"],
-    ["조건별 예심 통과율", "cd", "bio-cond", "L/O 기술이전 임상 단계 2상 통과율 조건"],
-    ["청구 시점 조건 추이", "cd", "bio-trend", "L/O 보유 해외 비율 추이 2상 이상"],
-    ["밸류에이션", "vl", "bio-val", "공모가 할인율 흑자 전환 추정 손익"],
+    ["핵심 지표", "", "bio-score", "요약 통과율 비교 직전 기간"],
+    ["예심 결과와 심사기간", "rv", "bio-res", "예심 결과 승인 철회 미승인 통과율 연도별 심사기간 소요일 기간"],
+    ["청구 시점 조건과 통과율", "rv", "bio-cond", "L/O 기술이전 임상 단계 2상 통과율 조건 추이 해외"],
+    ["밸류에이션", "vl", "bio-val", "공모가 할인율 흑자 전환 추정 손익 PER 기준 연도 연할인율 시가총액"],
     ["기술평가 등급별 성과", "gr", "bio-grade", "기술평가 등급 A BBB 성장성 추천 경쟁률 수익률"],
     ["기술특례 신약개발사 명단", "ls", "bio-list", "명단 회사 목록"],
     ["철회·미승인 명단", "fl", "bio-fails", "철회 미승인 탈락 사유"]
@@ -3619,7 +3704,7 @@
     return ds.length ? ds[ds.length - 1] : null;
   }
   function bioGradeKey(c) {
-    var g = c.grade || "";
+    var g = (c.grade || "").replace(/\s*\+\s*/g, "·");
     if (/성장성/.test(c.route || "")) return "성장성 추천";
     if (/^A \(1개/.test(g)) return "A (1개)";
     if (/기재 없음/.test(g) || !g) return "등급 기재 없음";
@@ -3695,37 +3780,38 @@
     dd.addEventListener("click", function (e) { pick(e.target.closest(".gri")); });
     qc.addEventListener("click", function () { qi.value = ""; draw(); qi.focus(); });
   }
-  // ---- 핵심 지표: 청구 연도 2024~, 2020~23, 전체
+  // ---- 핵심 지표: 선택 기간과 직전 같은 길이 기간 비교(예심은 청구 연도, 상장 지표는 상장 연도)
   function bioScorePanel() {
-    var A = bio.attempts, CO = bio.companies;
-    var cols = [["2024~", 2024, 9999], ["2020~23", 2020, 2023], ["전체", 0, 9999]];
+    var A = bio.attempts, CO = bio.companies, R = bioLosRange(), len = R[1] - R[0] + 1, P = [R[0] - len, R[0] - 1];
+    var cols = [[bioLosText(R), R], ["직전 " + len + "년", P]];
     var M = cols.map(function (e) {
-      var xs = A.filter(function (a) { return a.y >= e[1] && a.y <= e[2]; }), ok = xs.filter(function (a) { return a.outcome === "승인"; });
-      var cs = CO.filter(function (c) { var y = +(c.req || c.list_date || "0").slice(0, 4); return y >= e[1] && y <= e[2]; });
+      var xs = A.filter(function (a) { return bioInR(a.y, e[1]); }), ok = xs.filter(function (a) { return a.outcome === "승인"; });
+      var cs = CO.filter(function (c) { return bioCoIn(c, e[1]); });
       var lo = xs.filter(function (a) { return a.lo != null; }), gp = xs.filter(function (a) { return a.group; });
+      var dd = ok.map(function (a) { return a.days > 0 ? a.days : null; }).filter(isNum), dc = cs.map(function (c) { return c.disc; }).filter(isNum), be = cs.map(bioBeYears).filter(isNum);
       return {
-        n: xs.length, rate: xs.length ? ok.length / xs.length * 100 : null, wd: xs.filter(function (a) { return a.outcome === "철회"; }).length, rej: xs.filter(function (a) { return a.outcome === "미승인"; }).length,
-        days: median(ok.map(function (a) { return a.days > 0 ? a.days : null; })),
-        lo: shareOf(lo, function (a) { return a.lo; }), p2: shareOf(gp, function (a) { return /2상 이상/.test(a.group); }),
-        glo: shareOf(cs, function (c) { return c.glo; }), np: median(cs.map(function (c) { return c.np; })),
-        disc: median(cs.map(function (c) { return c.disc; })), be: median(cs.map(bioBeYears)), nco: cs.length
+        n: xs.length, rate: xs.length >= MIN_N ? ok.length / xs.length * 100 : null, days: dd.length >= MIN_N ? median(dd) : null,
+        lo: lo.length >= MIN_N ? shareOf(lo, function (a) { return a.lo; }) : null, p2: gp.length >= MIN_N ? shareOf(gp, function (a) { return /2상 이상/.test(a.group); }) : null,
+        glo: cs.length >= MIN_N ? shareOf(cs, function (c) { return c.glo; }) : null,
+        disc: dc.length >= MIN_N ? median(dc) : null, be: be.length >= MIN_N ? median(be) : null
       };
     });
+    var dNum = function (u, dg) { return function (x, y) { var v = x - y, r = dg ? Math.round(v * 10) / 10 : Math.round(v); return (r > 0 ? "+" : "") + (dg ? r.toFixed(1) : int(r)) + u; }; };
     var G = [
-      ["예심 결과", [["청구 건수", "n", function (v) { return int(v) + "건"; }, "rv", "bio-res"], ["통과율", "rate", pct0, "rv", "bio-res"], ["철회", "wd", function (v) { return int(v) + "건"; }, "fl", "bio-fails"],
-        ["미승인", "rej", function (v) { return int(v) + "건"; }, "fl", "bio-fails"], ["심사 소요일(승인)", "days", function (v) { return Math.round(v) + "일"; }, "rv", "bio-days"]]],
-      ["청구 시점 조건", [["L/O 보유", "lo", pct0, "cd", "bio-trend"], ["임상 2상 이상", "p2", pct0, "cd", "bio-trend"], ["해외 L/O(상장사)", "glo", pct0, "cd", "bio-trend"], ["파이프라인 수", "np", function (v) { return Math.round(v) + "개"; }, "cd", "bio-cond"]]],
-      ["밸류에이션", [["공모가 할인율", "disc", function (v) { return f1(v, "%"); }, "vl", "bio-val"], ["흑자 전환(상장 후)", "be", function (v) { return (Math.round(v * 10) / 10) + "년"; }, "vl", "bio-val"]]]
+      ["예심 결과", [["청구 건수", "n", function (v) { return int(v) + "건"; }, dNum("건"), "rv", "bio-res"], ["통과율", "rate", pct0, dNum("%p"), "rv", "bio-res"], ["심사기간(승인)", "days", function (v) { return Math.round(v) + "일"; }, dNum("일"), "rv", "bio-res"]]],
+      ["청구 시점 조건", [["L/O 보유", "lo", pct0, dNum("%p"), "rv", "bio-cond"], ["임상 2상 이상", "p2", pct0, dNum("%p"), "rv", "bio-cond"], ["해외 L/O(상장사)", "glo", pct0, dNum("%p"), "rv", "bio-cond"]]],
+      ["밸류에이션", [["공모가 할인율", "disc", function (v) { return f1(v, "%"); }, dNum("%p", 1), "vl", "bio-val"], ["흑자 전환(상장 후)", "be", function (v) { return (Math.round(v * 10) / 10) + "년"; }, dNum("년", 1), "vl", "bio-val"]]]
     ];
     var groups = G.map(function (g) {
-      return '<table class="mini scg bsc"><thead><tr><th>' + g[0] + "</th>" + cols.map(function (c) { return '<th class="num">' + c[0] + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      return '<table class="mini scg bsc"><thead><tr><th>' + g[0] + "</th>" + cols.map(function (c) { return '<th class="num">' + c[0] + "</th>"; }).join("") + '<th class="num">차이</th></tr></thead><tbody>' +
         g[1].map(function (r) {
-          return '<tr class="go" tabindex="0" data-go="' + r[3] + "|" + r[4] + '"><td>' + r[0] + ' <span class="gchev" aria-hidden="true">›</span></td>' +
-            M.map(function (m, i) { var v = m[r[1]]; return '<td class="num' + (i ? " dim" : "") + '">' + (i ? "" : "<b>") + (isNum(v) ? r[2](v) : "-") + (i ? "" : "</b>") + "</td>"; }).join("") + "</tr>";
+          var x = M[0][r[1]], y = M[1][r[1]], dv = isNum(x) && isNum(y) ? r[3](x, y) : "-", sg = isNum(x) && isNum(y) ? (x > y ? "up" : x < y ? "dn" : "") : "";
+          return '<tr class="go" tabindex="0" data-go="' + r[4] + "|" + r[5] + '"><td>' + r[0] + ' <span class="gchev" aria-hidden="true">›</span></td><td class="num"><b>' + (isNum(x) ? r[2](x) : "-") + '</b></td><td class="num dim">' + (isNum(y) ? r[2](y) : "-") +
+            '</td><td class="num dv ' + sg + '">' + dv + "</td></tr>";
         }).join("") + "</tbody></table>";
     }).join("");
-    return '<section class="panel score" id="bio-score"><header><div><h2>핵심 지표</h2><p class="psub">청구 연도 기준. 예심 ' + A.length + "건, 상장 " + CO.length + "개사</p></div></header>" +
-      '<div class="pbody"><div class="scgs bscgs">' + groups + '</div><p class="snote">행을 누르면 해당 통계로 이동합니다. 해외 L/O, 파이프라인 수, 밸류에이션은 상장(예정) 회사 기준이며, 흑자 전환 추정은 증권신고서 추정 손익의 흑자 전환 연도에서 상장 연도를 뺀 값입니다.</p></div></section>';
+    return '<section class="panel score" id="bio-score"><header><div><h2>핵심 지표</h2><p class="psub">' + bioLosText(R) + "과 직전 " + len + "년 비교. 예심은 청구 연도, 해외 L/O와 밸류에이션은 상장 연도 기준</p></div></header>" +
+      '<div class="pbody"><div class="scgs bscgs">' + groups + '</div><p class="snote">행을 누르면 해당 통계로 이동합니다. 기간은 위의 기간 칩(3년, 5년, 10년, 전체, 직접입력)으로 바꾸며 바이오 화면의 모든 카드에 적용됩니다. 5건 미만인 값은 비웁니다. 흑자 전환은 증권신고서 추정 손익의 흑자 전환 연도에서 상장 연도를 뺀 값입니다.</p></div></section>';
   }
   // ---- 상장 당시 개발단계 × 기술이전(점 하나 = 회사 1곳). 상장 연도 기준, 상장 예정 회사는 최근 시기에 넣음
   // 연도 범위: 상장 연도 기준, 상장 예정 회사는 마지막 연도에 넣음
@@ -3737,13 +3823,13 @@
   }
   function bioLosRange() {
     var ys = bioLosYears(), lo = ys[0], hi = ys[ys.length - 1], r = bioState.losY;
-    if (!r) return [Math.max(lo, hi - 4), hi];
+    if (!r) return [Math.max(lo, hi - 9), hi];   // 기본 10년(통계 개편 R1)
     return [Math.max(lo, Math.min(r[0], r[1])), Math.min(hi, Math.max(r[0], r[1]))];
   }
   function bioLosYearOf(c) { var ys = bioLosYears(); return c.list_date ? +c.list_date.slice(0, 4) : ys[ys.length - 1]; }
   function bioLosShort(r) { return r[0] === r[1] ? String(r[0]).slice(2) + "년" : String(r[0]).slice(2) + "~" + String(r[1]).slice(2); }
   function bioLosText(r) { return r[0] === r[1] ? r[0] + "년" : r[0] + "~" + String(r[1]).slice(2); }
-  var BIO_LOS_STG = [["전임상", "전임상"], ["임상 1상", "임상 1상"], ["임상 2상", "임상 2상"], ["임상 3상·허가심사", "임상 3상, 허가"], ["상용화", "상용화"]];
+  var BIO_LOS_STG = [["전임상", "전임상"], ["임상 1상", "임상 1상"], ["임상 2상", "임상 2상"], ["임상 3상·허가심사", "임상 3상·허가"], ["상용화", "상용화"]];
   var BIO_LOS_ROWS = [["해외 L/O", "해외 기술이전"], ["국내 L/O만", "국내 기술이전만"], ["L/O 없음", "기술이전 없음"]];
   function bioLosData(r) {
     var cs = bio.companies.filter(function (c) { var y = bioLosYearOf(c); return y >= r[0] && y <= r[1]; });
@@ -3830,24 +3916,22 @@
       bioState.losY = [+a.value, +b2.value];
       losPopClose(false);
       bioLosRedraw();
-      var nb = document.querySelector('#bio-los [data-losq="cust"]'); if (nb) nb.focus({ preventScroll: true });
+      var nb = document.querySelector('.bfilt [data-losq="cust"]'); if (nb) nb.focus({ preventScroll: true });
     });
     paint();
     a.focus({ preventScroll: true });
   }
   function bioLosRedraw() {
-    var sec = document.getElementById("bio-los"); if (!sec) return;
-    var y = window.scrollY; sec.outerHTML = bioLosPanel(); window.scrollTo(0, y);
-    bindChart(document.getElementById("bio-los")); bindBioLos();
+    if (!document.getElementById("bio-los")) return;
+    var y = window.scrollY; renderBio(); window.scrollTo(0, y);   // 기간은 바이오 화면 모든 카드에 적용
   }
   function bindBioLos() {
-    var sec = document.getElementById("bio-los");
-    if (!sec) return;
-    sec.querySelectorAll("[data-losq]").forEach(function (b) {
+    app.querySelectorAll("[data-losq]").forEach(function (b) {
       if (b.dataset.losq === "cust") { b.setAttribute("aria-haspopup", "dialog"); b.setAttribute("aria-expanded", "false"); }
       b.addEventListener("click", function () {
         var q = b.dataset.losq, YS = bioLosYears(), lo = YS[0], hi = YS[YS.length - 1];
         if (q === "cust") { losPopOpen(b); return; }
+        b.focus({ preventScroll: true });
         var d = BIO_LOS_Q.filter(function (x) { return x[0] === q; })[0];
         bioState.losY = [d[2] ? Math.max(lo, hi - d[2] + 1) : lo, hi];
         bioLosRedraw();
@@ -3879,28 +3963,35 @@
   function bioLosPanel() {
     var R = bioLosRange(), YS = bioLosYears(), D = bioLosData(R);
     return '<section class="panel bio-los" id="bio-los"><header><div><h2>상장 당시 개발단계와 기술이전</h2><p class="psub los-head">' + bioLosHead(R, YS, D) + "</p></div>" +
-      bioLosCtl(R, YS) + '</header><div class="pbody">' + bioLosBody(D) + "</div></section>";
+      '</header><div class="pbody">' + bioLosBody(D) + "</div></section>";
   }
-  // ---- 조건별 예심 통과율 색상표(청구 연도 × 청구 시점 L/O, 선두 단계)
-  function bioCondPanel() {
-    var A = bio.attempts, G4 = BIO_GRP.slice(0, 4);
-    var cell = function (xs) {
-      if (!xs.length) return '<td class="hc dim">-</td>';
-      var ok = xs.filter(function (a) { return a.outcome === "승인"; }).length, p = ok / xs.length * 100, a = Math.round(10 + p * 0.6);
-      return '<td class="hc" style="--a:' + a + '%"' + (a >= 52 ? ' data-hi="1"' : "") + '><b>' + Math.round(p) + "%</b><small>" + ok + "/" + xs.length + "</small></td>";
+  // ---- 청구 시점 조건과 통과율(T5): 선택 기간의 조건별 통과율 표, 또는 시기별 조건 추이
+  function bioCondPanel(W, H) {
+    var cv = bioState.cv === "trend" ? "trend" : "rate", R = bioLosRange();
+    var head = '<section class="panel sg g-rv wide" id="bio-cond"><header><div><h2>청구 시점 조건과 통과율</h2><p class="psub">' +
+      (cv === "rate" ? "기준: 청구 연도, " + bioLosText(R) + ". 청구 시점 L/O 유무와 선두 임상 단계별 예심 결과" : "기준: 청구 연도. 시기별 청구 회사의 조건 비율(전체 기간)") + "</p></div>" +
+      segBtns("data-bcv", [["rate", "통과율"], ["trend", "추이"]], cv) + "</header>";
+    if (cv === "trend") return head + bioTrendBody(W, H) + "</section>";
+    var A = bio.attempts.filter(function (a) { return bioInR(a.y, R); });
+    var rowsDef = [["전체", function () { return true; }]].concat(BIO_GRP.slice(0, 4).map(function (g) { return [g.key.replace(" · ", "·"), function (a) { return a.group === g.key; }, 1]; }))
+      .concat([["해외 L/O 보유", function (a) { return a.lo && a.glo; }, 2], ["국내 L/O만", function (a) { return a.lo && !a.glo; }, 2], ["L/O 없음", function (a) { return a.lo === false; }, 2]]);
+    var heat = function (xs) {
+      var ok = xs.filter(function (a) { return a.outcome === "승인"; }).length;
+      if (xs.length < MIN_N) return '<td class="hc dim">-</td>';
+      var p = ok / xs.length * 100, al = Math.round(10 + p * 0.6);
+      return '<td class="hc" style="--a:' + al + '%"' + (al >= 52 ? ' data-hi="1"' : "") + ">" + lowN(xs.length, "<b>" + Math.round(p) + "%</b>") + "</td>";
     };
-    var eras = BIO_ERAS.concat([["전체", 0, 9999]]);
-    var rows = eras.map(function (e) {
-      var xs = A.filter(function (a) { return a.y >= e[1] && a.y <= e[2]; });
-      return "<tr" + (e[0] === "전체" ? ' class="tot"' : "") + "><td>" + esc(e[0]) + "</td>" + cell(xs) + G4.map(function (g) { return cell(xs.filter(function (a) { return a.group === g.key; })); }).join("") + "</tr>";
+    var cnt = function (xs, k) { var n = xs.filter(function (a) { return a.outcome === k; }).length; return n || '<span class="dim">0</span>'; };
+    var rows = rowsDef.map(function (r, i) {
+      var xs = A.filter(r[1]), dd = xs.filter(function (a) { return a.outcome === "승인" && a.days > 0; }).map(function (a) { return a.days; });
+      return "<tr" + (i === 0 ? ' class="tot"' : r[2] === 2 && rowsDef[i - 1][2] === 1 ? ' class="sep"' : "") + "><td>" + esc(r[0]) + '</td><td class="num">' + xs.length + '</td><td class="num">' + cnt(xs, "승인") + '</td><td class="num">' + cnt(xs, "철회") + '</td><td class="num">' + cnt(xs, "미승인") +
+        "</td>" + heat(xs) + '<td class="num">' + (dd.length >= MIN_N ? lowN(dd.length, Math.round(median(dd)) + "일") : "-") + "</td></tr>";
     }).join("");
-    return '<section class="panel sg g-cd" id="bio-cond"><header><div><h2>조건별 예심 통과율</h2><p class="psub">청구 시점 L/O 유무와 선두 임상 단계, 승인 건/청구 건</p></div></header>' +
-      '<div class="pbody"><div class="scroll"><table class="mini bio-heat"><thead><tr><th>청구 연도</th><th class="num">전체</th>' +
-      G4.map(function (g) { var k = g.key.split(" · "); return '<th class="num">' + esc(k[0]) + "<br>" + esc(k[1].replace(" 이상", "↑").replace(" 미만", "↓")) + "</th>"; }).join("") + "</tr></thead><tbody>" + rows + "</tbody></table></div>" +
-      '<p class="snote">색이 진할수록 통과율이 높습니다. L/O 유무 또는 단계를 확인하지 못한 ' + A.filter(function (a) { return !a.group; }).length + "건은 조건별 칸에서 빠집니다.</p></div></section>";
+    return head + '<div class="pbody"><div class="scroll"><table class="mini bio-heat bcond"><thead><tr><th>청구 시점 조건</th><th class="num">청구</th><th class="num">승인</th><th class="num">철회</th><th class="num">미승인</th><th class="num">통과율</th><th class="num">심사기간</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+      '<p class="snote">통과율은 승인 ÷ 청구, 심사기간은 승인 건의 청구부터 승인까지 중앙값입니다. 5건 미만은 비우고 5~9건은 흐리게 표시합니다. 색이 진할수록 통과율이 높습니다. L/O 유무 또는 단계를 확인하지 못한 ' + A.filter(function (a) { return !a.group; }).length + "건은 조건별 줄에서 빠집니다.</p></div></section>";
   }
   // ---- 청구 시점 조건 추이(시기별 선): L/O 보유, 임상 2상 이상(청구 건), 해외 L/O(상장사)
-  function bioTrendPanel(W, H) {
+  function bioTrendBody(W, H) {
     var A = bio.attempts, CO = bio.companies, eras = BIO_ERAS;
     var S3 = [
       { label: "L/O 보유(청구)", css: "var(--ln-inst)", f: function (e) { var xs = A.filter(function (a) { return a.y >= e[1] && a.y <= e[2] && a.lo != null; }); return [shareOf(xs, function (a) { return a.lo; }), xs.length]; } },
@@ -3913,20 +4004,28 @@
     var svg = '<svg data-w="' + W + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="시기별 청구 시점 조건 비율">' + frame(W, H, L, R, T, B, 100, eras.map(function (e) { return e[0]; }), function (v) { return Math.round(v) + "%"; });
     S3.forEach(function (s, si) {
       var d = "", pen = false;
-      V[si].forEach(function (v, i) { if (v[0] == null || v[1] < 3) { pen = false; return; } d += (pen ? "L" : "M") + px(i).toFixed(1) + "," + py(v[0]).toFixed(1); pen = true; });
+      V[si].forEach(function (v, i) { if (v[0] == null || v[1] < MIN_N) { pen = false; return; } d += (pen ? "L" : "M") + px(i).toFixed(1) + "," + py(v[0]).toFixed(1); pen = true; });
       svg += '<path class="ln" style="stroke:' + s.css + '" d="' + d + '"/>';
     });
     eras.forEach(function (e, i) {
       var tip = "<b>" + e[0] + " 청구</b>" + S3.map(function (s, si) { var v = V[si][i]; return tipRow(s.css, s.label, (v[0] != null ? pct0(v[0]) : "-") + " (" + v[1] + "건)"); }).join("");
-      svg += colHit(L + band * i, T, band, ih, tip, e[0]) + S3.map(function (s, si) { var v = V[si][i]; return v[0] == null || v[1] < 3 ? "" : '<circle class="dot" style="fill:' + s.css + '" cx="' + px(i) + '" cy="' + py(v[0]) + '" r="3.5"/>'; }).join("") + "</g>";
+      svg += colHit(L + band * i, T, band, ih, tip, e[0]) + S3.map(function (s, si) { var v = V[si][i]; return v[0] == null || v[1] < MIN_N ? "" : '<circle class="dot" style="fill:' + s.css + '" cx="' + px(i) + '" cy="' + py(v[0]) + '" r="3.5"/>'; }).join("") + "</g>";
     });
     svg += "</svg>";
-    return '<section class="panel sg g-cd" id="bio-trend"><header><div><h2>청구 시점 조건 추이</h2><p class="psub">시기별 비율, 3건 미만인 시기는 비움</p></div></header><div class="pbody chart">' +
-      '<div class="legend">' + S3.map(function (s) { return '<span><i class="ln-key" style="background:' + s.css + '"></i>' + s.label + "</span>"; }).join("") + "</div>" + svg + "</div></section>";
+    return '<div class="pbody chart">' + '<div class="legend">' + S3.map(function (s) { return '<span><i class="ln-key" style="background:' + s.css + '"></i>' + s.label + "</span>"; }).join("") + "</div>" + svg +
+      '<p class="snote">추이는 기간 칩과 관계없이 전체 시기를 보여 줍니다. 5건 미만인 시기는 비웁니다.</p></div>';
   }
-  // ---- 밸류에이션: 공모가 할인율, 흑자 전환 추정 시점(상장 연도 기준)
+  // ---- 밸류에이션: 공모가 할인율, 흑자 전환 추정 시점(신고서), 적용 PER, 기준 연도, 연할인율, 시가총액(딜 자료)
+  var BIO_PER = { label: "적용 PER", sub: "PER을 적용한 딜의 적용 배수", get: function (d) { return d.val && d.val.method === "PER" ? d.val.multiple : null; }, b: [[0, 19.99, "20배 미만"], [20, 29.99, "20~30배"], [30, 39.99, "30~40배"], [40, 59.99, "40~60배"], [60, 1e9, "60배 이상"]], fmt: function (v) { return f1(v, "배"); } };
   function bioValPanel() {
-    var CO = bio.companies;
+    var R = bioLosRange(), CO = bio.companies.filter(function (c) { return bioCoIn(c, R); });
+    var vv = ["disc", "per", "yr", "pv", "cap"].indexOf(bioState.vv) >= 0 ? bioState.vv : "disc";
+    var head = '<section class="panel sg g-vl" id="bio-val"><header><div><h2>밸류에이션</h2><p class="psub">기준: 상장 연도, ' + bioLosText(R) + " 상장(예정) " + CO.length + "개사</p></div>" +
+      segBtns("data-bvv", [["disc", "할인율"], ["per", "PER"], ["yr", "기준 연도"], ["pv", "연할인율"], ["cap", "시총"]], vv) + "</header>";
+    if (vv !== "disc") {
+      var ds = CO.map(bioDeal).filter(Boolean);
+      return head + '<div class="pbody">' + vdistTable(vv === "per" ? BIO_PER : VDIST[vv], ds, true) + '<p class="snote">딜 자료(2016년 이후 상장)가 있는 ' + ds.length + "개사 기준입니다.</p></div></section>";
+    }
     var dist = function (title, vals, bins, unitNote) {
       var n = vals.filter(isNum).length, cnt = bins.map(function (b) { return vals.filter(function (v) { return isNum(v) && v >= b[0] && v < b[1]; }).length; });
       var mx = Math.max.apply(null, cnt.concat([1]));
@@ -3935,34 +4034,29 @@
         "</tbody></table>" + (unitNote ? '<p class="snote">' + unitNote + "</p>" : "") + "</div>";
     };
     var discs = CO.map(function (c) { return c.disc; }), bes = CO.map(bioBeYears);
-    var eraRows = BIO_ERAS.map(function (e) {
-      var cs = CO.filter(function (c) { var y = +(c.req || c.list_date || "0").slice(0, 4); return y >= e[1] && y <= e[2]; });
-      var dv = cs.map(function (c) { return c.disc; }).filter(isNum), bv = cs.map(bioBeYears).filter(isNum);
-      return "<tr><td>" + esc(e[0]) + '</td><td class="num">' + cs.length + '</td><td class="num"><b>' + (dv.length ? f1(median(dv), "%") : "-") + '</b></td><td class="num">' + (dv.length ? f1(Math.min.apply(null, dv)) + "~" + f1(Math.max.apply(null, dv), "%") : "-") +
-        '</td><td class="num"><b>' + (bv.length ? (Math.round(median(bv) * 10) / 10) + "년" : "-") + "</b></td></tr>";
-    }).join("");
-    return '<section class="panel sg g-vl" id="bio-val"><header><div><h2>밸류에이션</h2><p class="psub">상장(예정) ' + CO.length + "개사의 증권신고서 기준</p></div></header>" +
-      '<div class="pbody"><div class="fgrid">' +
-      dist("공모가 할인율", discs, [[0, 15, "15% 미만"], [15, 20, "15~20%"], [20, 25, "20~25%"], [25, 30, "25~30%"], [30, 101, "30% 이상"]], "할인율은 희망 공모가 하단 기준 등 신고서에 적힌 값입니다(" + discs.filter(isNum).length + "개사).") +
-      dist("흑자 전환 추정 시점", bes, [[-9, 1, "상장 연도 이전, 당해"], [1, 2, "1년 후"], [2, 3, "2년 후"], [3, 4, "3년 후"], [4, 99, "4년 이상 후"]], "추정 손익표의 영업이익 흑자 전환 연도 기준(" + bes.filter(isNum).length + "개사)입니다.") +
-      '</div><h3 class="minih">청구 시기별</h3><div class="scroll"><table class="mini sect"><thead><tr><th>청구 연도</th><th class="num">회사</th><th class="num">할인율 중앙값</th><th class="num">할인율 범위</th><th class="num">흑자 전환(중앙값)</th></tr></thead><tbody>' + eraRows + "</tbody></table></div></div></section>";
+    var dn = discs.filter(isNum), bn = bes.filter(isNum);
+    return head + '<div class="pbody"><div class="fgrid">' +
+      dist("공모가 할인율" + (dn.length >= MIN_N ? " (중앙값 " + f1(median(dn), "%") + ")" : ""), discs, [[0, 15, "15% 미만"], [15, 20, "15~20%"], [20, 25, "20~25%"], [25, 30, "25~30%"], [30, 101, "30% 이상"]], "할인율은 희망 공모가 하단 기준 등 신고서에 적힌 값입니다(" + dn.length + "개사).") +
+      dist("흑자 전환 추정 시점" + (bn.length >= MIN_N ? " (중앙값 " + (Math.round(median(bn) * 10) / 10) + "년)" : ""), bes, [[-9, 1, "상장 연도 이전, 당해"], [1, 2, "1년 후"], [2, 3, "2년 후"], [3, 4, "3년 후"], [4, 99, "4년 이상 후"]], "추정 손익표의 영업이익 흑자 전환 연도 기준(" + bn.length + "개사)입니다.") +
+      "</div></div></section>";
   }
   // ---- 기술평가 등급별 성과(상장사, 공모 성과는 딜 자료가 있는 회사만)
   function bioGradePanel() {
-    var CO = bio.companies, gs = {};
+    var R = bioLosRange(), CO = bio.companies.filter(function (c) { return bioCoIn(c, R); }), gs = {};
     CO.forEach(function (c) { (gs[bioGradeKey(c)] = gs[bioGradeKey(c)] || []).push(c); });
-    var order = ["AA+A", "A+A", "A+BBB", "A (1개)", "성장성 추천", "등급 기재 없음"];
+    var order = ["AA·AA", "AA·A", "A·A", "AA·BBB", "A·BBB", "A (1개)", "성장성 추천", "등급 기재 없음"];
     var keys = Object.keys(gs).sort(function (a, b) { var x = order.indexOf(a), y = order.indexOf(b); return (x < 0 ? 9 : x) - (y < 0 ? 9 : y); });
     var rows = keys.map(function (k) {
-      var cs = gs[k], ds = cs.map(bioDeal).filter(Boolean), xs = ds.filter(function (d) { return isNum(d1Ret(d, "d1_close")); }), ok = xs.length >= 3;
-      return "<tr><td>" + esc(k) + '</td><td class="num">' + cs.length + '</td><td class="num">' + ds.length + '</td><td class="num">' + (ds.length >= 3 && median(ds.map(function (d) { return d.inst_demand_ratio; })) != null ? ratio(median(ds.map(function (d) { return d.inst_demand_ratio; })), 0) : "-") +
-        '</td><td class="num">' + (ds.length >= 3 ? pct0(upRate(ds)) : "-") + '</td><td class="num"><b>' + (ok ? sgnPct(median(xs.map(function (d) { return d1Ret(d, "d1_close"); }))) : "-") + '</b></td><td class="num">' + (ok ? pct0(shareOf(xs, function (d) { return d1Ret(d, "d1_close") < 0; })) : "-") +
-        '</td><td class="num">' + (median(cs.map(function (c) { return c.disc; })) != null ? f1(median(cs.map(function (c) { return c.disc; })), "%") : "-") + "</td></tr>";
+      var cs = gs[k], ds = cs.map(bioDeal).filter(Boolean), xs = ds.filter(function (d) { return isNum(d1Ret(d, "d1_close")); }), ok = xs.length >= MIN_N, dc = cs.map(function (c) { return c.disc; }).filter(isNum);
+      var im = median(ds.map(function (d) { return d.inst_demand_ratio; }));
+      return "<tr><td>" + esc(k) + '</td><td class="num">' + cs.length + '</td><td class="num">' + ds.length + '</td><td class="num">' + (ds.length >= MIN_N && im != null ? lowN(ds.length, ratio(im, 0)) : "-") +
+        '</td><td class="num">' + (ds.length >= MIN_N ? lowN(ds.length, pct0(upRate(ds))) : "-") + '</td><td class="num"><b>' + (ok ? lowN(xs.length, sgnPct(median(xs.map(function (d) { return d1Ret(d, "d1_close"); })))) : "-") + '</b></td><td class="num">' + (ok ? lowN(xs.length, pct0(shareOf(xs, function (d) { return d1Ret(d, "d1_close") < 0; }))) : "-") +
+        '</td><td class="num">' + (dc.length >= MIN_N ? lowN(dc.length, f1(median(dc), "%")) : "-") + "</td></tr>";
     }).join("");
     var nd = CO.map(bioDeal).filter(Boolean).length;
-    return '<section class="panel sg g-gr" id="bio-grade"><header><div><h2>기술평가 등급별 성과</h2><p class="psub">상장(예정) 회사, 공모 성과는 딜 자료가 있는 ' + nd + "개사</p></div></header>" +
+    return '<section class="panel sg g-gr wide" id="bio-grade"><header><div><h2>기술평가 등급별 성과</h2><p class="psub">기준: 상장 연도, ' + bioLosText(R) + ". 상장(예정) " + CO.length + "개사, 공모 성과는 딜 자료가 있는 " + nd + "개사</p></div></header>" +
       '<div class="pbody"><div class="scroll"><table class="mini sect"><thead><tr><th>평가 등급</th><th class="num">회사</th><th class="num">공모 자료</th><th class="num">수요예측</th><th class="num">상단 이상</th><th class="num">종가</th><th class="num">하회</th><th class="num">할인율</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
-      '<p class="snote">수요예측 경쟁률, 종가 수익률(공모가 대비 상장일), 할인율은 중앙값입니다. 공모 자료가 3건 미만인 등급은 비웁니다. 딜 자료는 2016년 이후 상장 건만 있습니다.</p></div></section>';
+      '<p class="snote">수요예측 경쟁률, 종가 수익률(공모가 대비 상장일), 할인율은 중앙값입니다. 5건 미만은 비우고 5~9건은 흐리게 표시합니다. 딜 자료는 2016년 이후 상장 건만 있습니다.</p></div></section>';
   }
 
   function renderBio() {
@@ -3973,7 +4067,7 @@
       app.innerHTML = '<div class="content"><div class="ledger"><div class="empty">기술특례 바이오 자료를 불러오지 못했습니다. 네트워크 연결을 확인한 뒤 새로 고침해 주십시오.</div></div></div>';
       return;
     }
-    var A = bio.attempts, years = bioYears();
+    var BR = bioLosRange(), A = bio.attempts.filter(function (a) { return bioInR(a.y, BR); }), years = bioYears().filter(function (y) { return bioInR(y, BR); });
     var wide = window.innerWidth > 1060;
     var W = Math.max(300, Math.min(app.clientWidth - 40, 1220)), H = W < 500 ? 240 : 270;
     if (wide) W = Math.round((Math.min(app.clientWidth, 1792) - 16) / 2.15) - 38;   // PC: 오른쪽 칸(왼쪽 명단 1.15 : 오른쪽 1) 폭
@@ -3988,6 +4082,7 @@
     // 2) 심사 소요일 (연도별 중앙값)
     var W4 = W, H4 = H - 10, L = 44, R = 10, T = 22, B = 30, ih4 = H4 - T - B, band4 = (W4 - L - R) / years.length;
     var dser = [{ key: "승인", css: "var(--bar)", f: function (a) { return a.outcome === "승인"; } }, { key: "철회·미승인", css: "var(--mk-tech)", f: function (a) { return a.outcome !== "승인"; } }];
+    var rvv = bioState.rvv === "days" ? "days" : "res";
     var dm = dser.map(function (s) {
       return years.map(function (y) {
         var xs = A.filter(function (a) { return a.y === y && s.f(a) && a.days > 0; }).sort(function (a, b) { return a.days - b.days; });
@@ -4038,7 +4133,7 @@
       '<div class="bcards">' + (cardsH || '<div class="empty">조건에 맞는 회사가 없습니다.</div>') + "</div></div></section>";
     // 4) 철회·미승인 명단
     var fails = bioFails();
-    var nFailAll = A.filter(function (a) { return a.outcome !== "승인"; }).length;
+    var nFailAll = bio.attempts.filter(function (a) { return a.outcome !== "승인"; }).length;
     var failPanel = '<section class="panel bio-failp sg g-fl" id="bio-fails"><header><div><h2>철회·미승인 명단 <span class="cnt">' + fails.length + (fails.length !== nFailAll ? " / " + nFailAll : "") + "</span></h2></div>" +
       bioFilterBtn("f") + "</header>" +
       '<div class="pbody bio-boxw">' + bioFChips("f") + (fails.length ? table(["청구일", "회사", "결과", "선두 단계", "L/O", "소요일", "보도된 사유"], fails.map(function (a) {
@@ -4055,13 +4150,15 @@
 
     var stabs = '<div class="stabs" role="tablist" aria-label="바이오 통계 분류">' + BIO_TABS.map(function (t) {
       return '<button type="button" role="tab" data-st="' + t[0] + '" class="t-' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + t[1] + "</button>"; }).join("") + "</div>";
-    app.innerHTML = '<div class="content bio-page" data-st="' + tab + '">' +
+    var bfilt = '<div class="sfilters glass bfilt" role="group" aria-label="바이오 기간"><span class="fl-t">기간</span>' + bioLosCtl(bioLosRange(), bioLosYears()) + "</div>";
+    app.innerHTML = '<div class="content bio-page" data-st="' + tab + '">' + bfilt +
       '<div class="bio-cols"><div class="bio-r">' + bioScorePanel() + bioLosPanel() + '<div class="stabs-w">' + stabs + "</div>" +
-      '<section class="panel sg g-rv" id="bio-res"><header><div><h2>연도별 상장예비심사 결과</h2></div></header>' +
-      '<div class="pbody chart">' + bioLegend(BIO_RES, resItems) + svgRes + "</div></section>" +
-      '<section class="panel sg g-rv" id="bio-days"><header><div><h2>청구부터 결과까지 걸린 기간</h2></div></header><div class="pbody chart">' +
-      '<div class="legend">' + dser.map(function (s) { return '<span><i class="ln-key" style="background:' + s.css + '"></i>' + s.key + " 중앙값</span>"; }).join("") + "</div>" + svgD + "</div></section>" +
-      bioCondPanel() + bioTrendPanel(W, H - 10) + bioValPanel() + bioGradePanel() +
+      '<section class="panel sg g-rv wide" id="bio-res"><header><div><h2>예심 결과와 심사기간</h2><p class="psub">기준: 청구 연도, ' + bioLosText(BR) + ". 청구 " + A.length + "건" +
+      (rvv === "res" ? ", 연도별 결과와 통과율" : ", 청구부터 결과까지 일수의 연도별 중앙값(연도별 표본이 적어 흔들림에 주의)") + "</p></div>" +
+      segBtns("data-brv", [["res", "결과"], ["days", "심사기간"]], rvv) + "</header>" +
+      (rvv === "res" ? '<div class="pbody chart">' + bioLegend(BIO_RES, resItems) + svgRes + "</div>"
+        : '<div class="pbody chart"><div class="legend">' + dser.map(function (s) { return '<span><i class="ln-key" style="background:' + s.css + '"></i>' + s.key + " 중앙값</span>"; }).join("") + "</div>" + svgD + "</div>") + "</section>" +
+      bioCondPanel(W, H - 10) + bioValPanel() + bioGradePanel() +
       '</div><div class="bio-l">' + listPanel + failPanel + "</div></div>" +
       '<p class="note">' + esc(bio.note) + " 출처: " + esc(bio.sources) + ". 생성 " + esc(bio.generated) + ".</p></div>";
     bindChart();
@@ -4135,17 +4232,20 @@
         '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>';
     }).join("") + '<button type="button" class="linkbtn" data-breset="' + sc + '">모두 지우기</button></div>';
   }
+  // 바이오 공통 기간: 회사는 상장 연도(예정은 마지막 연도), 예심 시도는 청구 연도
+  function bioInR(y, R) { R = R || bioLosRange(); return y >= R[0] && y <= R[1]; }
+  function bioCoIn(c, R) { return bioInR(bioLosYearOf(c), R); }
   function bioList() {
     var q = bioState.q.trim(), dir = +bioF.c.sort;
     return bio.companies.filter(function (c) {
-      if (!bioPass("c", c)) return false;
+      if (!bioCoIn(c) || !bioPass("c", c)) return false;
       if (q && findMatch(c.n, q) === -1 && findMatch((c.kind_name || "") + " " + (c.desc || ""), q) === -1 && !fuzzyMatch(c.n, q)) return false;
       return true;
     }).sort(function (a, b) { var x = a.list_date || "9999", y = b.list_date || "9999"; return (x < y ? -1 : x > y ? 1 : a.n < b.n ? -1 : 1) * dir; });
   }
   function bioFails() {
     var dir = +bioF.f.sort;
-    return bio.attempts.filter(function (a) { return a.outcome !== "승인" && bioPass("f", a); })
+    return bio.attempts.filter(function (a) { return a.outcome !== "승인" && bioInR(a.y) && bioPass("f", a); })
       .sort(function (a, b) { return (a.req < b.req ? -1 : a.req > b.req ? 1 : 0) * dir; });
   }
   var bfOpen = null;
@@ -4232,6 +4332,9 @@
     if (bfOpen && !bfOpen.mobile && !e.target.closest(".fp-panel") && !e.target.closest("[data-bf]")) bfClose(false);
   }, true);
   function bindBio() {
+    [["data-brv", "rvv"], ["data-bcv", "cv"], ["data-bvv", "vv"]].forEach(function (x) {
+      app.querySelectorAll("[" + x[0] + "]").forEach(function (b) { b.addEventListener("click", function () { bioState[x[1]] = b.getAttribute(x[0]); var y = window.scrollY; renderBio(); window.scrollTo(0, y); }); });
+    });
     var qi = document.getElementById("bio-q");
     if (qi) qi.addEventListener("input", function () {
       bioState.q = qi.value;
