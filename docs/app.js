@@ -3630,14 +3630,14 @@
     var early = M[2][0].length + M[2][1].length;
     return { cs: cs, M: M, out: cs.length - inM, nlo: nlo, early: early };
   }
-  var BIO_LOS_Q = [["3", "3년", 3], ["5", "5년", 5], ["10", "10년", 10], ["all", "전체", 0], ["cust", "직접", -1]];
+  var BIO_LOS_Q = [["3", "3년", 3], ["5", "5년", 5], ["10", "10년", 10], ["all", "전체", 0], ["cust", "직접입력", -1]];
   function bioLosQ(R, YS) {
     var lo = YS[0], hi = YS[YS.length - 1];
     if (R[1] === hi) for (var i = 0; i < 4; i++) { var q = BIO_LOS_Q[i]; if (q[2] ? R[0] === Math.max(lo, hi - q[2] + 1) : R[0] === lo) return q[0]; }
     return "cust";
   }
   function bioLosCtl(R, YS) {
-    var cur = bioState.losOpen ? "cust" : bioLosQ(R, YS);
+    var cur = bioLosQ(R, YS);
     return '<div class="los-ctl">' + segBtns("data-losq", BIO_LOS_Q.map(function (q) { return [q[0], q[0] === "cust" && bioLosQ(R, YS) === "cust" ? bioLosShort(R) : q[1]]; }), cur) + "</div>";
   }
   // 직접 선택: 연도별 상장 회사 수 막대 + 이중 손잡이 슬라이더
@@ -3651,33 +3651,38 @@
       '<input type="range" class="rg-a" min="' + lo + '" max="' + hi + '" step="1" value="' + R[0] + '" aria-label="시작 연도"><input type="range" class="rg-b" min="' + lo + '" max="' + hi + '" step="1" value="' + R[1] + '" aria-label="끝 연도"></div>' +
       '<div class="rg-tk"><span>' + lo + "</span><span>" + Math.round((lo + hi) / 2) + "</span><span>" + hi + "</span></div></div>";
   }
-  function bindBioLos() {
-    var sec = document.getElementById("bio-los");
-    if (!sec) return;
-    sec.querySelectorAll("[data-losq]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var q = b.dataset.losq, YS = bioLosYears(), lo = YS[0], hi = YS[YS.length - 1];
-        if (q === "cust") { bioState.losOpen = !bioState.losOpen; if (!bioState.losY) bioState.losY = bioLosRange(); }
-        else { var d = BIO_LOS_Q.filter(function (x) { return x[0] === q; })[0]; bioState.losY = [d[2] ? Math.max(lo, hi - d[2] + 1) : lo, hi]; bioState.losOpen = false; }
-        var y = window.scrollY, html = bioLosPanel(); sec.outerHTML = html; window.scrollTo(0, y);
-        var ns = document.getElementById("bio-los"); bindChart(ns); bindBioLos();
-      });
-    });
-    var rg = sec.querySelector(".los-rg");
-    if (!rg) return;
-    var a = rg.querySelector(".rg-a"), b2 = rg.querySelector(".rg-b"), lo = +rg.dataset.lo, hi = +rg.dataset.hi;
+  var losPop = null;
+  function losPopClose(refocus) {
+    var o = losPop; if (!o) return;
+    losPop = null;
+    overlayDone();
+    o.btn.setAttribute("aria-expanded", "false");
+    o.wrap.classList.add("closing"); setTimeout(function () { o.wrap.remove(); }, 160);
+    if (refocus && document.contains(o.btn)) o.btn.focus({ preventScroll: true });
+  }
+  function losPopOpen(btn) {
+    if (losPop) { losPopClose(false); return; }
+    var R = bioLosRange(), YS = bioLosYears();
+    var wrap = document.createElement("div");   // 화면 가운데 대화상자(배경 어둡게)
+    wrap.className = "dd-layer sheet-mode dlg los-layer";
+    wrap.innerHTML = '<div class="dd-scrim"></div><div class="dd-panel los-pop" role="dialog" aria-modal="true" aria-label="상장 연도 범위"><div class="lp-title">상장 연도 범위</div>' + bioLosSlider(R, YS) +
+      '<div class="lp-btns"><button type="button" class="lp-cancel">취소</button><button type="button" class="lp-ok">확인</button></div></div>';
+    document.body.appendChild(wrap);
+    var panel = wrap.querySelector(".dd-panel");
+    btn.setAttribute("aria-expanded", "true");
+    losPop = { btn: btn, wrap: wrap };
+    overlayOpen(function () { losPopClose(false); });
+    var scrim = wrap.querySelector(".dd-scrim");
+    if (scrim) scrim.addEventListener("click", function () { losPopClose(true); });
+    panel.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); losPopClose(true); } });
+    var rg = panel.querySelector(".los-rg"), a = rg.querySelector(".rg-a"), b2 = rg.querySelector(".rg-b"), lo = +rg.dataset.lo, hi = +rg.dataset.hi;
     var paint = function () {
       var y0 = +a.value, y1 = +b2.value, on = rg.querySelector(".rg-on");
       on.style.left = "calc(11px + (100% - 22px) * " + ((y0 - lo) / (hi - lo)).toFixed(4) + ")";
       on.style.right = "calc(11px + (100% - 22px) * " + ((hi - y1) / (hi - lo)).toFixed(4) + ")";
       rg.querySelectorAll(".rg-bars i").forEach(function (i) { var y = +i.dataset.y; i.classList.toggle("on", y >= y0 && y <= y1); });
-      var R = [y0, y1], YS = bioLosYears(), D = bioLosData(R);
-      rg.querySelector(".rg-t").textContent = bioLosText(R).replace("~", " ~ ");
-      rg.querySelector(".rg-n").textContent = D.cs.length + "곳";
-      sec.querySelector(".los-head").textContent = bioLosHead(R, YS, D);
-      var cb = sec.querySelector('[data-losq="cust"]'); if (cb) cb.textContent = bioLosQ(R, YS) === "cust" ? bioLosShort(R) : "직접";
-      var pb = sec.querySelector(".pbody"); pb.innerHTML = bioLosBody(D); bindChart(pb);
-      bioState.losY = R;
+      rg.querySelector(".rg-t").textContent = bioLosText([y0, y1]).replace("~", " ~ ");
+      rg.querySelector(".rg-n").textContent = bioLosData([y0, y1]).cs.length + "곳";
     };
     var fix = function (e) {
       if (+a.value > +b2.value) { if (e.target === a) a.value = b2.value; else b2.value = a.value; }
@@ -3685,15 +3690,41 @@
       paint();
     };
     a.addEventListener("input", fix); b2.addEventListener("input", fix);
-    // 막대를 누르면 가까운 손잡이를 그 연도로 옮김
-    rg.querySelectorAll(".rg-bars i").forEach(function (i) {
+    rg.querySelectorAll(".rg-bars i").forEach(function (i) {   // 막대를 누르면 가까운 손잡이를 그 연도로 옮김
       i.addEventListener("click", function () {
         var y = +i.dataset.y, t = Math.abs(y - a.value) <= Math.abs(y - b2.value) && y <= +b2.value ? a : b2;
         if (t === b2 && y < +a.value) t = a;
         t.value = y; fix({ target: t });
       });
     });
+    panel.querySelector(".lp-cancel").addEventListener("click", function () { losPopClose(true); });
+    panel.querySelector(".lp-ok").addEventListener("click", function () {
+      bioState.losY = [+a.value, +b2.value];
+      losPopClose(false);
+      bioLosRedraw();
+      var nb = document.querySelector('#bio-los [data-losq="cust"]'); if (nb) nb.focus({ preventScroll: true });
+    });
     paint();
+    a.focus({ preventScroll: true });
+  }
+  function bioLosRedraw() {
+    var sec = document.getElementById("bio-los"); if (!sec) return;
+    var y = window.scrollY; sec.outerHTML = bioLosPanel(); window.scrollTo(0, y);
+    bindChart(document.getElementById("bio-los")); bindBioLos();
+  }
+  function bindBioLos() {
+    var sec = document.getElementById("bio-los");
+    if (!sec) return;
+    sec.querySelectorAll("[data-losq]").forEach(function (b) {
+      if (b.dataset.losq === "cust") { b.setAttribute("aria-haspopup", "dialog"); b.setAttribute("aria-expanded", "false"); }
+      b.addEventListener("click", function () {
+        var q = b.dataset.losq, YS = bioLosYears(), lo = YS[0], hi = YS[YS.length - 1];
+        if (q === "cust") { losPopOpen(b); return; }
+        var d = BIO_LOS_Q.filter(function (x) { return x[0] === q; })[0];
+        bioState.losY = [d[2] ? Math.max(lo, hi - d[2] + 1) : lo, hi];
+        bioLosRedraw();
+      });
+    });
   }
   function bioLosHead(R, YS, D) {
     return (R[0] === YS[0] && R[1] === YS[YS.length - 1] ? "전체 기간" : bioLosText(R)) + " 상장 신약개발사 " + D.cs.length + "곳 중 " + D.nlo + "곳이 기술이전 보유, " +
@@ -3720,7 +3751,7 @@
   function bioLosPanel() {
     var R = bioLosRange(), YS = bioLosYears(), D = bioLosData(R);
     return '<section class="panel bio-los" id="bio-los"><header><div><h2>상장 당시 개발단계와 기술이전</h2><p class="psub los-head">' + bioLosHead(R, YS, D) + "</p></div>" +
-      bioLosCtl(R, YS) + (bioState.losOpen ? bioLosSlider(R, YS) : "") + '</header><div class="pbody">' + bioLosBody(D) + "</div></section>";
+      bioLosCtl(R, YS) + '</header><div class="pbody">' + bioLosBody(D) + "</div></section>";
   }
   // ---- 조건별 예심 통과율 색상표(청구 연도 × 청구 시점 L/O, 선두 단계)
   function bioCondPanel() {
@@ -3807,6 +3838,7 @@
   }
 
   function renderBio() {
+    if (losPop) losPopClose(false);
     document.title = "기술특례 바이오 · IPO Tracker";
     view = "bio";
     if (!bio) {
