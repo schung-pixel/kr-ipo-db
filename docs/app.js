@@ -1083,7 +1083,22 @@
     window.addEventListener("resize", o.rs); window.addEventListener("scroll", o.rs, true);
   }
   document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".pinfo"); if (b) { e.preventDefault(); infoOpen(b); } });
-  new MutationObserver(function () { if (infoPop && !document.contains(infoPop.btn)) infoClose(false); infoize(app); }).observe(app, { childList: true, subtree: true });
+  // ⓘ와 복사, CSV 버튼 묶음(.xh)의 세로 위치를 제목 첫 줄 글자 중심에 맞춤(같은 줄에 칩이 있어 제목이 내려가는 카드 포함)
+  function alignXh(root) {
+    root.querySelectorAll("section.panel > header > .xh").forEach(function (x) {
+      var h = x.parentNode, h2 = h.querySelector("h2");
+      if (!h2 || !h.offsetParent) return;
+      var rg = document.createRange(); rg.selectNodeContents(h2);
+      var r = rg.getClientRects()[0]; if (!r) return;
+      var c = (r.top + r.bottom) / 2 - h.getBoundingClientRect().top;
+      x.style.top = Math.round((c - x.offsetHeight / 2) * 2) / 2 + "px";
+    });
+  }
+  var alignRaf = 0;
+  function alignSoon() { if (alignRaf) return; alignRaf = requestAnimationFrame(function () { alignRaf = 0; alignXh(app); }); }
+  new MutationObserver(function () { if (infoPop && !document.contains(infoPop.btn)) infoClose(false); infoize(app); alignSoon(); }).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-st"] });
+  window.addEventListener("resize", alignSoon);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(alignSoon);
   infoize(app);
   // 최근 1개월 예심 철회·미승인(한국거래소 KIND 결정일 기준). 목록 탭 '예심 심사 중' 아래
   function rvEndCard() {

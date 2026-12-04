@@ -1892,3 +1892,14 @@ table.mini.actop td:first-child, table.mini.actop th:first-child { width: 3em; c
   .panel > header:has(> .xh > :nth-child(3)) > div:first-child { padding-right: 104px; }
   .panel > header > .xh.xi { top: 12px; right: 10px; }
 }
+/* ⓘ와 복사, CSV 버튼 묶음: 모든 폭에서 제목 첫 줄 오른쪽에 고정하고 세로 중심을 제목 글자 중심(머리 위에서 24px)에 맞춤 */
+.panel > header:has(> .xh) { position: relative; }
+.panel > header > .xh { position: absolute; top: 8px; right: 12px; height: 32px; align-items: center; margin: 0; }
+.panel > header > .xh.xi { top: 8px; right: 10px; }
+@media (min-width: 720px) {
+  .panel > header > .xh { right: 14px; }
+  .panel > header > .xh.xi { right: 12px; }
+  .panel > header:has(> .xh) { padding-right: 90px; }
+  .panel > header:has(> .xh.xi) { padding-right: 52px; }
+  .panel > header:has(> .xh > :nth-child(3)) { padding-right: 122px; }
+}
