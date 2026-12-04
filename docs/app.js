@@ -3712,9 +3712,17 @@
     var y = window.scrollY; sec.outerHTML = bioLosPanel(); window.scrollTo(0, y);
     bindChart(document.getElementById("bio-los")); bindBioLos();
   }
+  // 기간 칩은 글자 폭에 맞춘 칸이라 선택 표시(thumb) 위치를 실제 버튼에 맞춰 둠
+  function losThumb(seg) {
+    var on = seg.querySelector('button[aria-pressed="true"]');
+    if (!on) { seg.style.setProperty("--tw", "0px"); return; }
+    seg.style.setProperty("--tl", on.offsetLeft + "px"); seg.style.setProperty("--tw", on.offsetWidth + "px");
+  }
   function bindBioLos() {
     var sec = document.getElementById("bio-los");
     if (!sec) return;
+    var seg = sec.querySelector(".los-ctl .seg");
+    if (seg) { losThumb(seg); if (window.ResizeObserver) new ResizeObserver(function () { losThumb(seg); }).observe(seg); }
     sec.querySelectorAll("[data-losq]").forEach(function (b) {
       if (b.dataset.losq === "cust") { b.setAttribute("aria-haspopup", "dialog"); b.setAttribute("aria-expanded", "false"); }
       b.addEventListener("click", function () {

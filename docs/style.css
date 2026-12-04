@@ -1853,8 +1853,8 @@ table.mini.actop td:first-child, table.mini.actop th:first-child { width: 3em; c
 @media (max-width: 719px) {   /* 휴대폰: 기간 칩 5개를 카드 폭 안에 맞춤 */
   .bio-los > header > div:first-child { flex: 1 1 100%; min-width: 0; }
   .bio-los .los-ctl { flex: 1 1 100%; min-width: 0; }
-  .bio-los .los-ctl .seg { display: grid; width: 100%; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
-  .bio-los .los-ctl .seg button { min-width: 0; padding: 0 2px; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
+  .bio-los .los-ctl .seg { width: 100%; }
+  .bio-los .los-ctl .seg button { min-width: 0; padding: 0 4px; font-size: 12.5px; }
 }
 /* 직접입력 팝업 */
 .los-pop { padding: 12px 12px 12px; overflow: visible; }
@@ -1871,3 +1871,7 @@ table.mini.actop td:first-child, table.mini.actop th:first-child { width: 3em; c
 :root[data-theme="dark"] .dd-layer.dlg .dd-scrim { background: rgba(0, 0, 0, .6); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .dd-layer.dlg .dd-scrim { background: rgba(0, 0, 0, .6); } }
 .los-grid .lg-t:not(.lg-h):not(.lg-f) { border-left: 1px solid var(--line2); }   /* 상용화 열과 계 사이 선 */
+/* 기간 칩: 칸 폭을 글자에 맞추고 남는 폭은 칸마다 똑같이 나눠 양옆 여백을 고르게 함 */
+.bio-los .los-ctl .seg { display: flex; }
+.bio-los .los-ctl .seg button { flex: 1 1 auto; }
+.bio-los .los-ctl .seg::before { left: var(--tl, 3px); width: var(--tw, 0px); transform: none; transition: left .45s cubic-bezier(.34, 1.4, .5, 1), width .45s cubic-bezier(.34, 1.4, .5, 1); }
