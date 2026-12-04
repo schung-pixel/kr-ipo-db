@@ -21,6 +21,7 @@ DEAL_FIELDS = (
     "secondary_shares", "offer_amount", "lead_underwriters", "co_underwriters",
     "subscription_raw", "payment_raw", "listing_dt", "demand_start", "demand_end", "result_rcept_no", "inst_demand_ratio",
     "inst_demand_count", "retail_ratio", "retail_count", "tech_track", "tech_grades", "tech_agencies", "alt_route", "tech_mode",
+    "sched_note",
 )
 
 _KIND_MARKET = {"코스닥": "KOSDAQ", "유가증권": "KOSPI", "코넥스": "KONEX"}
@@ -552,6 +553,9 @@ def build_payload(conn) -> dict:
         pay = _first_date(d.get("payment_raw"))
         if pay and pay >= (_date.today() - __import__("datetime").timedelta(days=14)).isoformat():
             d["listing_est"], d["listing_est_days"] = _add_bizdays(pay, off), off
+
+    from . import schedcheck
+    schedcheck.annotate(deals)   # 일정 모순(sched_flags)은 값이 틀려도 눈에 띄게 하는 마지막 안전장치
 
     _struct_view(conn, deals)
 

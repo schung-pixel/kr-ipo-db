@@ -115,6 +115,11 @@ jobs:
         continue-on-error: true
         run: python -m collector.run kind
 
+      - name: 일정 정합성 점검 (진행 중 딜, 이상 징후는 요약에 표시)
+        if: always()
+        continue-on-error: true
+        run: python -m collector.schedcheck docs/data/deals.json
+
       - name: 공시 원문 보관본 정리(최근 2GB만)
         id: doccache
         if: always()

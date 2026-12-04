@@ -41,12 +41,13 @@ ADDED_COLUMNS = {"doc_price": [("header_amount", "INTEGER"), ("header_shares", "
                               ("retail_ratio", "REAL"), ("retail_count", "INTEGER"),
                               ("demand_start", "TEXT"), ("demand_end", "TEXT"),
                               ("tech_track", "TEXT"), ("tech_grades", "TEXT"), ("tech_agencies", "TEXT"),
-                              ("alt_route", "TEXT"), ("tech_mode", "TEXT")],
+                              ("alt_route", "TEXT"), ("tech_mode", "TEXT"), ("sched_note", "TEXT")],
                  "doc_schedule": [("market", "TEXT"), ("market_evidence", "TEXT"),
                                   ("tech_track", "TEXT"), ("tech_evidence", "TEXT"),
                                   ("tech_hints", "TEXT"), ("tech_grades", "TEXT"), ("tech_agencies", "TEXT"),
                                   ("alt_route", "TEXT"), ("biz_text", "TEXT"), ("biz_excerpt", "TEXT"),
-                                  ("tech_mode", "TEXT")]}
+                                  ("tech_mode", "TEXT"), ("sub_start", "TEXT"), ("sub_end", "TEXT"),
+                                  ("pay_dt", "TEXT")]}
 
 
 def _ensure_columns(conn) -> None:
@@ -350,6 +351,7 @@ def rebuild_deals(conn, now: str) -> int:
 
         # 수요예측 기일: 발행조건확정 이전 신고서 중 가장 최근에 읽힌 값
         demand_start = demand_end = ev_demand = None
+        txt_sub = None
         market = tech_track = ev_market = ev_tech = tech_grades = tech_agencies = alt_route = tech_mode = None
         for f in reversed([f for f in fl if not f["is_price_fixed"]]):
             ds = conn.execute("SELECT * FROM doc_schedule WHERE rcept_no=?", (f["rcept_no"],)).fetchone()
@@ -358,6 +360,8 @@ def rebuild_deals(conn, now: str) -> int:
             if demand_start is None and ds["status"] == "ok":
                 demand_start, demand_end = ds["demand_start"], ds["demand_end"]
                 ev_demand = (f["rcept_no"], ds["demand_evidence"])
+                if "sub_start" in ds.keys() and ds["sub_start"]:
+                    txt_sub = (ds["sub_start"], ds["sub_end"] or ds["sub_start"], ds["pay_dt"])
             if market is None and ds["market"]:
                 market, tech_track = ds["market"], ds["tech_track"]
                 tech_grades, tech_agencies, alt_route = ds["tech_grades"], ds["tech_agencies"], ds["alt_route"]
@@ -445,6 +449,24 @@ def rebuild_deals(conn, now: str) -> int:
                 if gen and (gen["sbd"] or gen["pymd"]):
                     subs, pay = gen["sbd"], gen["pymd"]
 
+        # 청약기일, 납입기일: OpenDART 일반사항이 정정 전 값을 줄 때가 있어(제논), 원문의 정정 후 값을 우선합니다.
+        sched_note = None
+        if txt_sub:
+            def _d8(raw):
+                import re as _re
+                m_ = _re.search(r"(\d{4})\D+(\d{1,2})\D+(\d{1,2})", raw or "")
+                return f"{int(m_.group(1)):04d}-{int(m_.group(2)):02d}-{int(m_.group(3)):02d}" if m_ else None
+            def _fmt(iso_):
+                y_, m_, d_ = iso_.split("-")
+                return f"{y_}년 {m_}월 {d_}일"
+            api_sub, api_pay = _d8(subs), _d8(pay)
+            t_s, t_e, t_p = txt_sub
+            if api_sub != t_s or (t_p and api_pay != t_p):
+                sched_note = "api_text_mismatch"
+            subs = _fmt(t_s) + (f" ~ {_fmt(t_e)}" if t_e and t_e != t_s else "")
+            if t_p:
+                pay = _fmt(t_p)
+
         if cand == 1 and doc_signal == 0:
             basis += " · 원문에 공모희망가액·확정공모가액 문구 없음(유상증자 등 가능성)"
         if doc_band:
@@ -468,7 +490,7 @@ def rebuild_deals(conn, now: str) -> int:
             "final_price": final_price, "shares_offered": shares,
             "secondary_shares": secondary, "offer_amount": amount,
             "lead_underwriters": lead, "co_underwriters": co,
-            "subscription_raw": subs, "payment_raw": pay, "listing_dt": listing_dt,
+            "subscription_raw": subs, "payment_raw": pay, "sched_note": sched_note, "listing_dt": listing_dt,
             "demand_start": demand_start, "demand_end": demand_end,
             "market": market, "tech_track": tech_track,
             "tech_grades": tech_grades, "tech_agencies": tech_agencies, "alt_route": alt_route, "tech_mode": tech_mode,
@@ -559,10 +581,12 @@ def schedule_plan(conn) -> list:
     최근 것부터 최대 3건, 이미 값이 읽힌 딜이나 시도가 끝난 접수번호는 건너뜁니다."""
     from .doctext import SCHEDULE_VERSION
     done = {r["rcept_no"]: r for r in conn.execute(
-        "SELECT rcept_no, status, parser_version, tech_track, tech_grades, demand_start, demand_end, demand_evidence FROM doc_schedule")}
+        "SELECT rcept_no, status, parser_version, tech_track, tech_grades, demand_start, demand_end, demand_evidence, sub_start FROM doc_schedule")}
     cands = {r["deal_id"]: r["first_filing_dt"] for r in conn.execute(
         "SELECT deal_id, first_filing_dt FROM ipo_deal WHERE is_ipo_candidate=1")}
     plan = []
+    from datetime import date as _date, timedelta as _td
+    recent_cut = (_date.today() - _td(days=120)).strftime("%Y%m%d")
     for deal_id, fl in sorted(group_deals(conn).items(), key=lambda kv: cands.get(kv[0], ""), reverse=True):
         if deal_id not in cands:
             continue
@@ -576,6 +600,9 @@ def schedule_plan(conn) -> list:
             # v8: 종료일이 시작일과 같은데 원문 근거에 범위("~")가 있는 건은 종료일 누락이라 다시 읽습니다
             if (r["status"] == "ok" and r["demand_start"] and r["demand_start"] == r["demand_end"]
                     and "~" in (r["demand_evidence"] or "")):
+                return False
+            # v10: 최근 120일 안에 접수된 신고서는 청약기일, 납입기일을 새 규칙으로 다시 읽습니다
+            if r["status"] == "ok" and not r["sub_start"] and no[:8] >= recent_cut:
                 return False
             # v7(단수평가·재평가)은 기술특례 관련 문서만 다시 읽습니다
             techy = bool(r["tech_track"]) or bool(r["tech_grades"])
@@ -605,6 +632,7 @@ def save_doc_schedule(conn, rcept_no: str, corp_code: str, parsed: dict, now: st
         "tech_agencies": parsed.get("tech_agencies"), "alt_route": parsed.get("alt_route"),
         "tech_mode": parsed.get("tech_mode"),
         "biz_text": parsed.get("biz_text"), "biz_excerpt": parsed.get("biz_excerpt"),
+        "sub_start": parsed.get("sub_start"), "sub_end": parsed.get("sub_end"), "pay_dt": parsed.get("pay_dt"),
         "status": parsed["status"], "parser_version": SCHEDULE_VERSION, "fetched_at": now},
         volatile=("fetched_at",))
 

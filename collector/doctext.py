@@ -227,11 +227,59 @@ def extract_result(text: str) -> dict:
 # ---------------------------------------------------------------- 수요예측 기일
 # 증권신고서(정정 포함) '공모일정' 표: "수요예측 일시 | [국내 |] 2025년 04월 17일(목) ~ [2025년] 04월 23일(수)".
 # [발행조건확정] 신고서에는 이 표가 없으므로 확정 직전의 신고서에서 읽습니다.
-SCHEDULE_VERSION = 9   # 9: 일자 공백에 줄바꿈·NBSP 포함 / 8: 수요예측 종료일 월 생략·일자 공백 / 7: 단수평가·재평가 / 6: 사업의 개요 / 5: 원문 인코딩(cp949)·공시 뷰어 대체 / 2: 상장 시장·기술특례 구분 / 3: 기술평가 등급·평가기관 / 4: 이익미실현 경로
+SCHEDULE_VERSION = 10   # 10: 정정 전 구간 제외, 청약기일 납입기일 추출 / 9: 일자 공백에 줄바꿈·NBSP 포함 / 8: 수요예측 종료일 월 생략·일자 공백 / 7: 단수평가·재평가 / 6: 사업의 개요 / 5: 원문 인코딩(cp949)·공시 뷰어 대체 / 2: 상장 시장·기술특례 구분 / 3: 기술평가 등급·평가기관 / 4: 이익미실현 경로
 _DATE = r"(\d{4})\s*(?:년|[.\-/])\s*(\d{1,2})\s*(?:월|[.\-/])\s*(\d{1,2})\s*일?"
 _DEMAND = re.compile(
     r"수요\s*예측\s*(?:일시|일자|기간|기일|일정|일)\s*(?:\([^)]{0,10}\))?\s*\|(?:\s*국내\s*\|)?\s*" + _DATE +
     r"(?:\s*\([^)]{0,4}\))?(?:\s*[~∼～\-–]\s*(?:(\d{4})\s*(?:년|[.\-/])\s*)?(?:(\d{1,2})\s*(?:월|[.\-/])\s*)?(\d{1,2})\s*일?)?")
+
+
+_AMEND_BEFORE = re.compile(r"\(\s*주\s*\d+\s*\)\s*정정\s*전.*?(?=\(\s*주\s*\d+\s*\)\s*정정\s*후)", re.S)
+
+
+def strip_before_amendment(text: str) -> str:
+    """정정신고서 앞머리의 '(주N) 정정 전 ... (주N) 정정 후' 쌍에서 정정 전 구간을 뺍니다.
+    같은 항목(청약기일, 수요예측 일시 등)이 정정 전, 정정 후, 본문에 되풀이되므로 정정 전 값이 먼저 읽히는 일을 막습니다."""
+    return _AMEND_BEFORE.sub("", text)
+
+
+def _iso(y, mo, d):
+    from datetime import date
+    try:
+        return date(int(y), int(mo), int(d)).isoformat()
+    except ValueError:
+        return None
+
+
+_SUB_RETAIL = re.compile(r"일반\s*청약자\s*청약일\s*[:：]\s*" + _DATE + r"[^~\d]{0,12}~\s*" + _DATE)
+_SUB_TABLE = re.compile(r"청약\s*기일\s*\|\s*납입\s*기일\s*\|")
+_PAY_SENT = re.compile(r"(?:주금\s*)?납입\s*(?:기일|일)\s*\(?\s*[:：]?\s*" + _DATE)
+
+
+def extract_offer_dates(text: str) -> dict:
+    """청약기일(일반청약자)과 납입기일을 원문에서 읽습니다. 정정 전 구간은 이미 뺀 텍스트를 받습니다."""
+    out = {"sub_start": None, "sub_end": None, "pay_dt": None}
+    m = _SUB_RETAIL.search(text)
+    if m:
+        out["sub_start"] = _iso(m.group(1), m.group(2), m.group(3))
+        out["sub_end"] = _iso(m.group(4), m.group(5), m.group(6))
+    t = _SUB_TABLE.search(text)
+    if t:  # 표 머리 '청약기일 | 납입기일 | ...' 다음 칸 순서: 청약기간, 납입기일
+        dates = [(x.start(), _iso(x.group(1), x.group(2), x.group(3)))
+                 for x in re.finditer(_DATE, text[t.end():t.end() + 400])]
+        dates = [d for d in dates if d[1]]
+        if len(dates) >= 3:
+            if not out["sub_start"]:
+                out["sub_start"], out["sub_end"] = dates[0][1], dates[1][1]
+            out["pay_dt"] = dates[2][1]
+        elif len(dates) == 2 and not out["sub_start"]:
+            out["sub_start"], out["sub_end"] = dates[0][1], dates[0][1]
+            out["pay_dt"] = dates[1][1]
+    if not out["pay_dt"]:
+        m2 = _PAY_SENT.search(text)
+        if m2:
+            out["pay_dt"] = _iso(m2.group(1), m2.group(2), m2.group(3))
+    return out
 
 
 def extract_schedule(text: str) -> dict:
@@ -240,6 +288,8 @@ def extract_schedule(text: str) -> dict:
     found = []
     # 원문 표에 "11월 3 0일"처럼 일자 숫자 사이에 공백이 끼는 경우가 있어 붙여 읽습니다
     text = re.sub(r"(?<!\d)([1-3])[\s\u200b\ufeff]+(?=\d\s*일)", r"\1", text)
+    text = strip_before_amendment(text)   # 정정 전 값이 먼저 읽히지 않게 정정 후와 본문만 남깁니다
+    offer = extract_offer_dates(text)
     for m in _DEMAND.finditer(text):
         y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
         try:
@@ -257,7 +307,7 @@ def extract_schedule(text: str) -> dict:
             continue
         found.append((start, end, m))
     if not found:
-        return {"demand_start": None, "demand_end": None, "demand_evidence": None, "status": "no_match"}
+        return {"demand_start": None, "demand_end": None, "demand_evidence": None, "status": "no_match", **offer}
     # 일정 변경 정정신고서는 '정정 전 | 정정 후' 표에 옛 일정이 먼저 나옵니다. 본문에 되풀이되는
     # (가장 자주 나온) 일정을 쓰고, 같으면 더 늦은 일정(정정 후)을 씁니다.
     freq = {}
@@ -266,7 +316,7 @@ def extract_schedule(text: str) -> dict:
     st, en = max(freq, key=lambda k: (freq[k], k[0]))
     m = [x for x in found if (x[0], x[1]) == (st, en)][-1][2]
     return {"demand_start": st.isoformat(), "demand_end": en.isoformat(),
-            "demand_evidence": _evidence(text, m), "status": "ok"}
+            "demand_evidence": _evidence(text, m), "status": "ok", **offer}
 
 
 # ---------------------------------------------------------------- 상장 시장·기술특례 구분
