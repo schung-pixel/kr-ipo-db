@@ -73,3 +73,16 @@ class ScheduleTest(unittest.TestCase):
              "수요예측 일시 | 2026년 11월 02일(월) ~ 2026년 11월 06일(금) |\n수요예측 기간 | 2026년 11월 02일 ~ 11월 06일 |")
         r = doctext.extract_schedule(t)
         self.assertEqual((r["demand_start"], r["demand_end"]), ("2026-11-02", "2026-11-06"))
+
+    def test_stray_space_in_day(self):
+        t = "수요예측 일시 | 2026년 11월 3 0일(월) ~ 2026년 12월 4일(금) | (주3)"
+        r = doctext.extract_schedule(t)
+        self.assertEqual((r["demand_start"], r["demand_end"]), ("2026-11-30", "2026-12-04"))
+
+    def test_end_without_month(self):
+        t = "수요예측 일시 | 2025년 11월 27일(목) ~ 28일(금) | 2일간 |"
+        r = doctext.extract_schedule(t)
+        self.assertEqual((r["demand_start"], r["demand_end"]), ("2025-11-27", "2025-11-28"))
+        t2 = "수요예측 일시 | 2026년 01월 30일(금) ~ 02일(월) | 주1) |"
+        r2 = doctext.extract_schedule(t2)
+        self.assertEqual((r2["demand_start"], r2["demand_end"]), ("2026-01-30", "2026-02-02"))

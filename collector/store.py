@@ -559,7 +559,7 @@ def schedule_plan(conn) -> list:
     최근 것부터 최대 3건, 이미 값이 읽힌 딜이나 시도가 끝난 접수번호는 건너뜁니다."""
     from .doctext import SCHEDULE_VERSION
     done = {r["rcept_no"]: r for r in conn.execute(
-        "SELECT rcept_no, status, parser_version, tech_track, tech_grades FROM doc_schedule")}
+        "SELECT rcept_no, status, parser_version, tech_track, tech_grades, demand_start, demand_end, demand_evidence FROM doc_schedule")}
     cands = {r["deal_id"]: r["first_filing_dt"] for r in conn.execute(
         "SELECT deal_id, first_filing_dt FROM ipo_deal WHERE is_ipo_candidate=1")}
     plan = []
@@ -573,6 +573,10 @@ def schedule_plan(conn) -> list:
             r, pv = done[no], done[no]["parser_version"] or 0
             if pv >= SCHEDULE_VERSION:
                 return True
+            # v8: 종료일이 시작일과 같은데 원문 근거에 범위("~")가 있는 건은 종료일 누락이라 다시 읽습니다
+            if (r["status"] == "ok" and r["demand_start"] and r["demand_start"] == r["demand_end"]
+                    and "~" in (r["demand_evidence"] or "")):
+                return False
             # v7(단수평가·재평가)은 기술특례 관련 문서만 다시 읽습니다
             techy = bool(r["tech_track"]) or bool(r["tech_grades"])
             return pv >= 6 and not techy

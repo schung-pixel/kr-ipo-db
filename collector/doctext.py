@@ -227,24 +227,28 @@ def extract_result(text: str) -> dict:
 # ---------------------------------------------------------------- 수요예측 기일
 # 증권신고서(정정 포함) '공모일정' 표: "수요예측 일시 | [국내 |] 2025년 04월 17일(목) ~ [2025년] 04월 23일(수)".
 # [발행조건확정] 신고서에는 이 표가 없으므로 확정 직전의 신고서에서 읽습니다.
-SCHEDULE_VERSION = 7   # 7: 단수평가·재평가 / 6: 사업의 개요 / 5: 원문 인코딩(cp949)·공시 뷰어 대체 / 2: 상장 시장·기술특례 구분 / 3: 기술평가 등급·평가기관 / 4: 이익미실현 경로
+SCHEDULE_VERSION = 8   # 8: 수요예측 종료일 월 생략·일자 공백 / 7: 단수평가·재평가 / 6: 사업의 개요 / 5: 원문 인코딩(cp949)·공시 뷰어 대체 / 2: 상장 시장·기술특례 구분 / 3: 기술평가 등급·평가기관 / 4: 이익미실현 경로
 _DATE = r"(\d{4})\s*(?:년|[.\-/])\s*(\d{1,2})\s*(?:월|[.\-/])\s*(\d{1,2})\s*일?"
 _DEMAND = re.compile(
     r"수요\s*예측\s*(?:일시|일자|기간|기일|일정|일)\s*(?:\([^)]{0,10}\))?\s*\|(?:\s*국내\s*\|)?\s*" + _DATE +
-    r"(?:\s*\([^)]{0,4}\))?(?:\s*[~∼～\-–]\s*(?:(\d{4})\s*(?:년|[.\-/])\s*)?(\d{1,2})\s*(?:월|[.\-/])\s*(\d{1,2})\s*일?)?")
+    r"(?:\s*\([^)]{0,4}\))?(?:\s*[~∼～\-–]\s*(?:(\d{4})\s*(?:년|[.\-/])\s*)?(?:(\d{1,2})\s*(?:월|[.\-/])\s*)?(\d{1,2})\s*일?)?")
 
 
 def extract_schedule(text: str) -> dict:
     """수요예측 시작·종료일. 못 찾으면 None 값과 status=no_match."""
     from datetime import date
     found = []
+    # 원문 표에 "11월 3 0일"처럼 일자 숫자 사이에 공백이 끼는 경우가 있어 붙여 읽습니다
+    text = re.sub(r"(?<=\d)[ \t]+(?=\d[ \t]*일)", "", text)
     for m in _DEMAND.finditer(text):
         y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
         try:
             start = date(y, mo, d)
-            if m.group(5):
-                ey = int(m.group(4)) if m.group(4) else (y + 1 if int(m.group(5)) < mo else y)
-                end = date(ey, int(m.group(5)), int(m.group(6)))
+            if m.group(6):
+                # 종료일에 월이 없으면("~ 28일") 시작월, 일자가 시작일보다 작으면 다음 달로 봅니다
+                em = int(m.group(5)) if m.group(5) else (mo if int(m.group(6)) >= d else mo % 12 + 1)
+                ey = int(m.group(4)) if m.group(4) else (y + 1 if em < mo else y)
+                end = date(ey, em, int(m.group(6)))
             else:
                 end = start
         except ValueError:
