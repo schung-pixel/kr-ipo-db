@@ -1821,7 +1821,6 @@ table.mini.actop td:first-child, table.mini.actop th:first-child { width: 3em; c
 .sh-tabs button { flex: none; font: inherit; font-family: var(--f-body); font-size: 14px; font-weight: 600; color: var(--muted); background: none; border: 0; border-bottom: 2.5px solid transparent; padding: 8px 0 9px; cursor: pointer; white-space: nowrap; }
 .sh-tabs button:hover { color: var(--ink); }
 .sh-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: #005BAC; }
-.sh-tabs button.bio::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #FDBA31; margin-left: 4px; vertical-align: top; }
 .sh-tabs button:focus-visible { outline: 2px solid #005BAC; outline-offset: 2px; border-radius: 4px; }
 .sh-pane { display: flex; flex-direction: column; gap: 14px; }
 .sh-pane[hidden] { display: none; }

@@ -732,7 +732,7 @@
     app.innerHTML = '<div class="content">' +
       '<div class="srow" role="search"><div class="sbox">' +
       '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' +
-      '<input class="search" id="f-q" type="search" autocomplete="off" placeholder="기업명·주관사 검색 (초성 가능)" aria-label="기업명·주관사 검색" value="' + esc(state.q) + '">' +
+      '<input class="search" id="f-q" type="search" autocomplete="off" placeholder="검색어 입력" aria-label="기업명, 주관사 검색(초성 가능)" value="' + esc(state.q) + '">' +
       '<button type="button" class="sclear" id="f-clear" aria-label="검색어 지우기"' + (state.q ? "" : " hidden") + '><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>' +
       '<button type="button" class="fbtn' + (act.length ? " on" : "") + '" id="f-menu" aria-haspopup="dialog" aria-expanded="false" aria-label="필터' + (act.length ? " " + act.length + "개 적용" : "") + '">' + FILTER_ICON +
       (act.length ? '<span class="fb-n">' + act.length + "</span>" : "") + "</button></div>" + xBtns("xa", "목록") + "</div>" +
@@ -1201,9 +1201,7 @@
         (hasRatio
           ? '<div class="r4">' + (d.inst_demand_ratio != null ? "<span>수요예측<b>" + ratio(d.inst_demand_ratio) + "</b></span>" : "") +
             (d.retail_ratio != null ? "<span>일반청약<b>" + ratio(d.retail_ratio) + "</b></span>" : "") +
-            (d.offer_amount != null ? '<span class="amt">공모액<b>' + eok(d.offer_amount) + "억</b></span>" : "") + "</div>" : "") +
-        (d.structure && (amendCount(d) || d.fee) ? '<div class="r4 r5">' + (amendCount(d) ? '<span class="am">정정<i>' + amendTop(d, 3).join(", ") + "</i></span>" : "") +
-          (d.fee && (d.fee.effective_rate != null || d.fee.base_rate != null) ? '<span class="amt">' + (d.fee.effective_rate != null ? "실효요율<b>" + pct2(d.fee.effective_rate, 2) : "기본수수료<b>" + pct2(d.fee.base_rate)) + "</b></span>" : "") + "</div>" : "") + "</a>";
+            (d.offer_amount != null ? '<span class="amt">공모액<b>' + eok(d.offer_amount) + "억</b></span>" : "") + "</div>" : "") + "</a>";
     });
     cards += "</div>";
     var grp = "";
@@ -1696,7 +1694,8 @@
     for (var i = 0; i < list.length; i++) if (list[i].deal_id === id) { idx = i; break; }
     var prev = idx > 0 ? list[idx - 1] : null, next = idx >= 0 && idx < list.length - 1 ? list[idx + 1] : null;
     titleEl.textContent = name(d);
-    chipEl.innerHTML = chip(d) + boardTag(d) + (isSpac(d) ? '<span class="tag b-spac">스팩</span>' : "") + refileTag(d) + (bc ? bioChips(bc) : "");
+    var listedDone = d.status === "completed" && !upcoming(d);   // 상장 완료 건: 상태 칩과 진행 단계 막대를 보이지 않음
+    chipEl.innerHTML = (listedDone ? "" : chip(d)) + boardTag(d) + (isSpac(d) ? '<span class="tag b-spac">스팩</span>' : "") + refileTag(d) + (bc ? bioChips(bc) : "");
     var tlEl = document.getElementById("sheet-tl");
     if (d.status === "review") {
       subEl.textContent = "예심 청구 " + (d.first_filing_dt || "-") + (d.prelim && d.prelim.market ? " · " + d.prelim.market : "") + (d.lead_underwriters ? " · " + d.lead_underwriters : "");
@@ -1721,7 +1720,8 @@
         var done = !!t[1] && t[1].slice(0, 10) <= today;
         return '<li class="' + (done ? "done" : "up") + (wd && t[0] === "철회" ? " wd" : "") + (t[0].indexOf("(") > 0 ? " est" : "") + '"' + (t[3] ? ' title="' + esc(t[0] + " " + t[3]) + '"' : "") + "><b>" + esc(t[2]) + "</b><span>" + t[0] + "</span></li>";
       }).join("");
-      tlEl.hidden = false;
+      tlEl.hidden = listedDone;
+      if (listedDone) tlEl.innerHTML = "";
       subEl.textContent = (d.first_filing_dt || "").slice(0, 4) + "년 신고 · 정정 " + (d.amendment_count || 0) + "회" + (d.lead_underwriters ? " · " + d.lead_underwriters : "");
     }
     if (nav) setNav(nav.idx, nav.len, nav.prev, nav.next);
@@ -2639,7 +2639,7 @@
       boardSelect("s-board").replace("</select>", '<optgroup label="스팩"><option value="__spac" data-m="1" data-on="' + (state.spac ? 1 : 0) + '">스팩 포함</option></optgroup></select>')
         .replace(/(<option value=""[^>]*>)전체 시장</, "$1" + (state.spac ? "전체 시장+스팩" : "전체 시장") + "<") +
       '<span class="sw-d">' + spacSw("s-spac") + "</span></div>";
-    var top = gsearchBox("stat") + head + sfChips();
+    var top = head + sfChips();
     if (!ys.length) { app.innerHTML = '<div class="content">' + top + '<div class="ledger"><div class="empty">상장 건이 없습니다.</div></div></div>'; bindStats(); return; }
     var wf = win[0], wt = win[1];
     statNow = { from: wf, to: wt, b0: bnd[0], b1: bnd[1] };
@@ -3364,7 +3364,7 @@
     var st = mode === "stat";
     return '<div class="srow gsr" role="search"><div class="sbox">' + SEARCH_ICON +
       (mode === "bio" ? '<input class="search" id="g-q" data-mode="bio" type="search" autocomplete="off" placeholder="회사, 선두 단계, L/O, 통계 찾기" aria-label="회사 찾기, 명단 좁히기 또는 통계 찾기" aria-controls="g-dd" aria-expanded="false">' : st ? '<input class="search" id="g-q" data-mode="stat" type="search" autocomplete="off" placeholder="주관사, 업종, 등급, 통계 찾기" aria-label="주관사, 업종, 기술평가 등급으로 표본 좁히기 또는 통계 찾기" aria-controls="g-dd" aria-expanded="false">'
-        : '<input class="search" id="g-q" type="search" autocomplete="off" placeholder="기업명·주관사 검색 (초성 가능)" aria-label="기업명·주관사 검색" aria-controls="g-dd" aria-expanded="false">') +
+        : '<input class="search" id="g-q" type="search" autocomplete="off" placeholder="검색어 입력" aria-label="기업명, 주관사 검색(초성 가능)" aria-controls="g-dd" aria-expanded="false">') +
       '<button type="button" class="sclear" id="g-clear" aria-label="검색어 지우기" hidden><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>' +
       '</div><div class="gdd" id="g-dd" hidden></div></div>';
   }
@@ -4008,7 +4008,7 @@
 
     var stabs = '<div class="stabs" role="tablist" aria-label="바이오 통계 분류">' + BIO_TABS.map(function (t) {
       return '<button type="button" role="tab" data-st="' + t[0] + '" class="t-' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + t[1] + "</button>"; }).join("") + "</div>";
-    app.innerHTML = '<div class="content bio-page" data-st="' + tab + '">' + gsearchBox("bio") +
+    app.innerHTML = '<div class="content bio-page" data-st="' + tab + '">' +
       '<div class="bio-cols"><div class="bio-r">' + bioScorePanel() + bioLosPanel() + stabs +
       '<section class="panel sg g-rv" id="bio-res"><header><div><h2>연도별 상장예비심사 결과</h2></div></header>' +
       '<div class="pbody chart">' + bioLegend(BIO_RES, resItems) + svgRes + "</div></section>" +
