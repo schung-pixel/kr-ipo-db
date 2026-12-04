@@ -1135,8 +1135,15 @@
     seg.classList.add("sm");
   }
   function segThumbs(root) { root.querySelectorAll(".seg").forEach(function (s) { if (s.offsetParent) segThumb(s); }); }
+  // 가로로 미는 탭 막대: 막대 배경은 그대로 두고 글자만 양 끝에서 흐리게(더 있는 쪽만)
+  function stabsFade(t) {
+    var l = t.scrollLeft > 2, r = t.scrollLeft + t.clientWidth < t.scrollWidth - 2;
+    t.classList.toggle("fl", l); t.classList.toggle("fr", r);
+  }
+  function stabsFades(root) { root.querySelectorAll(".stabs-w > .stabs").forEach(stabsFade); }
+  document.addEventListener("scroll", function (e) { var t = e.target; if (t && t.classList && t.classList.contains("stabs")) stabsFade(t); }, true);
   var alignRaf = 0;
-  function alignSoon() { if (alignRaf) return; alignRaf = requestAnimationFrame(function () { alignRaf = 0; segThumbs(document); alignXh(app); }); }
+  function alignSoon() { if (alignRaf) return; alignRaf = requestAnimationFrame(function () { alignRaf = 0; segThumbs(document); alignXh(app); stabsFades(app); }); }
   new MutationObserver(function (ms) {
     if (infoPop && !document.contains(infoPop.btn)) infoClose(false);
     infoize(app); segThumbs(app); footInfo(); alignSoon();
@@ -2875,7 +2882,7 @@
     var stab = STAT_TABS.some(function (t) { return t[0] === state.sTab; }) ? state.sTab : "ov";
     var stabs = '<div class="stabs" role="tablist" aria-label="통계 분류">' + STAT_TABS.map(function (t) {
       return '<button type="button" role="tab" data-st="' + t[0] + '" aria-selected="' + (t[0] === stab) + '">' + t[1] + "</button>"; }).join("") + "</div>";
-    setStatsHtml('<div class="content stat-page" data-st="' + stab + '">' + top + scorePanel() + stabs +
+    setStatsHtml('<div class="content stat-page" data-st="' + stab + '">' + top + scorePanel() + '<div class="stabs-w">' + stabs + "</div>" +
       '<section class="panel sg g-ov wide" id="st-trend"><header><div><h2>' + (unit === "year" ? "연도별" : unit === "quarter" ? "분기별" : "월별") + " 상장 추이</h2>" + "</div>" +
       segBtns("data-m", [["count", "건수"], ["amount", "공모액"]], isAmt ? "amount" : "count") + '</header><div class="pbody chart zoomable">' + legend1 + svg1 +
       '<details class="tv"><summary>표로 보기</summary>' + tbl1 + "</details></div></section>" +
@@ -4049,7 +4056,7 @@
     var stabs = '<div class="stabs" role="tablist" aria-label="바이오 통계 분류">' + BIO_TABS.map(function (t) {
       return '<button type="button" role="tab" data-st="' + t[0] + '" class="t-' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + t[1] + "</button>"; }).join("") + "</div>";
     app.innerHTML = '<div class="content bio-page" data-st="' + tab + '">' +
-      '<div class="bio-cols"><div class="bio-r">' + bioScorePanel() + bioLosPanel() + stabs +
+      '<div class="bio-cols"><div class="bio-r">' + bioScorePanel() + bioLosPanel() + '<div class="stabs-w">' + stabs + "</div>" +
       '<section class="panel sg g-rv" id="bio-res"><header><div><h2>연도별 상장예비심사 결과</h2></div></header>' +
       '<div class="pbody chart">' + bioLegend(BIO_RES, resItems) + svgRes + "</div></section>" +
       '<section class="panel sg g-rv" id="bio-days"><header><div><h2>청구부터 결과까지 걸린 기간</h2></div></header><div class="pbody chart">' +

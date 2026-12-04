@@ -1926,3 +1926,11 @@ table.mini.acdist td:first-child, table.mini.acdist th:first-child { white-space
 .foot { padding-top: 14px; }
 .pinfo.finfo { display: inline-flex; align-items: center; gap: 5px; padding: 6px 4px; border: 0; background: none; color: var(--faint); font-size: 12px; cursor: pointer; }
 .pinfo.finfo svg { width: 15px; height: 15px; }
+/* 통계, 바이오 탭 막대: 배경은 바깥(.stabs-w)이 맡고, 안쪽 탭 줄만 가로로 밀림. 더 있는 쪽 끝의 글자만 흐리게 */
+.stabs-w { display: flex; min-width: 0; max-width: 100%; justify-self: start; padding: 4px; border-radius: 999px; background: var(--track); }
+.stat-page .stabs-w > .stabs, .bio-page .stabs-w > .stabs { background: none; padding: 0; margin: 0; border-radius: 999px; min-width: 0; }
+.stabs-w > .stabs.fr { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
+.stabs-w > .stabs.fl { -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px); mask-image: linear-gradient(90deg, transparent, #000 40px); }
+.stabs-w > .stabs.fl.fr { -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+@media (max-width: 719px) { .stat-page > .stabs-w { margin: 2px 0 10px; } }
+@media (max-width: 1060px) { .bio-page .stabs-w { margin: 2px 0 12px; } }
