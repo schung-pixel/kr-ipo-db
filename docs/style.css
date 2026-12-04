@@ -1850,7 +1850,12 @@ table.mini.actop td:first-child, table.mini.actop th:first-child { width: 3em; c
 .los-rg input[type=range]:focus-visible { outline: none; }
 .los-rg input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
 .los-rg .rg-tk { display: flex; justify-content: space-between; padding: 0 2px; font-size: 10.5px; color: var(--faint); font-family: var(--f-mono); }
-@media (max-width: 719px) { .bio-los .los-ctl .seg button { padding: 0 9px; } }
+@media (max-width: 719px) {   /* 휴대폰: 기간 칩 5개를 카드 폭 안에 맞춤 */
+  .bio-los > header > div:first-child { flex: 1 1 100%; min-width: 0; }
+  .bio-los .los-ctl { flex: 1 1 100%; min-width: 0; }
+  .bio-los .los-ctl .seg { display: grid; width: 100%; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+  .bio-los .los-ctl .seg button { min-width: 0; padding: 0 2px; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
+}
 /* 직접입력 팝업 */
 .los-pop { padding: 12px 12px 12px; overflow: visible; }
 .los-pop .lp-title { font-size: 13px; font-weight: 600; color: var(--ink); padding: 0 4px 6px; }
