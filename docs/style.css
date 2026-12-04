@@ -1619,10 +1619,10 @@ table.mini.rv.wait:not(.wdt) td:nth-child(4), table.mini.rv.wait:not(.wdt) th:nt
 .sfc { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px 0 12px; border-radius: 999px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 600; cursor: pointer; }
 .sfc small { font-size: 11px; font-weight: 500; opacity: .8; }
 .sfc span { font-size: 14px; line-height: 1; opacity: .75; }
-.gri.sfi, .gri.sgo { width: 100%; background: none; border: 0; border-top: 1px solid var(--line2); text-align: left; cursor: pointer; font: inherit; flex-wrap: nowrap; }
+.gri.sfi, .gri.sgo, .gri.bq, .gri.bco, .gri.bfi { width: 100%; background: none; border: 0; border-top: 1px solid var(--line2); text-align: left; cursor: pointer; font: inherit; flex-wrap: nowrap; }
 .gri .ktag { flex: none; font-size: 11px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 1px 6px; }
 .gri .ktag.go { color: var(--muted); background: var(--surface2); }
-.gri.sfi .nm, .gri.sgo .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gri.sfi .nm, .gri.sgo .nm, .gri.bq .nm, .gri.bco .nm, .gri.bfi .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* 핵심 지표 */
 .panel.score .pbody { padding-top: 6px; }
@@ -1813,3 +1813,4 @@ table.mini.actop td:first-child, table.mini.actop th:first-child { width: 3em; c
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bio-los { --lo0: #3D8FE0; --lo1: #8DBBE8; } }
 .los-grid .lg-r, .los-grid .lg-h, .bio-los .los-head { word-break: keep-all; }
+.gdd > .gri:first-child { border-top: 0; }
