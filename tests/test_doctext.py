@@ -86,3 +86,9 @@ class ScheduleTest(unittest.TestCase):
         t2 = "수요예측 일시 | 2026년 01월 30일(금) ~ 02일(월) | 주1) |"
         r2 = doctext.extract_schedule(t2)
         self.assertEqual((r2["demand_start"], r2["demand_end"]), ("2026-01-30", "2026-02-02"))
+
+    def test_stray_nbsp_newline_in_day(self):
+        for gap in ("\u00a0", "\n", " \u200b"):
+            t = "수요예측 일시 | 2026년 11월 3" + gap + "0일(월) ~ 2026년 12월 4일(금) | (주3)"
+            r = doctext.extract_schedule(t)
+            self.assertEqual((r["demand_start"], r["demand_end"]), ("2026-11-30", "2026-12-04"), repr(gap))
