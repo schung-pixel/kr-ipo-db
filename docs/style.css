@@ -1871,9 +1871,6 @@ table.mini.actop td:first-child, table.mini.actop th:first-child { width: 3em; c
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .dd-layer.dlg .dd-scrim { background: rgba(0, 0, 0, .6); } }
 .los-grid .lg-t:not(.lg-h):not(.lg-f) { border-left: 1px solid var(--line2); }   /* 상용화 열과 계 사이 선 */
 /* 기간 칩: 칸 폭을 글자에 맞추고 남는 폭은 칸마다 똑같이 나눠 양옆 여백을 고르게 함 */
-.bio-los .los-ctl .seg { display: flex; }
-.bio-los .los-ctl .seg button { flex: 1 1 auto; }
-.bio-los .los-ctl .seg::before { left: var(--tl, 3px); width: var(--tw, 0px); transform: none; transition: left .45s cubic-bezier(.34, 1.4, .5, 1), width .45s cubic-bezier(.34, 1.4, .5, 1); }
 
 /* ===== 카드 설명: 제목 줄 오른쪽 작은 ⓘ + 간단한 말풍선(제목 아래 설명, 카드 아래 주석을 대신함) ===== */
 .xh .xb.pinfo { border-color: transparent; background: none; width: 28px; height: 28px; color: var(--muted); }
@@ -1906,3 +1903,17 @@ table.mini.actop td:first-child, table.mini.actop th:first-child { width: 3em; c
 .panel > .pbody { grid-template-columns: minmax(0, 1fr); }
 details.tv { min-width: 0; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 details.tv table th, details.tv table td { white-space: nowrap; }   /* 연도 칸이 "20/26/년"처럼 세로로 쪼개지지 않게 */
+/* 칩 막대(.seg) 공통: 칸 폭은 글자에 맞추고 남는 폭은 칸마다 똑같이 나눔. 선택 표시는 segThumb(app.js)가 실제 칸에 맞춤 */
+.seg { display: inline-flex; }
+.seg button { flex: 1 1 auto; }
+.seg.sm::before { left: var(--tl); width: var(--tw); transform: none; }
+.bio-los .los-ctl .seg { display: flex; }
+/* 목록의 상장 전, 상장 완료, 철회 막대도 같은 방식 */
+.lseg button { flex: 1 1 auto; padding-left: 10px; padding-right: 10px; }
+/* 점 행렬 머리: 휴대폰은 "임상"을 빼고 짧게(세로로 세 줄이 되지 않게) */
+.los-grid .lg-h .ls { display: none; }
+@media (max-width: 719px) { .los-grid .lg-h .lf { display: none; } .los-grid .lg-h .ls { display: inline; } }
+/* 시장, 공모규모별 실효요율 표: 시장 이름이 세로로 쪼개지지 않게(넓으면 표 안에서 가로로 밀어 봄) */
+table.mini.acdist td:first-child, table.mini.acdist th:first-child { white-space: nowrap; }
+/* 휴대폰: 버튼 묶음(ⓘ, 복사, CSV)이 있는 카드는 제목 줄을 한 줄 다 쓰고 칩은 다음 줄로(겹침 방지) */
+@media (max-width: 719px) { .panel > header:has(> .xh) > div:first-child { flex: 1 1 100%; } }

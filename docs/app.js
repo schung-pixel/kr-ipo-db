@@ -1094,9 +1094,16 @@
       x.style.top = Math.round((c - x.offsetHeight / 2) * 2) / 2 + "px";
     });
   }
+  // 칩 막대(.seg): 칸 폭을 글자에 맞추고(남는 폭은 칸마다 똑같이) 선택 표시를 실제 칸 위치와 폭에 맞춤
+  function segThumb(seg) {
+    var on = seg.querySelector('button[aria-pressed="true"]');
+    seg.style.setProperty("--tl", (on ? on.offsetLeft : 3) + "px"); seg.style.setProperty("--tw", (on ? on.offsetWidth : 0) + "px");
+    seg.classList.add("sm");
+  }
+  function segThumbs(root) { root.querySelectorAll(".seg").forEach(function (s) { if (s.offsetParent) segThumb(s); }); }
   var alignRaf = 0;
-  function alignSoon() { if (alignRaf) return; alignRaf = requestAnimationFrame(function () { alignRaf = 0; alignXh(app); }); }
-  new MutationObserver(function () { if (infoPop && !document.contains(infoPop.btn)) infoClose(false); infoize(app); alignSoon(); }).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-st"] });
+  function alignSoon() { if (alignRaf) return; alignRaf = requestAnimationFrame(function () { alignRaf = 0; segThumbs(document); alignXh(app); }); }
+  new MutationObserver(function () { if (infoPop && !document.contains(infoPop.btn)) infoClose(false); infoize(app); segThumbs(app); alignSoon(); }).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-st"] });
   window.addEventListener("resize", alignSoon);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(alignSoon);
   infoize(app);
@@ -3785,17 +3792,9 @@
     var y = window.scrollY; sec.outerHTML = bioLosPanel(); window.scrollTo(0, y);
     bindChart(document.getElementById("bio-los")); bindBioLos();
   }
-  // 기간 칩은 글자 폭에 맞춘 칸이라 선택 표시(thumb) 위치를 실제 버튼에 맞춰 둠
-  function losThumb(seg) {
-    var on = seg.querySelector('button[aria-pressed="true"]');
-    if (!on) { seg.style.setProperty("--tw", "0px"); return; }
-    seg.style.setProperty("--tl", on.offsetLeft + "px"); seg.style.setProperty("--tw", on.offsetWidth + "px");
-  }
   function bindBioLos() {
     var sec = document.getElementById("bio-los");
     if (!sec) return;
-    var seg = sec.querySelector(".los-ctl .seg");
-    if (seg) { losThumb(seg); if (window.ResizeObserver) new ResizeObserver(function () { losThumb(seg); }).observe(seg); }
     sec.querySelectorAll("[data-losq]").forEach(function (b) {
       if (b.dataset.losq === "cust") { b.setAttribute("aria-haspopup", "dialog"); b.setAttribute("aria-expanded", "false"); }
       b.addEventListener("click", function () {
@@ -3816,7 +3815,7 @@
     var tipOf = function (r, s, xs) { return "<b>" + r[1] + ", " + s[1] + " " + xs.length + "곳</b>" + xs.map(function (c) { return "<div>" + esc(c.n) + ' <span class="dim">' + esc(c.list_date ? c.list_date.slice(0, 7) : "상장 예정") + "</span></div>"; }).join(""); };
     var colTot = BIO_LOS_STG.map(function (s, j) { return M[0][j].length + M[1][j].length + M[2][j].length; });
     var rowTot = M.map(function (r) { return r.reduce(function (n, x) { return n + x.length; }, 0); });
-    var body = '<div class="los-grid chart"><span class="lg-h"></span>' + BIO_LOS_STG.map(function (s) { return '<span class="lg-h">' + s[1] + "</span>"; }).join("") + '<span class="lg-h lg-t">계</span>' +
+    var body = '<div class="los-grid chart"><span class="lg-h"></span>' + BIO_LOS_STG.map(function (s) { return '<span class="lg-h"><span class="lf">' + s[1] + '</span><span class="ls">' + s[1].replace(/^임상 /, "") + "</span></span>"; }).join("") + '<span class="lg-h lg-t">계</span>' +
       M.map(function (r, i) {
         return '<span class="lg-r r' + i + '">' + BIO_LOS_ROWS[i][1] + "</span>" + r.map(function (xs, j) {
           if (!xs.length) return '<span class="lg-c r' + i + '"></span>';
@@ -4471,13 +4470,14 @@
       var t = e.target;
       var btn = t.closest && t.closest(".seg button");
       if (btn) {
-        var seg = btn.parentElement, oldI = seg.style.getPropertyValue("--i");
+        var seg = btn.parentElement, oldL = seg.style.getPropertyValue("--tl"), oldW = seg.style.getPropertyValue("--tw");
         watch(".seg", segKey, seg, function (el) {
-          var newI = el.style.getPropertyValue("--i");
-          if (oldI === "" || newI === oldI) return;
+          segThumb(el);
+          var newL = el.style.getPropertyValue("--tl"), newW = el.style.getPropertyValue("--tw");
+          if (!oldL || (newL === oldL && newW === oldW)) return;
           if (!el.animate) return;
           try {
-            el.animate([{ transform: "translateX(" + (+oldI * 100) + "%)" }, { transform: "translateX(" + (+newI * 100) + "%)" }],
+            el.animate([{ left: oldL, width: oldW }, { left: newL, width: newW }],
               { duration: 450, easing: "cubic-bezier(.34, 1.4, .5, 1)", pseudoElement: "::before" });
           } catch (er) { /* 지원하지 않는 브라우저는 그대로 */ }
         });

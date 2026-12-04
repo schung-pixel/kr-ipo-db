@@ -2,10 +2,11 @@
 
 - 앱의 원본은 이 저장소입니다. 아티팩트(https://claude.ai/artifact/9ocG9cDFeSR28AeUR2hwYw)는 `python3 tools/build_artifact.py <출력.html>`로 저장소 코드와 데이터를 묶은 사본입니다.
 - 앱 코드(docs/index.html, docs/style.css, docs/app.js 등)를 고치면 아티팩트를 게시하기 전에 반드시 commit하고 push합니다. 저장소에 없는 수정은 평일 새벽 2시 자동 재게시 때 사라집니다.
-- push 순서: `git pull -q --rebase` → 수정 → docs/sw.js의 VERSION 올리기 → 테스트(`set -o pipefail; python3 -m unittest discover -s tests | tail -1`) → commit → `(git pull -q --rebase -X theirs || true) && git push -q` → 빌드 → 아티팩트 게시.
+- push 순서: `git pull -q --rebase` → 수정 → docs/sw.js의 VERSION 올리기 → 테스트(`set -o pipefail; python3 -m unittest discover -s tests | tail -1`) → 화면 점검(`python3 tools/ui_check.py`, 약 3분, "문제 없음"이어야 함) → commit → `(git pull -q --rebase -X theirs || true) && git push -q` → 빌드 → 아티팩트 게시.
 - 게시가 "newer version" 충돌로 거절되면, 먼저 그 게시본을 저장해 `python3 tools/check_live.py <저장본.html>`로 확인합니다. 종료 코드 2(UNPUSHED)면 다른 대화의 미반영 수정이 있다는 뜻이므로 덮어쓰지 말고 사용자에게 알립니다.
 - DART API 키 등 비밀값은 파일·커밋에 넣지 않습니다(환경변수 DART_API_KEY로만 사용). 커밋 전 저장소에 키 문자열이 없는지 grep으로 확인합니다.
-- 디자인·UI 변경은 시안 4개 이상을 먼저 보여 주고 사용자가 고른 뒤 반영합니다.
+- 디자인·UI 변경은 시안 4개 이상을 먼저 보여 주고 사용자가 고른 뒤 반영합니다. 단, 화면 결함(카드나 페이지 넘침, 겹침, 글자 쪼개짐, 정렬 어긋남, 칩 막대 양옆 여백 불균형, 스크립트 오류)은 시안 없이 바로 고칩니다.
+- 화면을 고칠 때는 바꾼 부분만 보지 말고 `tools/ui_check.py`로 모든 화면, 탭, 펼침, 상세 시트를 360, 390, 1100, 1500px와 다크 모드에서 점검합니다. 사용자가 결함을 직접 찾게 하지 않는 것이 목표입니다. 새 화면이나 상태를 만들면 점검 경로도 ui_check.py에 추가합니다.
 
 ## 빠른 안내(새 세션은 이것부터 보고, 파일 전체를 읽지 말 것)
 - 저장소 위치: /home/claude/kr-ipo-db (없으면 add_repo schung-pixel/kr-ipo-db, access push 후 clone). 화면 코드는 docs/app.js 하나(약 4천 줄)와 docs/style.css 하나. 필요한 함수만 `grep -n "function 이름"`으로 찾아 그 부분만 Read 합니다.
