@@ -11,6 +11,7 @@
   info-align      ⓘ, 복사, CSV 버튼의 세로 중심이 제목 글자 중심과 1px 넘게 어긋남
   seg-edge        칩 막대 맨 왼쪽 글자와 맨 오른쪽 글자의 바깥 여백이 4px 넘게 다름
   clipped         버튼, 칩 글자가 잘림(말줄임 포함)
+  gray-note       회색 설명, 주석 문단이 화면에 그대로 남음(ⓘ로 옮겨야 함)
   js-error        화면 스크립트 오류
 
 사용법: python3 tools/ui_check.py [--quick] [--json 결과.json]
@@ -95,6 +96,8 @@ CHECK_JS = r"""
     if (!(e.textContent || '').trim()) return;
     if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible') out.push(['clipped', label(e)]);
   });
+  // 8) 회색 설명, 주석 문단 잔존(카드 설명 규칙)
+  document.querySelectorAll('p.psub, p.snote, p.note, p.csrc, .legend .fnote, footer.foot > p').forEach(e => { if (vis(e)) out.push(['gray-note', label(e)]); });
   return out;
 }
 """

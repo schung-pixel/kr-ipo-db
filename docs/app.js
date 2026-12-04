@@ -1035,8 +1035,8 @@
       var h = sec.querySelector(":scope > header");
       if (!h) return;
       var parts = [];
-      sec.querySelectorAll(":scope > header > div:first-child > p.psub, :scope p.snote").forEach(function (p) {
-        var t = p.innerHTML.trim();
+      sec.querySelectorAll(":scope > header > div:first-child > p.psub, :scope p.snote, :scope .legend .fnote").forEach(function (p) {
+        var t = p.innerHTML.trim().replace(/\s*\n\s*/g, " ");
         if (p.textContent.trim()) parts.push(t);
         p.remove();
       });
@@ -1048,6 +1048,40 @@
       var xh = h.querySelector(":scope > .xh");
       if (xh) xh.insertAdjacentHTML("beforeend", b); else h.insertAdjacentHTML("beforeend", '<span class="xh xi">' + b + "</span>");
     });
+  }
+  function infoBtn(label, parts, cls) {
+    return '<button type="button" class="pinfo' + (cls ? " " + cls : "") + '" title="설명" aria-label="' + esc(label) + ' 설명" aria-haspopup="dialog" aria-expanded="false" data-info="' + esc(parts.join("\n")) + '">' + INFO_ICON + "</button>";
+  }
+  // 상세 시트: 접는 블록(details.sec)의 회색 주석, 회사 개요의 출처 줄을 블록 제목 오른쪽 ⓘ로
+  function sheetInfoize(root) {
+    root.querySelectorAll("details.sec").forEach(function (d) {
+      var sm = d.querySelector(":scope > summary"); if (!sm) return;
+      var parts = [];
+      d.querySelectorAll("p.snote").forEach(function (p) { if (p.closest("details.sec") !== d) return; if (p.textContent.trim()) parts.push(p.innerHTML.trim().replace(/\s*\n\s*/g, " ")); p.remove(); });
+      if (!parts.length) return;
+      var t = Array.prototype.filter.call(sm.childNodes, function (n) { return n.nodeType === 3; }).map(function (n) { return n.textContent; }).join("").trim();
+      sm.insertAdjacentHTML("beforeend", infoBtn(t, parts, "sinfo"));
+    });
+    root.querySelectorAll("section.company").forEach(function (c) {
+      var h = c.querySelector("h3"), parts = [];
+      c.querySelectorAll("p.csrc").forEach(function (p) { if (p.textContent.trim()) parts.push(p.innerHTML.trim().replace(/\s*\n\s*/g, " ")); p.remove(); });
+      if (h && parts.length) h.insertAdjacentHTML("beforeend", infoBtn(h.textContent.trim(), parts, "sinfo"));
+    });
+  }
+  // 화면 맨 아래: 회색 문단(p.note)과 공통 면책 문구를 「자료 출처, 유의사항 ⓘ」 한 줄로
+  var footBase = null, footNotes = {};
+  function footInfo() {
+    var f = document.querySelector("footer.foot"); if (!f) return;
+    if (footBase === null) { var fp = f.querySelector("p"); footBase = fp ? fp.innerHTML.trim().replace(/\s*\n\s*/g, " ") : ""; }
+    var found = [];
+    app.querySelectorAll("p.note").forEach(function (p) { var t = p.innerHTML.trim().replace(/\s*\n\s*/g, " "); if (p.textContent.trim() && found.indexOf(t) < 0) found.push(t); p.remove(); });
+    if (found.length) footNotes[view] = found;   // 화면마다 따로 기억(다시 그릴 때 이미 빠진 문단 때문에 지워지지 않게)
+    var parts = (footNotes[view] || []).slice();
+    if (footBase && parts.indexOf(footBase) < 0) parts.push(footBase);
+    var k = parts.join("\n");
+    if (f.querySelector(".pinfo") && f.dataset.k === k) return;
+    f.dataset.k = k;
+    f.innerHTML = '<button type="button" class="pinfo finfo" aria-haspopup="dialog" aria-expanded="false" aria-label="자료 출처, 유의사항" data-info="' + esc(k) + '">' + INFO_ICON + "<span>자료 출처, 유의사항</span></button>";
   }
   var infoPop = null;
   function infoClose(refocus) {
@@ -1103,11 +1137,18 @@
   function segThumbs(root) { root.querySelectorAll(".seg").forEach(function (s) { if (s.offsetParent) segThumb(s); }); }
   var alignRaf = 0;
   function alignSoon() { if (alignRaf) return; alignRaf = requestAnimationFrame(function () { alignRaf = 0; segThumbs(document); alignXh(app); }); }
-  new MutationObserver(function () { if (infoPop && !document.contains(infoPop.btn)) infoClose(false); infoize(app); segThumbs(app); alignSoon(); }).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-st"] });
+  new MutationObserver(function (ms) {
+    if (infoPop && !document.contains(infoPop.btn)) infoClose(false);
+    infoize(app); segThumbs(app); footInfo(); alignSoon();
+  }).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-st"] });
+  (function () { var sb = document.getElementById("sheet"); if (sb) { new MutationObserver(function () { if (infoPop && !document.contains(infoPop.btn)) infoClose(false); sheetInfoize(sb); }).observe(sb, { childList: true, subtree: true }); sheetInfoize(sb); } })();
   window.addEventListener("resize", alignSoon);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(alignSoon);
-  infoize(app);
+  infoize(app); footInfo();
   // 최근 1개월 예심 철회·미승인(한국거래소 KIND 결정일 기준). 목록 탭 '예심 심사 중' 아래
+  // 목록 위쪽 예심 카드(심사 중, 승인, 최근 철회)는 처음에 접어 두고, 펼친 카드는 다시 그려도 펼친 채로 둠
+  var rvOpen = {};
+  document.addEventListener("toggle", function (e) { var d = e.target; if (d && d.classList && d.classList.contains("rvgrp") && d.dataset.k) rvOpen[d.dataset.k] = d.open; }, true);
   function rvEndCard() {
     if (state.q.trim()) return "";
     var today = todayIso(), from = addDays(today, -30), byId = {};
@@ -1121,7 +1162,7 @@
       var inner = '<span class="nm">' + esc(r.n) + '</span><span class="rk ' + (rej ? "n" : "w") + '">' + (rej ? "미승인" : "철회") + '</span><span class="rd mono" title="청구 ' + esc(r.f || "-") + ", 결정 " + esc(r.d) + '">' + r.d.slice(5).replace("-", ".") + '</span><span class="uw">' + spTextShort(r.s) + "</span>";
       return "<li" + ((r.s || "").indexOf(FOCUS_NAME) >= 0 ? ' class="focus"' : "") + ">" + (d ? '<a href="#/deal/' + encodeURIComponent(d.deal_id) + '">' + inner + "</a>" : '<span class="rx">' + inner + "</span>") + "</li>";
     }).join("");
-    return '<details class="rvgrp rvend" open><summary><span class="t">최근 1개월 예심 철회·미승인</span><span class="cnt">' + xs.length + "</span>" + chev + "</summary>" +
+    return '<details class="rvgrp rvend" data-k="rvend"' + (rvOpen.rvend ? " open" : "") + '><summary><span class="t">최근 1개월 예심 철회·미승인</span><span class="cnt">' + xs.length + "</span>" + chev + "</summary>" +
       '<div class="rvsec"><ul class="rvx">' + li + "</ul></div></details>";
   }
   function renderRows() {
@@ -1237,7 +1278,7 @@
       // 심사 중과 승인(신고서 대기)은 성격이 달라 카드를 나눔: 심사 중 → 승인 순
       var chev = '<svg class="chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>';
       var card = function (t, n, inner) {
-        return '<details class="rvgrp" open><summary><span class="t">' + t + '</span><span class="cnt">' + n + "</span>" + chev + "</summary>" +
+        return '<details class="rvgrp" data-k="' + esc(t) + '"' + (rvOpen[t] ? " open" : "") + '><summary><span class="t">' + t + '</span><span class="cnt">' + n + "</span>" + chev + "</summary>" +
           '<div class="rvsec">' + inner + "</div></details>";
       };
       var apCard = ap.length ? card("예심 승인 · 신고서 대기", ap.length, "<ul>" + ap.map(row).join("") + "</ul>") : "";

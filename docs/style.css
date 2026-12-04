@@ -1917,3 +1917,12 @@ details.tv table th, details.tv table td { white-space: nowrap; }   /* 연도 �
 table.mini.acdist td:first-child, table.mini.acdist th:first-child { white-space: nowrap; }
 /* 휴대폰: 버튼 묶음(ⓘ, 복사, CSV)이 있는 카드는 제목 줄을 한 줄 다 쓰고 칩은 다음 줄로(겹침 방지) */
 @media (max-width: 719px) { .panel > header:has(> .xh) > div:first-child { flex: 1 1 100%; } }
+/* 상세 시트 블록 제목, 회사 개요 제목 오른쪽 ⓘ */
+.pinfo.sinfo { margin-left: auto; width: 26px; height: 26px; padding: 0; border: 0; background: none; color: var(--muted); display: inline-grid; place-items: center; border-radius: 999px; flex: none; cursor: pointer; }
+.pinfo.sinfo svg { width: 17px; height: 17px; }
+.pinfo.sinfo.on, .pinfo.finfo.on { color: var(--accent); }
+.company h3 { display: flex; align-items: center; }
+/* 화면 맨 아래 「자료 출처, 유의사항 ⓘ」 */
+.foot { padding-top: 14px; }
+.pinfo.finfo { display: inline-flex; align-items: center; gap: 5px; padding: 6px 4px; border: 0; background: none; color: var(--faint); font-size: 12px; cursor: pointer; }
+.pinfo.finfo svg { width: 15px; height: 15px; }
