@@ -1870,3 +1870,4 @@ table.mini.actop td:first-child, table.mini.actop th:first-child { width: 3em; c
 .dd-layer.dlg .dd-scrim { background: rgba(8, 12, 22, .45); }
 :root[data-theme="dark"] .dd-layer.dlg .dd-scrim { background: rgba(0, 0, 0, .6); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .dd-layer.dlg .dd-scrim { background: rgba(0, 0, 0, .6); } }
+.los-grid .lg-t:not(.lg-h):not(.lg-f) { border-left: 1px solid var(--line2); }   /* 상용화 열과 계 사이 선 */
