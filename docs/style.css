@@ -1875,3 +1875,20 @@ table.mini.actop td:first-child, table.mini.actop th:first-child { width: 3em; c
 .bio-los .los-ctl .seg { display: flex; }
 .bio-los .los-ctl .seg button { flex: 1 1 auto; }
 .bio-los .los-ctl .seg::before { left: var(--tl, 3px); width: var(--tw, 0px); transform: none; transition: left .45s cubic-bezier(.34, 1.4, .5, 1), width .45s cubic-bezier(.34, 1.4, .5, 1); }
+
+/* ===== 카드 설명: 제목 줄 오른쪽 작은 ⓘ + 간단한 말풍선(제목 아래 설명, 카드 아래 주석을 대신함) ===== */
+.xh .xb.pinfo { border-color: transparent; background: none; width: 28px; height: 28px; color: var(--muted); }
+.xh .xb.pinfo svg { width: 19px; height: 19px; }
+.xh .xb.pinfo.on { color: var(--accent); }
+.info-layer { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
+.info-box { position: fixed; pointer-events: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--line2); border-radius: 10px; box-shadow: var(--sh2); padding: 10px 12px; animation: ddin .16s ease-out; }
+.info-box .info-in { overflow: auto; overscroll-behavior: contain; }
+.info-box p { margin: 0; font-size: 12.5px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.info-box p + p { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line2); color: var(--muted); }
+.info-box::before { content: ""; position: absolute; top: -6px; left: calc(var(--ax, 50%) - 6px); width: 10px; height: 10px; background: var(--surface); border-left: 1px solid var(--line2); border-top: 1px solid var(--line2); transform: rotate(45deg); }
+.info-box.up::before { display: none; }
+@media (max-width: 719px) {
+  .panel > header:has(> .xh.xi) > div:first-child { padding-right: 34px; }
+  .panel > header:has(> .xh > :nth-child(3)) > div:first-child { padding-right: 104px; }
+  .panel > header > .xh.xi { top: 12px; right: 10px; }
+}

@@ -1027,6 +1027,64 @@
       h.insertAdjacentHTML("beforeend", xBtns("xh", cellText(h.querySelector("h2") || h)));
     });
   }
+  // ---- 카드 설명: 제목 아래 회색 설명(header의 p.psub)과 카드 아래 회색 주석(p.snote)을 화면에서 빼고,
+  //      제목 줄 오른쪽 ⓘ 버튼을 누르면 말풍선으로 보여 줍니다. 새 카드도 p.psub, p.snote에 쓰면 자동으로 이렇게 됩니다.
+  var INFO_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.2v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg>';
+  function infoize(root) {
+    root.querySelectorAll("section.panel").forEach(function (sec) {
+      var h = sec.querySelector(":scope > header");
+      if (!h) return;
+      var parts = [];
+      sec.querySelectorAll(":scope > header > div:first-child > p.psub, :scope p.snote").forEach(function (p) {
+        var t = p.innerHTML.trim();
+        if (p.textContent.trim()) parts.push(t);
+        p.remove();
+      });
+      if (!parts.length) return;
+      var old = h.querySelector(".pinfo");
+      if (old) { old.dataset.info = old.dataset.info + "\n" + parts.join("\n"); return; }
+      var t2 = h.querySelector("h2"), title = t2 ? Array.prototype.filter.call(t2.childNodes, function (n) { return n.nodeType === 3; }).map(function (n) { return n.textContent; }).join("").trim() : "";
+      var b = '<button type="button" class="xb pinfo" title="설명" aria-label="' + esc(title) + ' 설명" aria-haspopup="dialog" aria-expanded="false" data-info="' + esc(parts.join("\n")) + '">' + INFO_ICON + "</button>";
+      var xh = h.querySelector(":scope > .xh");
+      if (xh) xh.insertAdjacentHTML("beforeend", b); else h.insertAdjacentHTML("beforeend", '<span class="xh xi">' + b + "</span>");
+    });
+  }
+  var infoPop = null;
+  function infoClose(refocus) {
+    var o = infoPop; if (!o) return;
+    infoPop = null;
+    document.removeEventListener("pointerdown", o.out, true); document.removeEventListener("keydown", o.key, true);
+    window.removeEventListener("resize", o.rs); window.removeEventListener("scroll", o.rs, true);
+    o.btn.setAttribute("aria-expanded", "false"); o.btn.classList.remove("on");
+    o.wrap.remove();
+    if (refocus && document.contains(o.btn)) o.btn.focus({ preventScroll: true });
+  }
+  function infoOpen(btn) {
+    if (infoPop) { var same = infoPop.btn === btn; infoClose(false); if (same) return; }
+    var wrap = document.createElement("div");
+    wrap.className = "info-layer";
+    wrap.innerHTML = '<div class="info-box" role="dialog" aria-label="' + esc(btn.getAttribute("aria-label")) + '"><div class="info-in">' + btn.dataset.info.split("\n").map(function (t) { return "<p>" + t + "</p>"; }).join("") + "</div></div>";
+    document.body.appendChild(wrap);
+    var box = wrap.querySelector(".info-box");
+    var r = btn.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight, w = Math.min(340, vw - 16);
+    box.style.width = w + "px";
+    var left = Math.min(Math.max(8, r.right - w + 6), vw - w - 8);
+    box.style.left = left + "px";
+    box.style.setProperty("--ax", (r.left + r.width / 2 - left) + "px");
+    var below = vh - r.bottom - 18, above = r.top - 18, up = box.offsetHeight > below && above > below;
+    box.firstChild.style.maxHeight = Math.max(120, up ? above : below) - 22 + "px";
+    if (up) { box.style.top = Math.max(8, r.top - 10 - box.offsetHeight) + "px"; box.classList.add("up"); } else box.style.top = (r.bottom + 10) + "px";
+    btn.setAttribute("aria-expanded", "true"); btn.classList.add("on");
+    var o = infoPop = { btn: btn, wrap: wrap };
+    o.out = function (e) { if (!box.contains(e.target) && !btn.contains(e.target)) infoClose(false); };
+    o.key = function (e) { if (e.key === "Escape") { e.preventDefault(); infoClose(true); } };
+    o.rs = function (e) { if (!(e && e.target && e.target.nodeType === 1 && box.contains(e.target))) infoClose(false); };
+    document.addEventListener("pointerdown", o.out, true); document.addEventListener("keydown", o.key, true);
+    window.addEventListener("resize", o.rs); window.addEventListener("scroll", o.rs, true);
+  }
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".pinfo"); if (b) { e.preventDefault(); infoOpen(b); } });
+  new MutationObserver(function () { if (infoPop && !document.contains(infoPop.btn)) infoClose(false); infoize(app); }).observe(app, { childList: true, subtree: true });
+  infoize(app);
   // 최근 1개월 예심 철회·미승인(한국거래소 KIND 결정일 기준). 목록 탭 '예심 심사 중' 아래
   function rvEndCard() {
     if (state.q.trim()) return "";
@@ -2794,7 +2852,7 @@
   }
   function bindStats() {
     addStatX(app);
-    app.querySelectorAll(".xh .xb").forEach(function (b) { b.addEventListener("click", function () { exportPanel(b.dataset.x, b.closest("section.panel")); }); });
+    app.querySelectorAll(".xh .xb[data-x]").forEach(function (b) { b.addEventListener("click", function () { exportPanel(b.dataset.x, b.closest("section.panel")); }); });
     if (!(document.activeElement && document.activeElement.id === "g-q")) bindGsearch();
     enhanceSelects(app);
     var pe = document.getElementById("s-period");
