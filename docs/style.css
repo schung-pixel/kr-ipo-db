@@ -1829,3 +1829,25 @@ table.mini.actop td:first-child, table.mini.actop th:first-child { width: 3em; c
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sh-tabs button[aria-selected="true"] { border-bottom-color: #4D9BE6; } }
 :root[data-theme="dark"] .sh-tabs button[aria-selected="true"] { border-bottom-color: #4D9BE6; }
 @media (max-width: 719px) { .sh-tabs { gap: 15px; } .sh-tabs button { font-size: 13.5px; } }
+/* 개발단계와 기술이전: 연도 범위(빠른 칩 + 직접 선택 슬라이더) */
+.los-ctl { display: flex; align-items: center; }
+.los-rg { flex: 1 0 100%; max-width: 520px; margin-top: 4px; padding: 10px 12px 6px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line2); }
+.los-rg .rg-v { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; color: var(--muted); }
+.los-rg .rg-t { color: var(--accent); font-family: var(--f-mono); font-size: 14px; }
+.los-rg .rg-n { font-family: var(--f-mono); }
+.los-rg .rg-bars { position: relative; height: 40px; margin-top: 6px; }
+.los-rg .rg-bars i { position: absolute; top: 0; bottom: 0; transform: translateX(-50%); min-width: 3px; cursor: pointer; }
+.los-rg .rg-bars i::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--h); border-radius: 2px 2px 0 0; background: var(--line); transition: background-color .15s; }
+.los-rg .rg-bars i.on::before { background: var(--accent); }
+.los-rg .rg-bars i:hover::before { filter: brightness(.9); }
+.los-rg .rg { position: relative; height: 24px; }
+.los-rg .rg-tr, .los-rg .rg-on { position: absolute; top: 10px; height: 4px; border-radius: 2px; pointer-events: none; }
+.los-rg .rg-tr { left: 11px; right: 11px; background: var(--track); box-shadow: inset 0 0 0 1px var(--line2); } .los-rg .rg-on { background: var(--accent); }
+.los-rg input[type=range] { position: absolute; inset: 0; width: 100%; height: 24px; margin: 0; background: none; pointer-events: none; appearance: none; -webkit-appearance: none; }
+.los-rg input[type=range]::-webkit-slider-runnable-track { background: none; height: 24px; }
+.los-rg input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; background: var(--thumb); border: 2px solid var(--accent); box-shadow: var(--sh1); cursor: grab; }
+.los-rg input[type=range]::-moz-range-thumb { pointer-events: auto; width: 18px; height: 18px; border-radius: 50%; background: var(--thumb); border: 2px solid var(--accent); cursor: grab; }
+.los-rg input[type=range]:focus-visible { outline: none; }
+.los-rg input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
+.los-rg .rg-tk { display: flex; justify-content: space-between; padding: 0 2px; font-size: 10.5px; color: var(--faint); font-family: var(--f-mono); }
+@media (max-width: 719px) { .los-rg { max-width: none; } .bio-los .los-ctl .seg button { padding: 0 10px; } }

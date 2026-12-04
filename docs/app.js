@@ -3600,12 +3600,25 @@
       '<div class="pbody"><div class="scgs bscgs">' + groups + '</div><p class="snote">행을 누르면 해당 통계로 이동합니다. 해외 L/O, 파이프라인 수, 밸류에이션은 상장(예정) 회사 기준이며, 흑자 전환 추정은 증권신고서 추정 손익의 흑자 전환 연도에서 상장 연도를 뺀 값입니다.</p></div></section>';
   }
   // ---- 상장 당시 개발단계 × 기술이전(점 하나 = 회사 1곳). 상장 연도 기준, 상장 예정 회사는 최근 시기에 넣음
-  var BIO_LOS_ERAS = [["r5", "2022~26", 2022, 9999], ["p5", "2017~21", 2017, 2021], ["all", "전체", 0, 9999]];
+  // 연도 범위: 상장 연도 기준, 상장 예정 회사는 마지막 연도에 넣음
+  function bioLosYears() {
+    var ys = bio.companies.map(function (c) { return c.list_date ? +c.list_date.slice(0, 4) : 0; }).filter(Boolean);
+    var y0 = Math.min.apply(null, ys), y1 = Math.max(Math.max.apply(null, ys), +asOf().slice(0, 4)), out = [];
+    for (var y = y0; y <= y1; y++) out.push(y);
+    return out;
+  }
+  function bioLosRange() {
+    var ys = bioLosYears(), lo = ys[0], hi = ys[ys.length - 1], r = bioState.losY;
+    if (!r) return [Math.max(lo, hi - 4), hi];
+    return [Math.max(lo, Math.min(r[0], r[1])), Math.min(hi, Math.max(r[0], r[1]))];
+  }
+  function bioLosYearOf(c) { var ys = bioLosYears(); return c.list_date ? +c.list_date.slice(0, 4) : ys[ys.length - 1]; }
+  function bioLosShort(r) { return r[0] === r[1] ? String(r[0]).slice(2) + "년" : String(r[0]).slice(2) + "~" + String(r[1]).slice(2); }
+  function bioLosText(r) { return r[0] === r[1] ? r[0] + "년" : r[0] + "~" + String(r[1]).slice(2); }
   var BIO_LOS_STG = [["전임상", "전임상"], ["임상 1상", "임상 1상"], ["임상 2상", "임상 2상"], ["임상 3상·허가심사", "임상 3상, 허가"], ["상용화", "상용화"]];
   var BIO_LOS_ROWS = [["해외 L/O", "해외 기술이전"], ["국내 L/O만", "국내 기술이전만"], ["L/O 없음", "기술이전 없음"]];
-  function bioLosData(ek) {
-    var e = BIO_LOS_ERAS.filter(function (x) { return x[0] === ek; })[0] || BIO_LOS_ERAS[0];
-    var cs = bio.companies.filter(function (c) { var y = c.list_date ? +c.list_date.slice(0, 4) : 9999; return y >= e[2] && y <= e[3]; });
+  function bioLosData(r) {
+    var cs = bio.companies.filter(function (c) { var y = bioLosYearOf(c); return y >= r[0] && y <= r[1]; });
     var stg = function (c) { return c.top === "탐색·연구" ? "전임상" : c.top; };
     var M = BIO_LOS_ROWS.map(function (r) {
       return BIO_LOS_STG.map(function (s) {
@@ -3615,12 +3628,79 @@
     var inM = M.reduce(function (n, r) { return n + r.reduce(function (m, x) { return m + x.length; }, 0); }, 0);
     var nlo = cs.filter(function (c) { return c.nlo; }).length;
     var early = M[2][0].length + M[2][1].length;
-    return { e: e, cs: cs, M: M, out: cs.length - inM, nlo: nlo, early: early };
+    return { cs: cs, M: M, out: cs.length - inM, nlo: nlo, early: early };
   }
-  function bioLosPanel() {
-    var D = bioLosData(bioState.los || "r5"), M = D.M, e = D.e;
-    var head = (e[0] === "all" ? "전체 기간" : e[1]) + " 상장 신약개발사 " + D.cs.length + "곳 중 " + D.nlo + "곳이 기술이전 보유, " +
+  var BIO_LOS_Q = [["3", "3년", 3], ["5", "5년", 5], ["10", "10년", 10], ["all", "전체", 0], ["cust", "직접", -1]];
+  function bioLosQ(R, YS) {
+    var lo = YS[0], hi = YS[YS.length - 1];
+    if (R[1] === hi) for (var i = 0; i < 4; i++) { var q = BIO_LOS_Q[i]; if (q[2] ? R[0] === Math.max(lo, hi - q[2] + 1) : R[0] === lo) return q[0]; }
+    return "cust";
+  }
+  function bioLosCtl(R, YS) {
+    var cur = bioState.losOpen ? "cust" : bioLosQ(R, YS);
+    return '<div class="los-ctl">' + segBtns("data-losq", BIO_LOS_Q.map(function (q) { return [q[0], q[0] === "cust" && bioLosQ(R, YS) === "cust" ? bioLosShort(R) : q[1]]; }), cur) + "</div>";
+  }
+  // 직접 선택: 연도별 상장 회사 수 막대 + 이중 손잡이 슬라이더
+  function bioLosSlider(R, YS) {
+    var lo = YS[0], hi = YS[YS.length - 1], n = YS.length;
+    var cnt = YS.map(function (y) { return bio.companies.filter(function (c) { return bioLosYearOf(c) === y; }).length; }), mx = Math.max.apply(null, cnt.concat([1]));
+    var pos = function (k) { return "calc(11px + (100% - 22px) * " + (k / (n - 1)).toFixed(4) + ")"; };
+    return '<div class="los-rg" data-lo="' + lo + '" data-hi="' + hi + '"><div class="rg-v"><b class="rg-t">' + bioLosText(R).replace("~", " ~ ") + '</b><span class="rg-n"></span></div>' +
+      '<div class="rg-bars" aria-hidden="true">' + YS.map(function (y, k) { return '<i data-y="' + y + '" class="' + (y >= R[0] && y <= R[1] ? "on" : "") + '" style="left:' + pos(k) + ";width:calc((100% - 22px) / " + (n - 1) + " - 2px);--h:" + Math.max(4, cnt[k] / mx * 100).toFixed(0) + '%" title="' + y + "년 " + cnt[k] + '곳"></i>'; }).join("") + "</div>" +
+      '<div class="rg"><i class="rg-tr"></i><i class="rg-on"></i>' +
+      '<input type="range" class="rg-a" min="' + lo + '" max="' + hi + '" step="1" value="' + R[0] + '" aria-label="시작 연도"><input type="range" class="rg-b" min="' + lo + '" max="' + hi + '" step="1" value="' + R[1] + '" aria-label="끝 연도"></div>' +
+      '<div class="rg-tk"><span>' + lo + "</span><span>" + Math.round((lo + hi) / 2) + "</span><span>" + hi + "</span></div></div>";
+  }
+  function bindBioLos() {
+    var sec = document.getElementById("bio-los");
+    if (!sec) return;
+    sec.querySelectorAll("[data-losq]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var q = b.dataset.losq, YS = bioLosYears(), lo = YS[0], hi = YS[YS.length - 1];
+        if (q === "cust") { bioState.losOpen = !bioState.losOpen; if (!bioState.losY) bioState.losY = bioLosRange(); }
+        else { var d = BIO_LOS_Q.filter(function (x) { return x[0] === q; })[0]; bioState.losY = [d[2] ? Math.max(lo, hi - d[2] + 1) : lo, hi]; bioState.losOpen = false; }
+        var y = window.scrollY, html = bioLosPanel(); sec.outerHTML = html; window.scrollTo(0, y);
+        var ns = document.getElementById("bio-los"); bindChart(ns); bindBioLos();
+      });
+    });
+    var rg = sec.querySelector(".los-rg");
+    if (!rg) return;
+    var a = rg.querySelector(".rg-a"), b2 = rg.querySelector(".rg-b"), lo = +rg.dataset.lo, hi = +rg.dataset.hi;
+    var paint = function () {
+      var y0 = +a.value, y1 = +b2.value, on = rg.querySelector(".rg-on");
+      on.style.left = "calc(11px + (100% - 22px) * " + ((y0 - lo) / (hi - lo)).toFixed(4) + ")";
+      on.style.right = "calc(11px + (100% - 22px) * " + ((hi - y1) / (hi - lo)).toFixed(4) + ")";
+      rg.querySelectorAll(".rg-bars i").forEach(function (i) { var y = +i.dataset.y; i.classList.toggle("on", y >= y0 && y <= y1); });
+      var R = [y0, y1], YS = bioLosYears(), D = bioLosData(R);
+      rg.querySelector(".rg-t").textContent = bioLosText(R).replace("~", " ~ ");
+      rg.querySelector(".rg-n").textContent = D.cs.length + "곳";
+      sec.querySelector(".los-head").textContent = bioLosHead(R, YS, D);
+      var cb = sec.querySelector('[data-losq="cust"]'); if (cb) cb.textContent = bioLosQ(R, YS) === "cust" ? bioLosShort(R) : "직접";
+      var pb = sec.querySelector(".pbody"); pb.innerHTML = bioLosBody(D); bindChart(pb);
+      bioState.losY = R;
+    };
+    var fix = function (e) {
+      if (+a.value > +b2.value) { if (e.target === a) a.value = b2.value; else b2.value = a.value; }
+      a.style.zIndex = +a.value > (lo + hi) / 2 ? 3 : "";   // 두 손잡이가 겹칠 때 오른쪽 끝에서도 시작 손잡이를 잡을 수 있게
+      paint();
+    };
+    a.addEventListener("input", fix); b2.addEventListener("input", fix);
+    // 막대를 누르면 가까운 손잡이를 그 연도로 옮김
+    rg.querySelectorAll(".rg-bars i").forEach(function (i) {
+      i.addEventListener("click", function () {
+        var y = +i.dataset.y, t = Math.abs(y - a.value) <= Math.abs(y - b2.value) && y <= +b2.value ? a : b2;
+        if (t === b2 && y < +a.value) t = a;
+        t.value = y; fix({ target: t });
+      });
+    });
+    paint();
+  }
+  function bioLosHead(R, YS, D) {
+    return (R[0] === YS[0] && R[1] === YS[YS.length - 1] ? "전체 기간" : bioLosText(R)) + " 상장 신약개발사 " + D.cs.length + "곳 중 " + D.nlo + "곳이 기술이전 보유, " +
       (D.early ? "기술이전 없이 임상 1상 이하로 상장한 곳 " + D.early + "곳" : "기술이전 없이 임상 1상 이하로 상장한 곳은 없음");
+  }
+  function bioLosBody(D) {
+    var M = D.M;
     var tipOf = function (r, s, xs) { return "<b>" + r[1] + ", " + s[1] + " " + xs.length + "곳</b>" + xs.map(function (c) { return "<div>" + esc(c.n) + ' <span class="dim">' + esc(c.list_date ? c.list_date.slice(0, 7) : "상장 예정") + "</span></div>"; }).join(""); };
     var colTot = BIO_LOS_STG.map(function (s, j) { return M[0][j].length + M[1][j].length + M[2][j].length; });
     var rowTot = M.map(function (r) { return r.reduce(function (n, x) { return n + x.length; }, 0); });
@@ -3634,10 +3714,13 @@
       }).join("") +
       '<span class="lg-f">계</span>' + colTot.map(function (n) { return '<span class="lg-f">' + n + "</span>"; }).join("") + '<span class="lg-f lg-t"><b>' + (D.cs.length - D.out) + "</b></span></div>";
     var legend = '<div class="legend"><span><i class="lo-key r0"></i>해외 기술이전</span><span><i class="lo-key r1"></i>국내 기술이전만</span><span><i class="lo-key r2"></i>기술이전 없음</span><span class="dim">점 하나 = 회사 1곳</span></div>';
-    return '<section class="panel bio-los" id="bio-los"><header><div><h2>상장 당시 개발단계와 기술이전</h2><p class="psub los-head">' + head + "</p></div>" +
-      segBtns("data-los", BIO_LOS_ERAS.map(function (x) { return [x[0], x[1]]; }), e[0]) + "</header>" +
-      '<div class="pbody">' + legend + body +
-      '<p class="snote">상장 연도 기준이며 상장 예정 회사는 최근 시기에 넣습니다. 개발단계는 증권신고서 기준 선두 파이프라인 단계, 기술이전 상대방은 상장 전 L/O 계약 기준입니다. 점을 누르면 회사 상세로 이동합니다.' + (D.out ? " 단계를 확인하지 못한 " + D.out + "곳은 빠집니다." : "") + "</p></div></section>";
+    return legend + body +
+      '<p class="snote">상장 연도 기준이며 상장 예정 회사는 마지막 연도에 넣습니다. 개발단계는 증권신고서 기준 선두 파이프라인 단계, 기술이전 상대방은 상장 전 L/O 계약 기준입니다. 점을 누르면 회사 상세로 이동합니다.' + (D.out ? " 단계를 확인하지 못한 " + D.out + "곳은 빠집니다." : "") + "</p>";
+  }
+  function bioLosPanel() {
+    var R = bioLosRange(), YS = bioLosYears(), D = bioLosData(R);
+    return '<section class="panel bio-los" id="bio-los"><header><div><h2>상장 당시 개발단계와 기술이전</h2><p class="psub los-head">' + bioLosHead(R, YS, D) + "</p></div>" +
+      bioLosCtl(R, YS) + (bioState.losOpen ? bioLosSlider(R, YS) : "") + '</header><div class="pbody">' + bioLosBody(D) + "</div></section>";
   }
   // ---- 조건별 예심 통과율 색상표(청구 연도 × 청구 시점 L/O, 선두 단계)
   function bioCondPanel() {
@@ -4012,9 +4095,7 @@
     });
     var bqc = app.querySelector("[data-bqc]");
     if (bqc) bqc.addEventListener("click", function () { bioState.q = ""; bfRerender(); });
-    app.querySelectorAll("[data-los]").forEach(function (b) {
-      b.addEventListener("click", function () { bioState.los = b.dataset.los; bfRerender(); });
-    });
+    bindBioLos();
     app.querySelectorAll(".bio-page .stabs button").forEach(function (b) {
       b.addEventListener("click", function () { bioSetTab(b.dataset.st); var t = app.querySelector(".bio-page .stabs"); if (t && t.getBoundingClientRect().top < 0) window.scrollTo(0, t.getBoundingClientRect().top + window.scrollY - 90); });
     });
@@ -4159,8 +4240,8 @@
     tip.style.top = (y - h - 12 < 8 ? y + 16 : y - h - 12) + "px";
   }
   function hideTip() { tip.hidden = true; document.querySelectorAll(".chart .col.on").forEach(function (g) { g.classList.remove("on"); }); }
-  function bindChart() {
-    document.querySelectorAll(".chart .col").forEach(function (g) {
+  function bindChart(root) {
+    (root || document).querySelectorAll(".chart .col").forEach(function (g) {
       var hit = g.querySelector(".hit");
       hit.addEventListener("pointermove", function (e) { g.classList.add("on"); showTip(g, e.clientX, e.clientY); });
       hit.addEventListener("pointerleave", hideTip);
