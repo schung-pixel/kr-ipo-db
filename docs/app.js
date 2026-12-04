@@ -3544,6 +3544,46 @@
     return '<section class="panel score" id="bio-score"><header><div><h2>핵심 지표</h2><p class="psub">청구 연도 기준. 예심 ' + A.length + "건, 상장 " + CO.length + "개사</p></div></header>" +
       '<div class="pbody"><div class="scgs bscgs">' + groups + '</div><p class="snote">행을 누르면 해당 통계로 이동합니다. 해외 L/O, 파이프라인 수, 밸류에이션은 상장(예정) 회사 기준이며, 흑자 전환 추정은 증권신고서 추정 손익의 흑자 전환 연도에서 상장 연도를 뺀 값입니다.</p></div></section>';
   }
+  // ---- 상장 당시 개발단계 × 기술이전(점 하나 = 회사 1곳). 상장 연도 기준, 상장 예정 회사는 최근 시기에 넣음
+  var BIO_LOS_ERAS = [["r5", "2022~26", 2022, 9999], ["p5", "2017~21", 2017, 2021], ["all", "전체", 0, 9999]];
+  var BIO_LOS_STG = [["전임상", "전임상"], ["임상 1상", "임상 1상"], ["임상 2상", "임상 2상"], ["임상 3상·허가심사", "임상 3상, 허가"], ["상용화", "상용화"]];
+  var BIO_LOS_ROWS = [["해외 L/O", "해외 기술이전"], ["국내 L/O만", "국내 기술이전만"], ["L/O 없음", "기술이전 없음"]];
+  function bioLosData(ek) {
+    var e = BIO_LOS_ERAS.filter(function (x) { return x[0] === ek; })[0] || BIO_LOS_ERAS[0];
+    var cs = bio.companies.filter(function (c) { var y = c.list_date ? +c.list_date.slice(0, 4) : 9999; return y >= e[2] && y <= e[3]; });
+    var stg = function (c) { return c.top === "탐색·연구" ? "전임상" : c.top; };
+    var M = BIO_LOS_ROWS.map(function (r) {
+      return BIO_LOS_STG.map(function (s) {
+        return cs.filter(function (c) { return bioLoKey(c) === r[0] && stg(c) === s[0]; }).sort(function (a, b) { return (a.list_date || "9") < (b.list_date || "9") ? -1 : 1; });
+      });
+    });
+    var inM = M.reduce(function (n, r) { return n + r.reduce(function (m, x) { return m + x.length; }, 0); }, 0);
+    var nlo = cs.filter(function (c) { return c.nlo; }).length;
+    var early = M[2][0].length + M[2][1].length;
+    return { e: e, cs: cs, M: M, out: cs.length - inM, nlo: nlo, early: early };
+  }
+  function bioLosPanel() {
+    var D = bioLosData(bioState.los || "r5"), M = D.M, e = D.e;
+    var head = (e[0] === "all" ? "전체 기간" : e[1]) + " 상장 신약개발사 " + D.cs.length + "곳 중 " + D.nlo + "곳이 기술이전 보유, " +
+      (D.early ? "기술이전 없이 임상 1상 이하로 상장한 곳 " + D.early + "곳" : "기술이전 없이 임상 1상 이하로 상장한 곳은 없음");
+    var tipOf = function (r, s, xs) { return "<b>" + r[1] + ", " + s[1] + " " + xs.length + "곳</b>" + xs.map(function (c) { return "<div>" + esc(c.n) + ' <span class="dim">' + esc(c.list_date ? c.list_date.slice(0, 7) : "상장 예정") + "</span></div>"; }).join(""); };
+    var colTot = BIO_LOS_STG.map(function (s, j) { return M[0][j].length + M[1][j].length + M[2][j].length; });
+    var rowTot = M.map(function (r) { return r.reduce(function (n, x) { return n + x.length; }, 0); });
+    var body = '<div class="los-grid chart"><span class="lg-h"></span>' + BIO_LOS_STG.map(function (s) { return '<span class="lg-h">' + s[1] + "</span>"; }).join("") + '<span class="lg-h lg-t">계</span>' +
+      M.map(function (r, i) {
+        return '<span class="lg-r r' + i + '">' + BIO_LOS_ROWS[i][1] + "</span>" + r.map(function (xs, j) {
+          if (!xs.length) return '<span class="lg-c r' + i + '"></span>';
+          return '<span class="lg-c r' + i + ' col" data-tip="' + esc(tipOf(BIO_LOS_ROWS[i], BIO_LOS_STG[j], xs)) + '"><span class="hit" tabindex="0" aria-label="' + esc(BIO_LOS_ROWS[i][1] + " " + BIO_LOS_STG[j][1] + " " + xs.length + "곳") + '"></span>' +
+            "<b>" + xs.length + '</b><span class="dots">' + xs.map(function (c) { return '<a class="dt" href="#/bio/' + encodeURIComponent(c.n) + '" title="' + esc(c.n) + '" aria-label="' + esc(c.n) + '"></a>'; }).join("") + "</span></span>";
+        }).join("") + '<span class="lg-t r' + i + '">' + rowTot[i] + "</span>";
+      }).join("") +
+      '<span class="lg-f">계</span>' + colTot.map(function (n) { return '<span class="lg-f">' + n + "</span>"; }).join("") + '<span class="lg-f lg-t"><b>' + (D.cs.length - D.out) + "</b></span></div>";
+    var legend = '<div class="legend"><span><i class="lo-key r0"></i>해외 기술이전</span><span><i class="lo-key r1"></i>국내 기술이전만</span><span><i class="lo-key r2"></i>기술이전 없음</span><span class="dim">점 하나 = 회사 1곳</span></div>';
+    return '<section class="panel bio-los" id="bio-los"><header><div><h2>상장 당시 개발단계와 기술이전</h2><p class="psub los-head">' + head + "</p></div>" +
+      segBtns("data-los", BIO_LOS_ERAS.map(function (x) { return [x[0], x[1]]; }), e[0]) + "</header>" +
+      '<div class="pbody">' + legend + body +
+      '<p class="snote">상장 연도 기준이며 상장 예정 회사는 최근 시기에 넣습니다. 개발단계는 증권신고서 기준 선두 파이프라인 단계, 기술이전 상대방은 상장 전 L/O 계약 기준입니다. 점을 누르면 회사 상세로 이동합니다.' + (D.out ? " 단계를 확인하지 못한 " + D.out + "곳은 빠집니다." : "") + "</p></div></section>";
+  }
   // ---- 조건별 예심 통과율 색상표(청구 연도 × 청구 시점 L/O, 선두 단계)
   function bioCondPanel() {
     var A = bio.attempts, G4 = BIO_GRP.slice(0, 4);
@@ -3718,7 +3758,7 @@
     var stabs = '<div class="stabs" role="tablist" aria-label="바이오 통계 분류">' + BIO_TABS.map(function (t) {
       return '<button type="button" role="tab" data-st="' + t[0] + '" class="t-' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + t[1] + "</button>"; }).join("") + "</div>";
     app.innerHTML = '<div class="content bio-page" data-st="' + tab + '">' + gsearchBox("bio") +
-      '<div class="bio-cols"><div class="bio-r">' + bioScorePanel() + stabs +
+      '<div class="bio-cols"><div class="bio-r">' + bioScorePanel() + bioLosPanel() + stabs +
       '<section class="panel sg g-rv" id="bio-res"><header><div><h2>연도별 상장예비심사 결과</h2></div></header>' +
       '<div class="pbody chart">' + bioLegend(BIO_RES, resItems) + svgRes + "</div></section>" +
       '<section class="panel sg g-rv" id="bio-days"><header><div><h2>청구부터 결과까지 걸린 기간</h2></div></header><div class="pbody chart">' +
@@ -3917,6 +3957,9 @@
     });
     var bqc = app.querySelector("[data-bqc]");
     if (bqc) bqc.addEventListener("click", function () { bioState.q = ""; bfRerender(); });
+    app.querySelectorAll("[data-los]").forEach(function (b) {
+      b.addEventListener("click", function () { bioState.los = b.dataset.los; bfRerender(); });
+    });
     app.querySelectorAll(".bio-page .stabs button").forEach(function (b) {
       b.addEventListener("click", function () { bioSetTab(b.dataset.st); var t = app.querySelector(".bio-page .stabs"); if (t && t.getBoundingClientRect().top < 0) window.scrollTo(0, t.getBoundingClientRect().top + window.scrollY - 90); });
     });
