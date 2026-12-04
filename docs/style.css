@@ -1971,3 +1971,12 @@ table.mini.bio-heat.bcond tr.sep td { border-top: 2px solid var(--line); }
   .stat-page .panel > header > .seg button, .bio-page .panel > header > .seg button, .stat-page .uwctl > .seg button { min-width: 0; padding: 0 4px; font-size: 12.5px; white-space: nowrap; }
   .stat-page .uwctl { justify-content: stretch; }
 }
+/* 통계 상단 필터 막대(C안): 기간·시장 선택 상자 같은 폭, 글자와 화살표를 붙여 가운데 정렬 */
+.sfilters .sel.dd { background-image: none !important; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px !important; }
+.sfilters .sel.dd .dd-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.sfilters .sel.dd::after { content: ""; flex: none; border: 5px solid transparent; border-top: 6px solid currentColor; border-bottom: 0; margin-top: 2px; opacity: .7; }
+@media (min-width: 720px) { .stat-page > .sfilters .sel.dd { width: 132px; } }
+@media (max-width: 719px) {
+  .stat-page > .sfilters { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .stat-page > .sfilters .flabel:first-child, .stat-page > .sfilters .flabel:first-child .sel.dd, .stat-page > .sfilters > .sel.dd { width: 100%; }
+}
