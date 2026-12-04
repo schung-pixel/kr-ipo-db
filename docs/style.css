@@ -1814,3 +1814,18 @@ table.mini.actop td:first-child, table.mini.actop th:first-child { width: 3em; c
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bio-los { --lo0: #3D8FE0; --lo1: #8DBBE8; } }
 .los-grid .lg-r, .los-grid .lg-h, .bio-los .los-head { word-break: keep-all; }
 .gdd > .gri:first-child { border-top: 0; }
+/* 상세 시트 탭(요약, 공모 구조, 재무, 신약 개발, 공시) */
+.sh-tabs { flex: 1 0 100%; display: flex; gap: 20px; overflow-x: auto; scrollbar-width: none; margin: 12px 0 -14px; }
+.sh-tabs::-webkit-scrollbar { display: none; }
+.sh-tabs[hidden] { display: none; }
+.sh-tabs button { flex: none; font: inherit; font-family: var(--f-body); font-size: 14px; font-weight: 600; color: var(--muted); background: none; border: 0; border-bottom: 2.5px solid transparent; padding: 8px 0 9px; cursor: pointer; white-space: nowrap; }
+.sh-tabs button:hover { color: var(--ink); }
+.sh-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: #005BAC; }
+.sh-tabs button.bio::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #FDBA31; margin-left: 4px; vertical-align: top; }
+.sh-tabs button:focus-visible { outline: 2px solid #005BAC; outline-offset: 2px; border-radius: 4px; }
+.sh-pane { display: flex; flex-direction: column; gap: 14px; }
+.sh-pane[hidden] { display: none; }
+.sh-pane > * { flex-shrink: 0; margin: 0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sh-tabs button[aria-selected="true"] { border-bottom-color: #4D9BE6; } }
+:root[data-theme="dark"] .sh-tabs button[aria-selected="true"] { border-bottom-color: #4D9BE6; }
+@media (max-width: 719px) { .sh-tabs { gap: 15px; } .sh-tabs button { font-size: 13.5px; } }

@@ -1567,10 +1567,43 @@
     document.documentElement.classList.remove("lock");
   }
   // nav: 바이오 명단에서 연 경우 {sid, idx, len, prev, next} — 같은 카드를 그리되 앞뒤 이동만 바이오 명단 기준
+  var SHEET_TABS = [["sum", "요약"], ["st", "공모 구조"], ["fin", "재무, 보호예수"], ["bio", "신약 개발"], ["dis", "공시, 인수인"]], sheetTab = "sum";
+  function sheetTabsDraw(tabs) {
+    var el = document.getElementById("sheet-tabs");
+    if (!el) return;
+    if (!tabs) { el.hidden = true; el.innerHTML = ""; sheet.classList.remove("tabbed"); return; }
+    el.innerHTML = tabs.map(function (t) {
+      return '<button type="button" role="tab" data-t="' + t[0] + '" aria-controls="sp-' + t[0] + '"' + (t[0] === "bio" ? ' class="bio"' : "") + ">" + t[1] + "</button>";
+    }).join("");
+    el.hidden = false; sheet.classList.add("tabbed");
+    sheetTabSet(sheetTab, true);
+  }
+  function sheetTabSet(t, quiet) {
+    sheetTab = t;
+    document.querySelectorAll("#sheet-tabs button").forEach(function (b) {
+      var on = b.dataset.t === t; b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1;
+      if (on && b.scrollIntoView && !quiet) b.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+    sbody.querySelectorAll(".sh-pane").forEach(function (x) { x.hidden = x.id !== "sp-" + t; });
+    if (!quiet) sbody.scrollTop = 0;
+  }
+  (function () {
+    var el = document.getElementById("sheet-tabs");
+    if (!el) return;
+    el.addEventListener("click", function (e) { var b = e.target.closest("button[data-t]"); if (b) sheetTabSet(b.dataset.t); });
+    el.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      var bs = [].slice.call(el.querySelectorAll("button")), i = bs.indexOf(document.activeElement);
+      if (i < 0) return;
+      var n = bs[(i + (e.key === "ArrowRight" ? 1 : bs.length - 1)) % bs.length];
+      e.preventDefault(); n.focus(); sheetTabSet(n.dataset.t);
+    });
+  })();
   function openSheet(id, nav) {
     var d = data.deals.filter(function (x) { return x.deal_id === id; })[0];
     var wasOpen = !sheet.hidden;
     sheet.hidden = false; shade.hidden = false; sheetId = nav ? nav.sid : id;
+    sheetTabsDraw(null);
     var docked = document.documentElement.classList.contains("dock");
     if (!docked) document.documentElement.classList.add("lock");
     document.querySelectorAll(".ledger .picked").forEach(function (x) { x.classList.remove("picked"); });
@@ -1659,6 +1692,7 @@
     if (pv) html += '<p class="notice">이전 공모(최초 신고 ' + esc(pv.first_filing_dt) + ")를 철회한 뒤 다시 신고한 공모입니다. " +
       '<a href="#/deal/' + encodeURIComponent(pv.deal_id) + '">철회된 공모 보기</a></p>';
 
+    var P = { sum: "", st: "", fin: "", bio: "", dis: "" };
     var p = position(d);
     html += priceStage(d) ? priceSummary(d) : lkSummary(d);
     html += companyBlock(d);
@@ -1677,12 +1711,10 @@
       term("대표주관", d.lead_underwriters ? focusHi(d.lead_underwriters) : "-", d.co_underwriters ? "공동 " + focusHi(d.co_underwriters) : focusRole(d) === "인수" ? '<b class="focus-t">' + FOCUS_NAME + " 인수단</b>" : "", "txt") +
       "</div>";
     html += d1Block(d);
-    html += '<div id="bandviz-slot"></div>';
-    html += structBlock(d);
-    html += condBlock(d) + amendBlock(d);
-    html += finBlock(d);
-    html += lockupBlock(d);
-    if (bc) html += bioDetail(bc, true, !!companyBlock(d)) + '<h3 class="bio-hd">공모 세부 정보<span>일정·공시·인수인·자금 사용</span></h3>';
+    P.sum = html; html = "";
+    P.st = '<div id="bandviz-slot"></div>' + structBlock(d) + condBlock(d) + amendBlock(d);
+    P.fin = finBlock(d) + lockupBlock(d);
+    if (bc) P.bio = bioDetail(bc, true, !!companyBlock(d));
 
     html += section("일정·기타", '<dl class="kv">' +
       (d.prelim ? "<dt>예심 청구일</dt><dd>" + esc(d.prelim.filed_dt || "-") + "</dd><dt>예심 승인일</dt><dd>" + esc(d.prelim.decided_dt || "-") + (d.prelim.result ? ' <span class="dim">(' + esc(d.prelim.result) + ")</span>" : "") + "</dd>" : "") +
@@ -1713,11 +1745,15 @@
         d.sources.map(function (s) { return [esc(FIELD[s.field_name] || s.field_name), esc(fieldValue(s.value)), esc(s.section) + " · " + esc(s.evidence), dartLink(s.rcept_no)]; }), [], "src") +
         '<p class="snote">&lsquo;원문&rsquo; 근거는 공시 본문에서 규칙으로 읽은 문구입니다. 중요한 값은 접수번호의 원문과 대조해 주십시오.</p>', false, d.sources.length);
     }
-    sbody.innerHTML = html;
+    P.dis = html;
+    var tabs = SHEET_TABS.filter(function (t) { return t[0] === "sum" || P[t[0]]; });
+    if (nav && /^bio:/.test(nav.sid || "") && !wasOpen && P.bio) sheetTab = "bio";
+    if (!tabs.some(function (t) { return t[0] === sheetTab; })) sheetTab = "sum";
+    sbody.innerHTML = tabs.map(function (t) { return '<div class="sh-pane" role="tabpanel" id="sp-' + t[0] + '" aria-label="' + t[1] + '">' + P[t[0]] + "</div>"; }).join("");
     sbody.scrollTop = 0;
     var slot = document.getElementById("bandviz-slot");
-    var viz = bandViz(d, slot.clientWidth - 32);
-    slot.outerHTML = viz || "";
+    if (slot) { var viz = bandViz(d, sbody.clientWidth - 80); slot.outerHTML = viz || ""; }
+    sheetTabsDraw(tabs);
     if (!wasOpen && !dockQuiet) focusSheet();
   }
   document.getElementById("s-close").addEventListener("click", function () { closeTo(baseView()); });
@@ -2941,7 +2977,26 @@
       bioByName[c.n] = c;
       c.cdeals = (c.deals || []).filter(function (x) { return /L\/O|플랫폼|옵션|공동/.test(x.dir || ""); });   // 계약 = L/O + 공동연구·공동개발
       c.nco = c.cdeals.length;
-      (c.deal_ids || []).forEach(function (id) { bioByDeal[id] = c; });
+    });
+    bioLink();
+    bio.companies.forEach(function (c) { (c.deal_ids || []).forEach(function (id) { bioByDeal[id] = c; }); });
+  }
+  // 바이오 자료에 공모 건이 연결되지 않은 회사는 법인명으로 딜을 찾아 잇습니다((주), 주식회사 표기와 띄어쓰기는 무시).
+  function bioLink() {
+    if (!data || !data.deals) return;
+    var key = function (s) { return String(s || "").replace(/\(주\)|㈜|주식회사|\s/g, ""); };
+    var have = {}, byNm = {};
+    data.deals.forEach(function (d) { have[d.deal_id] = 1; var k = key(name(d)); (byNm[k] = byNm[k] || []).push(d); });
+    bio.companies.forEach(function (c) {
+      var ids = (c.deal_ids || []).filter(function (id) { return have[id]; });
+      if (c.deal_id && have[c.deal_id] && ids.indexOf(c.deal_id) < 0) ids.unshift(c.deal_id);
+      if (!ids.length) {
+        var xs = (byNm[key(c.n)] || []).slice().sort(function (a, b) { return (a.first_filing_dt || "") < (b.first_filing_dt || "") ? 1 : -1; });
+        var main = xs.filter(function (d) { return d.status === "completed"; })[0] || xs.filter(function (d) { return d.status !== "withdrawn"; })[0] || xs[0];
+        if (main) ids = [main.deal_id].concat(xs.filter(function (d) { return d !== main; }).map(function (d) { return d.deal_id; }));
+      }
+      c.deal_ids = ids;
+      if (!(c.deal_id && have[c.deal_id])) c.deal_id = ids[0] || null;
     });
   }
   var BIO_RES = [
@@ -4075,6 +4130,7 @@
     if (c && c.deal_id && data.deals.some(function (x) { return x.deal_id === c.deal_id; })) { openSheet(c.deal_id, nav); return; }
     var wasOpen = !sheet.hidden;
     sheet.hidden = false; shade.hidden = false; sheetId = nav.sid;
+    sheetTabsDraw(null);
     document.documentElement.classList.add("lock");
     if (!wasOpen) { sheet.style.animation = "none"; void sheet.offsetWidth; sheet.style.animation = ""; }
     var titleEl = document.getElementById("sheet-title"), chipEl = document.getElementById("sheet-chip"), subEl = document.getElementById("sheet-sub");
@@ -4161,7 +4217,7 @@
     bio = res[1]; bioIndex();
     return res[0];
   }).then(function (j) {
-    data = j;
+    data = j; bioIndex();
     var nIpo = (j.deals || []).length, nAp = (j.approvals || []).length;
     data.deals = (j.deals || []).concat(j.approvals || []);
     indexCorps();
