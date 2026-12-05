@@ -2411,9 +2411,9 @@
   function stabsJump(page, gap) {
     if (!page) return;
     var w = page.querySelector(".stabs-w"); if (!w) return;
-    var a = w;
-    if (getComputedStyle(w).position === "fixed") {
-      for (a = w.nextElementSibling; a && !a.offsetParent; a = a.nextElementSibling) { /* 보이는 첫 카드 */ }
+    var a = w, row = w.closest(".stabs-row") || w;
+    if (getComputedStyle(row).position === "fixed") {
+      for (a = row.nextElementSibling; a && !a.offsetParent; a = a.nextElementSibling) { /* 보이는 첫 카드 */ }
       if (!a) return;
       gap = 12;
     }
@@ -3101,7 +3101,7 @@
     var stab = STAT_TABS.some(function (t) { return t[0] === state.sTab; }) ? state.sTab : "ov";
     var stabs = '<div class="stabs" role="tablist" aria-label="통계 분류">' + STAT_TABS.map(function (t) {
       return '<button type="button" role="tab" data-st="' + t[0] + '" aria-selected="' + (t[0] === stab) + '">' + t[1] + "</button>"; }).join("") + "</div>";
-    setStatsHtml('<div class="content stat-page" data-st="' + stab + '">' + top + scorePanel() + '<div class="stabs-w">' + stabs + '<button type="button" class="cfbtn" aria-haspopup="dialog" aria-label="' + "통계 조건" + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b class="cfdot" aria-hidden="true"></b></button></div>' +
+    setStatsHtml('<div class="content stat-page" data-st="' + stab + '">' + top + scorePanel() + '<div class="stabs-row"><div class="stabs-w">' + stabs + '</div><button type="button" class="cfbtn" aria-haspopup="dialog" aria-label="' + "통계 조건" + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b class="cfdot" aria-hidden="true"></b></button></div>' +
       '<section class="panel sg g-ov wide" id="st-trend"><header><div><h2>' + (unit === "year" ? "연도별" : unit === "quarter" ? "분기별" : "월별") + " 상장 추이</h2>" + "</div>" +
       segBtns("data-m", [["count", "건수"], ["amount", "공모액"]], isAmt ? "amount" : "count") + '</header><div class="pbody chart zoomable">' + legend1 + svg1 +
       '<details class="tv"><summary>표로 보기</summary>' + tbl1 + "</details></div></section>" +
@@ -4378,7 +4378,7 @@
       return '<button type="button" role="tab" data-st="' + t[0] + '" class="t-' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + t[1] + "</button>"; }).join("") + "</div>";
     var bfilt = '<div class="sfilters glass bfilt" role="group" aria-label="바이오 기간"><span class="fl-t">기간</span>' + bioLosCtl(bioLosRange(), bioLosYears()) + "</div>";
     app.innerHTML = '<div class="content bio-page" data-st="' + tab + '">' + bfilt +
-      '<div class="bio-cols"><div class="bio-r">' + bioScorePanel() + bioLosPanel() + '<div class="stabs-w">' + stabs + '<button type="button" class="cfbtn" aria-haspopup="dialog" aria-label="' + "바이오 기간" + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b class="cfdot" aria-hidden="true"></b></button></div>' +
+      '<div class="bio-cols"><div class="bio-r">' + bioScorePanel() + bioLosPanel() + '<div class="stabs-row"><div class="stabs-w">' + stabs + '</div><button type="button" class="cfbtn" aria-haspopup="dialog" aria-label="' + "바이오 기간" + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b class="cfdot" aria-hidden="true"></b></button></div>' +
       '<section class="panel sg g-rv wide" id="bio-res"><header><div><h2>예심 결과와 심사기간</h2><p class="psub">기준: 청구 연도, ' + bioLosText(BR) + ". 청구 " + A.length + "건" +
       (rvv === "res" ? ", 연도별 결과와 통과율" : ", 청구부터 결과까지 일수의 연도별 중앙값(연도별 표본이 적어 흔들림에 주의)") + "</p></div>" +
       segBtns("data-brv", [["res", "결과"], ["days", "심사기간"]], rvv) + "</header>" +

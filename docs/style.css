@@ -2073,10 +2073,13 @@ table.mini.actop th:last-child, table.mini.actop td:last-child { width: 1%; whit
 .cfbtn { display: none; }
 @media (max-width: 719px) {
   .stat-page .sfilters, .bio-page .sfilters { display: none !important; }
-  .stat-page .stabs-w, .bio-page .stabs-w { left: 12px; right: 12px; width: auto; max-width: none; justify-self: stretch; transform: none; display: flex; align-items: center; gap: 4px; }
-  .nav-up .stat-page .stabs-w, .nav-up .bio-page .stabs-w { transform: translateY(calc(100% + var(--pg-b) + var(--pg-h) + 80px)); }
-  .stat-page .stabs-w .stabs, .bio-page .stabs-w .stabs { flex: 0 1 auto; min-width: 0; }
-  .cfbtn { display: grid; place-items: center; position: relative; flex: none; width: 40px; height: 40px; margin-left: auto; border-radius: 999px; border: 0; background: #005BAC; color: #fff; -webkit-tap-highlight-color: transparent; }
+  /* 하위 탭 막대(.stabs-w)와 조건 버튼(.cfbtn)은 따로 떠 있는 두 덩어리. 둘을 감싼 .stabs-row가 아래에 고정됨 */
+  .stat-page .stabs-row, .bio-page .stabs-row { display: flex; align-items: center; gap: 8px; justify-self: stretch; width: auto; box-sizing: border-box; position: fixed; z-index: 31; left: 12px; right: 12px; bottom: calc(var(--pg-b) + var(--pg-h) + 8px); pointer-events: none; transition: transform .3s var(--stk-ease); }
+  .stabs-row > * { pointer-events: auto; }
+  .nav-up .stat-page .stabs-row, .nav-up .bio-page .stabs-row { transform: translateY(calc(100% + var(--pg-b) + var(--pg-h) + 80px)); }
+  .kb .stat-page .stabs-row, .kb .bio-page .stabs-row { display: none; }
+  .stat-page .stabs-w, .bio-page .stabs-w, .nav-up .stat-page .stabs-w, .nav-up .bio-page .stabs-w { position: static; left: auto; bottom: auto; flex: 0 1 auto; width: auto; min-width: 0; max-width: none; transform: none; }
+  .cfbtn { display: grid; place-items: center; position: relative; flex: none; width: 46px; height: 46px; margin-left: auto; border-radius: 999px; border: 0; background: #005BAC; color: #fff; box-shadow: 0 10px 26px -10px rgba(0, 50, 110, .55); -webkit-tap-highlight-color: transparent; }
   :root[data-theme="dark"] .cfbtn { background: #2F7FD0; }
   .cfbtn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
   .cfbtn .cfdot { display: none; position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 9px; background: #FDBA31; box-shadow: 0 0 0 2px #005BAC; }
@@ -2099,3 +2102,4 @@ table.mini.actop th:last-child, table.mini.actop td:last-child { width: 1%; whit
 .cffoot button { flex: 1; height: 48px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; }
 .cffoot .cf-done { flex: 2; background: #005BAC; border-color: #005BAC; color: #fff; font-weight: 700; }
 :root[data-theme="dark"] .cffoot .cf-done { background: #2F7FD0; border-color: #2F7FD0; }
+.stabs-row { display: contents; }   /* PC: 감싼 상자 없이 기존 배치 그대로 */

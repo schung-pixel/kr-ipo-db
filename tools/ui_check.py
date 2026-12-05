@@ -116,7 +116,7 @@ DOCK_JS = r"""
     if (last && last.getBoundingClientRect().bottom > bar.getBoundingClientRect().top + 1) out.push(['dock-cover', '상세 시트 맨 아래 내용이 조작 막대에 가려짐']);
     return out;
   }
-  const parts = [['탭 막대', document.querySelector('nav.pager')], ['검색창', document.querySelector('#app .srow')], ['하위 탭', document.querySelector('#app .stabs-w')]]
+  const parts = [['탭 막대', document.querySelector('nav.pager')], ['검색창', document.querySelector('#app .srow')], ['하위 탭', document.querySelector('#app .stabs-row')]]
     .filter(([n, e]) => vis(e) && getComputedStyle(e).position === 'fixed').map(([n, e]) => [n, e.getBoundingClientRect()]);
   if (!parts.length) return out;
   for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
