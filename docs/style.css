@@ -1987,3 +1987,9 @@ table.mini.bio-heat.bcond tr.sep td { border-top: 2px solid var(--line); }
   .stat-page > .sfilters .seg.sm button { min-width: 40px; padding: 0 2px; }
   .stat-page > .sfilters .sel.dd { padding: 0 8px !important; gap: 4px; }
 }
+/* 카드 제목줄 복사·다운로드 버튼: 테두리·배경 없이 ⓘ와 같은 아이콘 버튼으로(2026-12-05) */
+.xh .xb { border-color: transparent; background: none; width: 28px; height: 28px; color: var(--muted); }
+.xh .xb svg { width: 18px; height: 18px; }
+.xh { gap: 4px; }
+@media (hover: hover) { .xh .xb:hover { color: var(--accent); border-color: transparent; } }
+.xh .xb:active { background: color-mix(in srgb, var(--ink) 8%, transparent); }
