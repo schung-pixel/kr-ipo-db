@@ -3992,19 +3992,15 @@
     var M = cols.map(function (e) {
       var xs = A.filter(function (a) { return bioInR(a.y, e[1]); }), ok = xs.filter(function (a) { return a.outcome === "승인"; });
       var cs = CO.filter(function (c) { return bioCoIn(c, e[1]); });
-      var lo = xs.filter(function (a) { return a.lo != null; }), gp = xs.filter(function (a) { return a.group; });
       var dd = ok.map(function (a) { return a.days > 0 ? a.days : null; }).filter(isNum), dc = cs.map(function (c) { return c.disc; }).filter(isNum), be = cs.map(bioBeYears).filter(isNum);
       return {
         n: xs.length, rate: xs.length >= MIN_N ? ok.length / xs.length * 100 : null, days: dd.length >= MIN_N ? median(dd) : null,
-        lo: lo.length >= MIN_N ? shareOf(lo, function (a) { return a.lo; }) : null, p2: gp.length >= MIN_N ? shareOf(gp, function (a) { return /2상 이상/.test(a.group); }) : null,
-        glo: cs.length >= MIN_N ? shareOf(cs, function (c) { return c.glo; }) : null,
         disc: dc.length >= MIN_N ? median(dc) : null, be: be.length >= MIN_N ? median(be) : null
       };
     });
     var dNum = function (u, dg) { return function (x, y) { var v = x - y, r = dg ? Math.round(v * 10) / 10 : Math.round(v); return (r > 0 ? "+" : "") + (dg ? r.toFixed(1) : int(r)) + u; }; };
     var G = [
       ["예심 결과", [["청구 건수", "n", function (v) { return int(v) + "건"; }, dNum("건"), "rv", "bio-res"], ["통과율", "rate", pct0, dNum("%p"), "rv", "bio-res"], ["심사기간(승인)", "days", function (v) { return Math.round(v) + "일"; }, dNum("일"), "rv", "bio-res"]]],
-      ["청구 시점 조건", [["L/O 보유", "lo", pct0, dNum("%p"), "rv", "bio-cond"], ["임상 2상 이상", "p2", pct0, dNum("%p"), "rv", "bio-cond"], ["해외 L/O(상장사)", "glo", pct0, dNum("%p"), "rv", "bio-cond"]]],
       ["밸류에이션", [["공모가 할인율", "disc", function (v) { return f1(v, "%"); }, dNum("%p", 1), "vl", "bio-val"], ["흑자 전환(상장 후)", "be", function (v) { return (Math.round(v * 10) / 10) + "년"; }, dNum("년", 1), "vl", "bio-val"]]]
     ];
     var groups = G.map(function (g) {
@@ -4200,7 +4196,7 @@
         "</td>" + heat(xs) + '<td class="num">' + (dd.length >= MIN_N ? lowN(dd.length, Math.round(median(dd)) + "일") : "-") + "</td></tr>";
     }).join("");
     return head + '<div class="pbody"><div class="scroll"><table class="mini bio-heat bcond"><thead><tr><th>청구 시점 조건</th><th class="num">청구</th><th class="num">승인</th><th class="num">철회</th><th class="num">미승인</th><th class="num">통과율</th><th class="num">심사기간</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
-      '<p class="snote">통과율은 승인 ÷ 청구, 심사기간은 승인 건의 청구부터 승인까지 중앙값입니다. 5건 미만은 비우고 5~9건은 흐리게 표시합니다. 색이 진할수록 통과율이 높습니다. L/O 유무 또는 단계를 확인하지 못한 ' + A.filter(function (a) { return !a.group; }).length + "건은 조건별 줄에서 빠집니다.</p></div></section>";
+      '<p class="snote">참고용 지표입니다. 승인 건은 증권신고서(청구 후 대개 3개월 안팎 뒤 제출) 기준으로 판정해 청구 이후 체결된 L/O나 진행된 임상이 섞일 수 있고, 철회·미승인 건은 언론과 공시 기준으로 판정해 근거의 정밀도가 다릅니다. 통과율은 승인 ÷ 청구, 심사기간은 승인 건의 청구부터 승인까지 중앙값입니다. 5건 미만은 비우고 5~9건은 흐리게 표시합니다. 색이 진할수록 통과율이 높습니다. L/O 유무 또는 단계를 확인하지 못한 ' + A.filter(function (a) { return !a.group; }).length + "건은 조건별 줄에서 빠집니다.</p></div></section>";
   }
   // ---- 청구 시점 조건 추이(시기별 선): L/O 보유, 임상 2상 이상(청구 건), 해외 L/O(상장사)
   function bioTrendBody(W, H) {
@@ -4225,7 +4221,7 @@
     });
     svg += "</svg>";
     return '<div class="pbody chart">' + '<div class="legend">' + S3.map(function (s) { return '<span><i class="ln-key" style="background:' + s.css + '"></i>' + s.label + "</span>"; }).join("") + "</div>" + svg +
-      '<p class="snote">추이는 기간 칩과 관계없이 전체 시기를 보여 줍니다. 5건 미만인 시기는 비웁니다.</p></div>';
+      '<p class="snote">참고용 지표입니다. 승인 건은 증권신고서(청구 후 대개 3개월 안팎 뒤 제출) 기준으로 판정해 청구 이후 체결된 L/O나 진행된 임상이 섞일 수 있고, 철회·미승인 건은 언론과 공시 기준으로 판정해 근거의 정밀도가 다릅니다. 추이는 기간 칩과 관계없이 전체 시기를 보여 줍니다. 5건 미만인 시기는 비웁니다.</p></div>';
   }
   // ---- 밸류에이션: 공모가 할인율, 흑자 전환 추정 시점(신고서), 적용 PER, 기준 연도, 연할인율, 시가총액(딜 자료)
   var BIO_PER = { label: "적용 PER", sub: "PER을 적용한 딜의 적용 배수", get: function (d) { return d.val && d.val.method === "PER" ? d.val.multiple : null; }, b: [[0, 19.99, "20배 미만"], [20, 29.99, "20~30배"], [30, 39.99, "30~40배"], [40, 59.99, "40~60배"], [60, 1e9, "60배 이상"]], fmt: function (v) { return f1(v, "배"); } };
