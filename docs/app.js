@@ -3567,8 +3567,8 @@
         to = setTimeout(function () { var i = Math.round(sc.scrollLeft / sc.clientWidth); if (i !== 1) { calWeek = addDays(calWeek, (i - 1) * 7); rr(); } }, 110);
       }, { passive: true });
     }
-    // 손가락을 따라 펼치고 접음: 한 주 보기 영역 어디서나 아래로, 월 보기는 손잡이를 위로. 놓았을 때 35% 넘게 움직였거나 빠르게 쓸었으면 끝까지, 아니면 되돌림
-    var zone = p.querySelector(".cwrap.wk") || p.querySelector(".cwrap.mo .grab");
+    // 손가락을 따라 펼치고 접음: 손잡이에서만(한 주 보기는 아래로, 월 보기는 위로). 놓았을 때 35% 넘게 움직였거나 빠르게 쓸었으면 끝까지, 아니면 되돌림
+    var zone = p.querySelector(".cwrap .grab");
     if (zone) {
       zone.addEventListener("touchstart", function (e) {
         var x0 = e.touches[0].clientX, y0 = e.touches[0].clientY, closing = calOpen, st = null, lock = false, ly = y0, lt = Date.now(), v = 0;
