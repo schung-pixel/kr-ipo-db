@@ -3377,7 +3377,7 @@
   function dayEvents() {
     var m = {};
     calEvents().forEach(function (e) {
-      if (e.k === "납입") return;          // 공모 달력에서는 납입을 보여주지 않습니다
+      if (e.k === "납입") return;          // 공모 캘린더에서는 납입을 보여주지 않습니다
       var t = e.a, guard = 0;
       while (t <= e.b && guard++ < 40) {
         var w = dOf(t).getDay();
@@ -3425,30 +3425,47 @@
       }).join("") + "</div>";
     }).join("");
   }
-  // 공모 달력(S5): 점은 그날 진행 중인 일정 종류, 누른 날은 상장 → 청약 → 수요예측 순으로(납입 제외)
+  // 공모 캘린더(S5): 점은 그날 진행 중인 일정 종류, 누른 날은 상장 → 청약 → 수요예측 순으로(납입 제외)
+  // 휴대폰(719px 이하)은 한 주 한 줄로 시작(토요일엔 다음 주), 좌우로 쓸면 이전·다음 주, 아래로 쓸거나 손잡이를 누르면 월 달력으로 펼침
+  var calOpen = false, calWeek = null;
+  function calMobile() { return window.matchMedia("(max-width: 719px)").matches; }
+  function weekStartOf(t) { return addDays(t, -dOf(t).getDay()); }
+  function defaultWeek(today) { return dOf(today).getDay() === 6 ? addDays(today, 1) : weekStartOf(today); }
   function monthPanel(today) {
-    if (!calMonth) calMonth = today.slice(0, 7);
+    if (!calWeek) { calWeek = defaultWeek(today); if (!calDay && calWeek > today) calDay = addDays(calWeek, 1); }
     if (!calDay) calDay = today;
-    var DE = dayEvents(), ST = {};
-    calEvents().forEach(function (e) { if (e.k !== "납입") { var o = ST[e.a] = ST[e.a] || { "수요예측": 0, "청약": 0, "상장": 0, "철회": 0 }; o[e.k]++; } });
-    var y = +calMonth.slice(0, 4), mo = +calMonth.slice(5, 7);
-    var first = new Date(y, mo - 1, 1), start = isoOf(new Date(y, mo - 1, 1 - first.getDay()));
-    var cells = "", t = start;
-    for (var k = 0; k < 42; k++) {
-      var inMon = t.slice(0, 7) === calMonth, w = dOf(t).getDay(), st = ST[t];
-      if (k === 35 && !inMon) break;
-      var ks = {}; (DE[t] || []).forEach(function (e) { ks[e.k] = 1; });
+    if (!calMonth) calMonth = today.slice(0, 7);
+    var mob = calMobile(), weekMode = mob && !calOpen;
+    var DE = dayEvents();
+    var cellH = function (t, out) {
+      var w = dOf(t).getDay(), ks = {}; (DE[t] || []).forEach(function (e) { ks[e.k] = 1; });
       var dots = ["수요예측", "청약", "상장", "철회"].filter(function (k) { return ks[k]; }).map(function (k) { return '<i class="k-' + EV_ORDER[k] + '"></i>'; }).join("");
-      cells += '<button type="button" class="cd m1' + (inMon ? "" : " out") + (t === today ? " today" : "") + (t === calDay ? " sel" : "") + (w === 0 ? " sun" : w === 6 ? " sat" : "") +
+      return '<button type="button" class="cd m1' + (out ? " out" : "") + (t === today ? " today" : "") + (t === calDay ? " sel" : "") + (w === 0 ? " sun" : w === 6 ? " sat" : "") +
         '" data-day="' + t + '" aria-label="' + esc(mdw(t)) + ((DE[t] || []).length ? " 일정 " + DE[t].length + "건" : "") + '"><span class="dn">' + dOf(t).getDate() + '</span><span class="mdots">' + dots + "</span></button>";
-      t = addDays(t, 1);
+    };
+    var head = '<div class="cgrid chead" aria-hidden="true">' + ["일", "월", "화", "수", "목", "금", "토"].map(function (x, i) { return '<span class="cw' + (i === 0 ? " sun" : i === 6 ? " sat" : "") + '">' + x + "</span>"; }).join("") + "</div>";
+    var body, label, nav;
+    if (weekMode) {
+      var wk = function (ws) { var h = ""; for (var i = 0; i < 7; i++) h += cellH(addDays(ws, i), false); return '<div class="cgrid">' + h + "</div>"; };
+      var we = addDays(calWeek, 6);
+      label = md(calWeek) + "~" + (we.slice(0, 7) === calWeek.slice(0, 7) ? +we.slice(8) : md(we));
+      nav = ["wk", "이전 주", "다음 주"];
+      body = '<div class="cwrap wk">' + head + '<div class="cweeks">' + [-7, 0, 7].map(function (o) { return wk(addDays(calWeek, o)); }).join("") + "</div>" +
+        '<button type="button" class="grab" data-grab="1" aria-label="월 달력 펼치기" aria-expanded="false"><i></i></button></div>';
+    } else {
+      var y = +calMonth.slice(0, 4), mo = +calMonth.slice(5, 7), first = new Date(y, mo - 1, 1), t = isoOf(new Date(y, mo - 1, 1 - first.getDay())), cells = "";
+      for (var k = 0; k < 42; k++) { var inMon = t.slice(0, 7) === calMonth; if (k === 35 && !inMon) break; cells += cellH(t, !inMon); t = addDays(t, 1); }
+      label = y + "." + ("0" + mo).slice(-2);
+      nav = ["mon", "이전 달", "다음 달"];
+      body = '<div class="cwrap mo">' + head + '<div class="cclip"><div class="cgrid">' + cells + "</div></div>" +
+        (mob ? '<button type="button" class="grab up" data-grab="0" aria-label="한 주 보기로 접기" aria-expanded="true"><i></i></button>' : "") + "</div>";
     }
     var sel = DE[calDay] || [];
-    return '<section class="panel calm"><header><div><h2>공모 달력</h2></div>' +
-      '<div class="cnav"><button type="button" class="xbtn" data-mon="-1" aria-label="이전 달"><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></svg></button>' +
-      '<b class="mono">' + y + "." + ("0" + mo).slice(-2) + '</b><button type="button" class="xbtn" data-mon="1" aria-label="다음 달"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>' +
+    return '<section class="panel calm"><header><div><h2>공모 캘린더</h2></div>' +
+      '<div class="cnav"><button type="button" class="xbtn" data-' + nav[0] + '="-1" aria-label="' + nav[1] + '"><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></svg></button>' +
+      '<b class="mono">' + label + '</b><button type="button" class="xbtn" data-' + nav[0] + '="1" aria-label="' + nav[2] + '"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>' +
       '<button type="button" class="linkbtn" data-mon="0">오늘</button></div></header>' +
-      '<div class="pbody"><div class="legend cal-lg">' + ["수요예측", "청약", "상장", "철회"].map(function (k) { return '<span><i class="k-' + EV_ORDER[k] + '"></i>' + k + "</span>"; }).join("") + '</div><div class="cgrid">' + ["일", "월", "화", "수", "목", "금", "토"].map(function (x, i) { return '<span class="cw' + (i === 0 ? " sun" : i === 6 ? " sat" : "") + '">' + x + "</span>"; }).join("") + cells + "</div>" +
+      '<div class="pbody"><div class="legend cal-lg">' + ["수요예측", "청약", "상장", "철회"].map(function (k) { return '<span><i class="k-' + EV_ORDER[k] + '"></i>' + k + "</span>"; }).join("") + "</div>" + body +
       '<h3 class="cday">' + esc(mdw(calDay)) + ' <span class="dim">' + sel.length + "건</span></h3>" + '<div class="cdl">' + dayList(sel, calDay) + "</div></div></section>";
   }
   // 딜별 일정표(S1): 회사마다 수요예측·청약·상장 날짜를 나란히, 진행 중인 단계는 강조색
@@ -3487,21 +3504,72 @@
   function bindCal() {
     var p = app.querySelector(".calm");
     if (!p) return;
-    p.addEventListener("click", function (ev) {
-      var d = ev.target.closest("[data-day]"), m = ev.target.closest("[data-mon]");
-      if (!d && !m) return;
-      if (d) { calDay = d.dataset.day; if (calDay.slice(0, 7) !== calMonth) calMonth = calDay.slice(0, 7); }
-      else {
-        var n = +m.dataset.mon;
-        if (!n) { calDay = todayIso(); calMonth = calDay.slice(0, 7); }
-        else { var y = +calMonth.slice(0, 4), mo = +calMonth.slice(5, 7) - 1 + n; var dt = new Date(y, mo, 1); calMonth = isoOf(dt).slice(0, 7); }
-      }
+    var rr = function () {
       var y0 = window.scrollY, old = app.querySelector(".calm"), tmp = document.createElement("div");
       tmp.innerHTML = monthPanel(todayIso());
       old.replaceWith(tmp.firstChild);
       bindCal();
       window.scrollTo(0, y0);
+      return app.querySelector(".calm");
+    };
+    var EASE = "cubic-bezier(.2,.8,.2,1)", DUR = 320;
+    // 월 달력의 몇째 줄이 ws 주인지(접힘 상태 위치 계산용)
+    var rowOf = function (ws) { var y = +calMonth.slice(0, 4), mo = +calMonth.slice(5, 7), st = isoOf(new Date(y, mo - 1, 1 - new Date(y, mo - 1, 1).getDay())); return Math.max(0, Math.round((dOf(ws) - dOf(st)) / 864e5 / 7)); };
+    var geo = function (q) { var g = q.querySelector(".cclip > .cgrid"), c = g.querySelector(".cd"), gap = parseFloat(getComputedStyle(g).rowGap) || 0; return { g: g, clip: q.querySelector(".cclip"), rh: c.offsetHeight, step: c.offsetHeight + gap, full: g.offsetHeight }; };
+    var open = function () {
+      calOpen = true; calMonth = addDays(calWeek, 3).slice(0, 7);
+      var q = rr(), o = geo(q), r = rowOf(calWeek);
+      o.clip.style.height = o.rh + "px"; o.g.style.transform = "translateY(" + (-r * o.step) + "px)";
+      void o.clip.offsetHeight;
+      o.clip.style.transition = "height " + DUR + "ms " + EASE; o.g.style.transition = "transform " + DUR + "ms " + EASE;
+      o.clip.style.height = o.full + "px"; o.g.style.transform = "translateY(0)";
+      setTimeout(function () { o.clip.style.cssText = ""; o.g.style.cssText = ""; }, DUR + 40);
+    };
+    var close = function () {
+      calWeek = calDay.slice(0, 7) === calMonth ? weekStartOf(calDay) : weekStartOf(calMonth + "-01");
+      if (dOf(calWeek) < dOf(weekStartOf(calMonth + "-01"))) calWeek = weekStartOf(calMonth + "-01");
+      var o = geo(p), r = rowOf(calWeek);
+      o.clip.style.height = o.full + "px"; void o.clip.offsetHeight;
+      o.clip.style.transition = "height " + DUR + "ms " + EASE; o.g.style.transition = "transform " + DUR + "ms " + EASE;
+      o.clip.style.height = o.rh + "px"; o.g.style.transform = "translateY(" + (-r * o.step) + "px)";
+      setTimeout(function () { calOpen = false; rr(); }, DUR);
+    };
+    p.addEventListener("click", function (ev) {
+      var d = ev.target.closest("[data-day]"), m = ev.target.closest("[data-mon]"), w = ev.target.closest("[data-wk]"), gb = ev.target.closest("[data-grab]");
+      if (gb) { if (gb.dataset.grab === "1") open(); else close(); return; }
+      if (!d && !m && !w) return;
+      if (d) { calDay = d.dataset.day; if (!calMobile() || calOpen) { if (calDay.slice(0, 7) !== calMonth) calMonth = calDay.slice(0, 7); } }
+      else if (w) { calWeek = addDays(calWeek, 7 * +w.dataset.wk); }
+      else {
+        var n = +m.dataset.mon;
+        if (!n) { calDay = todayIso(); calMonth = calDay.slice(0, 7); calWeek = weekStartOf(calDay); }
+        else { var y = +calMonth.slice(0, 4), mo = +calMonth.slice(5, 7) - 1 + n; calMonth = isoOf(new Date(y, mo, 1)).slice(0, 7); }
+      }
+      rr();
     });
+    // 한 주 보기: 가운데 주에 맞춰 두고, 좌우로 넘기면 스냅이 끝난 뒤 이전·다음 주로 바꿈
+    var sc = p.querySelector(".cweeks");
+    if (sc) {
+      sc.scrollLeft = sc.clientWidth;
+      var to = null;
+      sc.addEventListener("scroll", function () {
+        clearTimeout(to);
+        to = setTimeout(function () { var i = Math.round(sc.scrollLeft / sc.clientWidth); if (i !== 1) { calWeek = addDays(calWeek, (i - 1) * 7); rr(); } }, 110);
+      }, { passive: true });
+    }
+    // 아래로 쓸면 펼침(한 주 보기 영역 전체), 손잡이를 위로 밀면 접음(월 보기)
+    var zone = p.querySelector(".cwrap.wk") || p.querySelector(".cwrap.mo .grab");
+    if (zone) {
+      var x0 = 0, y0 = 0, done = false;
+      zone.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; done = false; }, { passive: true });
+      zone.addEventListener("touchmove", function (e) {
+        if (done) return;
+        var dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+        if (Math.abs(dy) < 28 || Math.abs(dy) < Math.abs(dx) * 1.2) return;
+        if (dy > 0 && !calOpen) { done = true; open(); }
+        else if (dy < 0 && calOpen) { done = true; close(); }
+      }, { passive: true });
+    }
   }
   // ---------------------------------------------------------------- 어느 화면에서나 검색(G1): 그 자리에서 결과
   var SEARCH_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';

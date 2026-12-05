@@ -1993,3 +1993,14 @@ table.mini.bio-heat.bcond tr.sep td { border-top: 2px solid var(--line); }
 .xh { gap: 4px; }
 @media (hover: hover) { .xh .xb:hover { color: var(--accent); border-color: transparent; } }
 .xh .xb:active { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+
+/* 공모 캘린더: 휴대폰 한 주 보기(좌우로 주 넘김), 아래로 쓸거나 손잡이로 월 달력 펼침(2026-12-05) */
+.calm .cgrid.chead { margin-bottom: 4px; }
+.calm .cclip { overflow: hidden; }
+.calm .cweeks { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.calm .cweeks::-webkit-scrollbar { display: none; }
+.calm .cweeks > .cgrid { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+.calm .cwrap.wk { touch-action: pan-x; overscroll-behavior-y: contain; }
+.calm .grab { display: flex; justify-content: center; width: 100%; border: 0; background: none; padding: 10px 0 4px; cursor: pointer; touch-action: none; }
+.calm .grab i { display: block; width: 40px; height: 5px; border-radius: 9px; background: var(--line); }
+@media (max-width: 719px) { .calm .cgrid.chead { margin-bottom: 3px; } }

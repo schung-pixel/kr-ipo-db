@@ -177,6 +177,11 @@ async def run(widths, dark_widths, report):
                     await pg.goto(base + path); await pg.wait_for_timeout(1200)
                     await check(name)
                     if name == "목록": await tabs(".lseg button", "목록")
+                    if name == "일정":   # 휴대폰 공모 캘린더: 한 주 보기 → 월 달력 펼침
+                        try:
+                            await pg.click(".calm .grab", timeout=1500); await pg.wait_for_timeout(500); await check("일정 공모 캘린더 펼침")
+                            await pg.click(".calm .grab", timeout=1500); await pg.wait_for_timeout(500)
+                        except Exception: pass
                     if name in ("통계", "바이오"): await tabs(".stabs button", name)
                     if name == "통계": await views(name, ["data-dv", "data-vv", "data-uv", "data-bk", "data-act"])
                     if name == "바이오":
