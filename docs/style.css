@@ -2062,3 +2062,9 @@ table.mini.bio-heat.bcond tr.sep td { border-top: 2px solid var(--line); }
 .xm svg { width: 20px; height: 20px; fill: currentColor; }
 .mm-panel .dd-o { gap: 12px; justify-content: flex-start; }
 .mm-panel .dd-o svg { width: 20px; height: 20px; flex: none; }
+
+/* 많이 정정된 세부 항목: 세부 항목 열이 남는 폭을 모두 쓰고, 순위·횟수 열은 글자 폭만큼 */
+table.mini.actop { width: 100%; table-layout: auto; }
+table.mini.actop th:first-child, table.mini.actop td:first-child { width: 1%; white-space: nowrap; padding-right: 14px; }
+table.mini.actop th:nth-child(2), table.mini.actop td:nth-child(2) { width: auto; white-space: normal; overflow-wrap: normal; word-break: keep-all; }
+table.mini.actop th:last-child, table.mini.actop td:last-child { width: 1%; white-space: nowrap; padding-left: 14px; }

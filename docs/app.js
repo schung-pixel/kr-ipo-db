@@ -2768,13 +2768,12 @@
     var agg = {};   // 같은 항목 이름은 영역이 달라도 합칩니다(영역 지정 시는 그 영역만)
     items.forEach(function (q) { var o = agg[q.x] || (agg[q.x] = { x: q.x, n: 0, d: 0, t: {} }); o.n += q.n; o.d += q.d; o.t[q.t] = (o.t[q.t] || 0) + q.n; });
     var top = Object.keys(agg).map(function (k) { return agg[k]; }).sort(function (a, b) { return b.n - a.n || b.d - a.d; }).slice(0, 15);
-    var mainTag = function (o) { return Object.keys(o.t).sort(function (a, b) { return o.t[b] - o.t[a]; })[0]; };
     var chips = '<div class="acsel" role="group" aria-label="정정 영역 고르기"><button type="button" data-act="" aria-pressed="' + (!at) + '">일정 외 전체</button>' +
       ATAGS.map(function (t) { return '<button type="button" data-act="' + esc(t) + '" aria-pressed="' + (at === t) + '">' + esc(t) + "</button>"; }).join("") + "</div>";
     var p1 = '<section class="panel sg g-sc wide" id="st-amend"><header><div><h2>정정 영역과 항목</h2><p class="psub">기준: 정정 신고서 접수일. ' + (pu === "month" ? "월별" : "분기별") + " 기재정정 신고서 " + int(docs) + "건, 영역별 건수(한 신고서가 여러 영역에 걸치면 각각 셈)</p></div></header>" +
       '<div class="pbody">' + (ks.length ? '<div class="aclg">' + ATAGS.map(function (t) { return atag(t); }).join("") + "</div>" + bars + '<details class="tv"><summary>표로 보기</summary>' + tblT + "</details>" +
         '<h3 class="subh">많이 정정된 세부 항목</h3>' + chips +
-        table(["순위", "세부 항목", "영역", "정정 횟수", "딜 수"], top.map(function (o, i) { return [int(i + 1), esc(o.x), atag(mainTag(o)), int(o.n), int(o.d)]; }), [3, 4], "actop")
+        table(["순위", "세부 항목", "정정 횟수"], top.map(function (o, i) { return [int(i + 1), esc(o.x), int(o.n)]; }), [2], "actop")
         : '<p class="muted">기간 안에 기재정정 신고서가 없습니다.</p>') +
       '<p class="snote">' + scope + " 세부 항목은 정정사항 표의 항목 이름 기준이며, 기본 보기는 일정 영역(청약기일, 수요예측일 등)을 뺀 상위 15개입니다.</p></div></section>";
     // 2) 시장·공모규모별 실효요율
