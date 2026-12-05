@@ -3516,24 +3516,34 @@
     // 월 달력의 몇째 줄이 ws 주인지(접힘 상태 위치 계산용)
     var rowOf = function (ws) { var y = +calMonth.slice(0, 4), mo = +calMonth.slice(5, 7), st = isoOf(new Date(y, mo - 1, 1 - new Date(y, mo - 1, 1).getDay())); return Math.max(0, Math.round((dOf(ws) - dOf(st)) / 864e5 / 7)); };
     var geo = function (q) { var g = q.querySelector(".cclip > .cgrid"), c = g.querySelector(".cd"), gap = parseFloat(getComputedStyle(g).rowGap) || 0; return { g: g, clip: q.querySelector(".cclip"), rh: c.offsetHeight, step: c.offsetHeight + gap, full: g.offsetHeight }; };
-    var open = function () {
+    // 접힘 정도 pr(0 = 한 주, 1 = 월 전체)에 맞춰 잘라 보이는 높이와 위치를 정함
+    var setP = function (st, pr) {
+      pr = Math.max(0, Math.min(1, pr)); st.pr = pr;
+      st.o.clip.style.transition = "none"; st.o.g.style.transition = "none";
+      st.o.clip.style.height = (st.o.rh + (st.o.full - st.o.rh) * pr) + "px";
+      st.o.g.style.transform = "translateY(" + (-st.r * st.o.step * (1 - pr)) + "px)";
+    };
+    var anim = function (st, pr, cb) {
+      var ms = Math.max(140, DUR * Math.abs(pr - (st.pr == null ? 1 - pr : st.pr)));
+      st.o.clip.style.transition = "height " + ms + "ms " + EASE; st.o.g.style.transition = "transform " + ms + "ms " + EASE;
+      st.o.clip.style.height = (st.o.rh + (st.o.full - st.o.rh) * pr) + "px";
+      st.o.g.style.transform = "translateY(" + (-st.r * st.o.step * (1 - pr)) + "px)";
+      setTimeout(cb, ms + 20);
+    };
+    var toMonth = function (keep) {   // 한 주 보기 → 같은 주 줄만 보이게 잘라 둔 월 달력
       calOpen = true; calMonth = addDays(calWeek, 3).slice(0, 7);
-      var q = rr(), o = geo(q), r = rowOf(calWeek);
-      o.clip.style.height = o.rh + "px"; o.g.style.transform = "translateY(" + (-r * o.step) + "px)";
-      void o.clip.offsetHeight;
-      o.clip.style.transition = "height " + DUR + "ms " + EASE; o.g.style.transition = "transform " + DUR + "ms " + EASE;
-      o.clip.style.height = o.full + "px"; o.g.style.transform = "translateY(0)";
-      setTimeout(function () { o.clip.style.cssText = ""; o.g.style.cssText = ""; }, DUR + 40);
+      var q = rr();
+      if (keep) { keep.style.display = "none"; q.appendChild(keep); }   // 끌던 손가락의 터치 대상이 문서에 남아 있어야 끝까지 따라옴
+      var st = { o: geo(q), r: rowOf(calWeek) }; setP(st, 0); void st.o.clip.offsetHeight; return st;
     };
-    var close = function () {
+    var fromMonth = function () {   // 월 보기 → 접힐 주(고른 날짜가 있는 주)를 정함
       calWeek = calDay.slice(0, 7) === calMonth ? weekStartOf(calDay) : weekStartOf(calMonth + "-01");
-      if (dOf(calWeek) < dOf(weekStartOf(calMonth + "-01"))) calWeek = weekStartOf(calMonth + "-01");
-      var o = geo(p), r = rowOf(calWeek);
-      o.clip.style.height = o.full + "px"; void o.clip.offsetHeight;
-      o.clip.style.transition = "height " + DUR + "ms " + EASE; o.g.style.transition = "transform " + DUR + "ms " + EASE;
-      o.clip.style.height = o.rh + "px"; o.g.style.transform = "translateY(" + (-r * o.step) + "px)";
-      setTimeout(function () { calOpen = false; rr(); }, DUR);
+      var st = { o: geo(app.querySelector(".calm")), r: rowOf(calWeek) }; setP(st, 1); return st;
     };
+    var finOpen = function (st) { anim(st, 1, function () { st.o.clip.style.cssText = ""; st.o.g.style.cssText = ""; }); };
+    var finClose = function (st) { anim(st, 0, function () { calOpen = false; rr(); }); };
+    var open = function () { finOpen(toMonth()); };
+    var close = function () { finClose(fromMonth()); };
     p.addEventListener("click", function (ev) {
       var d = ev.target.closest("[data-day]"), m = ev.target.closest("[data-mon]"), w = ev.target.closest("[data-wk]"), gb = ev.target.closest("[data-grab]");
       if (gb) { if (gb.dataset.grab === "1") open(); else close(); return; }
@@ -3557,17 +3567,33 @@
         to = setTimeout(function () { var i = Math.round(sc.scrollLeft / sc.clientWidth); if (i !== 1) { calWeek = addDays(calWeek, (i - 1) * 7); rr(); } }, 110);
       }, { passive: true });
     }
-    // 아래로 쓸면 펼침(한 주 보기 영역 전체), 손잡이를 위로 밀면 접음(월 보기)
+    // 손가락을 따라 펼치고 접음: 한 주 보기 영역 어디서나 아래로, 월 보기는 손잡이를 위로. 놓았을 때 35% 넘게 움직였거나 빠르게 쓸었으면 끝까지, 아니면 되돌림
     var zone = p.querySelector(".cwrap.wk") || p.querySelector(".cwrap.mo .grab");
     if (zone) {
-      var x0 = 0, y0 = 0, done = false;
-      zone.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; done = false; }, { passive: true });
-      zone.addEventListener("touchmove", function (e) {
-        if (done) return;
-        var dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
-        if (Math.abs(dy) < 28 || Math.abs(dy) < Math.abs(dx) * 1.2) return;
-        if (dy > 0 && !calOpen) { done = true; open(); }
-        else if (dy < 0 && calOpen) { done = true; close(); }
+      zone.addEventListener("touchstart", function (e) {
+        var x0 = e.touches[0].clientX, y0 = e.touches[0].clientY, closing = calOpen, st = null, lock = false, ly = y0, lt = Date.now(), v = 0;
+        var mv = function (ev) {
+          var t = ev.touches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+          if (!lock) {
+            if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
+            if (Math.abs(dy) < Math.abs(dx) * 1.2 || (closing ? dy > 0 : dy < 0)) { end(); return; }   // 가로 넘김이나 반대 방향은 놔둠
+            lock = true;
+          }
+          if (!st) st = closing ? fromMonth() : toMonth(zone);
+          var span = st.o.full - st.o.rh || 1, now = Date.now();
+          v = (t.clientY - ly) / Math.max(1, now - lt); ly = t.clientY; lt = now;
+          setP(st, closing ? 1 + dy / span : dy / span);
+        };
+        var up = function () {
+          end();
+          if (!st) return;
+          if (zone.parentNode && zone.style.display === "none") zone.remove();   // 끝까지 따라오도록 남겨 둔 옛 한 주 보기 정리
+          var go = closing ? (st.pr < 0.65 || v < -0.45) && v < 0.45 : (st.pr > 0.35 || v > 0.45) && v > -0.45;
+          if (closing) { if (go) finClose(st); else finOpen(st); } else { if (go) finOpen(st); else finClose(st); }
+        };
+        var end = function () { window.removeEventListener("touchmove", mv); window.removeEventListener("touchend", up); window.removeEventListener("touchcancel", up); };
+        window.addEventListener("touchmove", mv, { passive: true });
+        window.addEventListener("touchend", up); window.addEventListener("touchcancel", up);
       }, { passive: true });
     }
   }
