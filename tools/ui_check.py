@@ -227,6 +227,11 @@ async def run(widths, dark_widths, report):
                             await pg.click(".calm .grab", timeout=1500); await pg.wait_for_timeout(500); await check("일정 공모 캘린더 펼침")
                             await pg.click(".calm .grab", timeout=1500); await pg.wait_for_timeout(500)
                         except Exception: pass
+                    if name in ("통계", "바이오") and w < 720:   # 휴대폰 조건 시트(하위 탭 막대 오른쪽 조건 버튼)
+                        try:
+                            await pg.click(".cfbtn", timeout=1500); await pg.wait_for_timeout(450); await check(name + " 조건")
+                            await pg.keyboard.press("Escape"); await pg.wait_for_timeout(300)
+                        except Exception: report[("js-error", name + " 조건 버튼을 누를 수 없음")].add(where(name))
                     if name in ("통계", "바이오"): await tabs(".stabs button", name)
                     if name == "통계": await views(name, ["data-dv", "data-vv", "data-uv", "data-bk", "data-act"])
                     if name == "바이오":

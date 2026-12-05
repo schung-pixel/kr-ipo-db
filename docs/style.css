@@ -2068,3 +2068,34 @@ table.mini.actop { width: 100%; table-layout: auto; }
 table.mini.actop th:first-child, table.mini.actop td:first-child { width: 1%; white-space: nowrap; padding-right: 14px; }
 table.mini.actop th:nth-child(2), table.mini.actop td:nth-child(2) { width: auto; white-space: normal; overflow-wrap: normal; word-break: keep-all; }
 table.mini.actop th:last-child, table.mini.actop td:last-child { width: 1%; white-space: nowrap; padding-left: 14px; }
+
+/* 휴대폰 통계·바이오 조건: 위 조건 막대 대신 하위 탭 막대 오른쪽 조건 버튼(.cfbtn) → 하단 시트(.cf-panel). 2026-12-05 시안 2 변형 */
+.cfbtn { display: none; }
+@media (max-width: 719px) {
+  .stat-page .sfilters, .bio-page .sfilters { display: none !important; }
+  .stat-page .stabs-w, .bio-page .stabs-w { left: 12px; right: 12px; width: auto; max-width: none; justify-self: stretch; transform: none; display: flex; align-items: center; gap: 4px; }
+  .nav-up .stat-page .stabs-w, .nav-up .bio-page .stabs-w { transform: translateY(calc(100% + var(--pg-b) + var(--pg-h) + 80px)); }
+  .stat-page .stabs-w .stabs, .bio-page .stabs-w .stabs { flex: 0 1 auto; min-width: 0; }
+  .cfbtn { display: grid; place-items: center; position: relative; flex: none; width: 40px; height: 40px; margin-left: auto; border-radius: 999px; border: 0; background: #005BAC; color: #fff; -webkit-tap-highlight-color: transparent; }
+  :root[data-theme="dark"] .cfbtn { background: #2F7FD0; }
+  .cfbtn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+  .cfbtn .cfdot { display: none; position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 9px; background: #FDBA31; box-shadow: 0 0 0 2px #005BAC; }
+  :root[data-theme="dark"] .cfbtn .cfdot { box-shadow: 0 0 0 2px #2F7FD0; }
+  .cfbtn.on .cfdot { display: block; }
+}
+.cf-panel .dd-body { padding: 2px 18px 10px; }
+.cf-panel h4 { margin: 14px 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.cfchips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.cfchips button { height: 40px; padding: 0 15px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
+.cfchips button[aria-pressed="true"] { background: #005BAC; border-color: #005BAC; color: #fff; font-weight: 600; }
+:root[data-theme="dark"] .cfchips button[aria-pressed="true"] { background: #2F7FD0; border-color: #2F7FD0; }
+.cfyears { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.cfyears button { padding: 0; }
+.cf-panel .seg { width: 100%; }
+.cf-panel .seg button { min-height: 40px; }
+.cfspac { display: flex; align-items: center; margin-top: 10px; min-height: 44px; }
+.cfnote { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+.cffoot { display: flex; gap: 8px; padding: 10px 18px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line2); }
+.cffoot button { flex: 1; height: 48px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; }
+.cffoot .cf-done { flex: 2; background: #005BAC; border-color: #005BAC; color: #fff; font-weight: 700; }
+:root[data-theme="dark"] .cffoot .cf-done { background: #2F7FD0; border-color: #2F7FD0; }
