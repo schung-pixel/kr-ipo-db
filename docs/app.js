@@ -754,7 +754,10 @@
     });
     var rb = document.getElementById("f-reset");
     if (rb) rb.addEventListener("click", resetFilters);
-    document.querySelectorAll(".xa .xb").forEach(function (b) { b.addEventListener("click", function () { exportList(b.dataset.x); }); });
+    document.querySelectorAll(".xa .xb").forEach(function (b) { b.addEventListener("click", function () {
+      if (b.dataset.x === "more") mmShow(b, "목록", [[COPY_ICON, "표 복사", function () { exportList("copy"); }], [CSV_ICON, "CSV 다운로드", function () { exportList("csv"); }]]);
+      else exportList(b.dataset.x);
+    }); });
     renderRows();
   }
   // ---- 필터 패널: PC는 버튼 아래 팝오버, 휴대폰은 아래에서 올라오는 시트
@@ -921,9 +924,36 @@
   var COPY_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6.5" y="6.5" width="9" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 13V5.5a2 2 0 0 1 2-2H12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
   var CSV_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5v9M6 9l4 4 4-4M4 15.5h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var listOut = [];   // renderRows가 마지막으로 표에 그린 행
+  var MORE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>';
+  // 휴대폰 더보기(⋯): 아래에서 올라오는 작은 메뉴. items: [[아이콘, 이름, 실행 함수], ...]
+  var mmOpen = null;
+  function mmClose(refocus) {
+    var o = mmOpen; if (!o) return;
+    mmOpen = null; overlayDone();
+    o.btn.setAttribute("aria-expanded", "false");
+    o.wrap.classList.add("closing"); setTimeout(function () { o.wrap.remove(); }, 180);
+    if (refocus) o.btn.focus({ preventScroll: true });
+  }
+  function mmShow(btn, title, items) {
+    if (mmOpen) mmClose(false);
+    var wrap = document.createElement("div");
+    wrap.className = "dd-layer sheet-mode";
+    wrap.innerHTML = '<div class="dd-scrim"></div><div class="dd-panel mm-panel" role="menu" aria-label="' + esc(title) + '">' +
+      '<div class="dd-top"><span class="grab" aria-hidden="true"></span><b>' + esc(title) + '</b></div><div class="dd-body">' +
+      items.map(function (it, i) { return '<button type="button" role="menuitem" class="dd-o" data-i="' + i + '">' + it[0] + "<span>" + esc(it[1]) + "</span></button>"; }).join("") + "</div></div>";
+    document.body.appendChild(wrap);
+    mmOpen = { btn: btn, wrap: wrap };
+    overlayOpen(function () { mmClose(false); });
+    btn.setAttribute("aria-expanded", "true");
+    wrap.querySelector(".dd-scrim").addEventListener("click", function () { mmClose(true); });
+    wrap.querySelectorAll(".dd-o").forEach(function (b) { b.addEventListener("click", function () { var f = items[+b.dataset.i][2]; mmClose(false); f(); }); });
+    wrap.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); mmClose(true); } });
+    var f0 = wrap.querySelector(".dd-o"); if (f0) f0.focus({ preventScroll: true });
+  }
   function xBtns(cls, what) {
     return '<span class="' + cls + '"><button type="button" class="xb" data-x="copy" title="표 복사" aria-label="' + what + ' 표 복사">' + COPY_ICON + "</button>" +
-      '<button type="button" class="xb" data-x="csv" title="CSV 다운로드" aria-label="' + what + ' CSV 다운로드">' + CSV_ICON + "</button></span>";
+      '<button type="button" class="xb" data-x="csv" title="CSV 다운로드" aria-label="' + what + ' CSV 다운로드">' + CSV_ICON + "</button>" +
+      (cls === "xa" ? '<button type="button" class="xb xm" data-x="more" aria-haspopup="menu" aria-label="' + what + ' 더보기">' + MORE_ICON + "</button>" : "") + "</span>";
   }
   function ymd() { return asOf().replace(/-/g, "") || new Date().toISOString().slice(0, 10).replace(/-/g, ""); }
   function fileSafe(s) { return String(s).replace(/[·\s\/\\:*?"<>|()]+/g, "_").replace(/^_+|_+$/g, ""); }
@@ -2291,6 +2321,20 @@
     window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
     el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
   }
+  // 하위 탭을 바꾼 뒤: 이미 탭 아래로 내려와 있으면 새 탭의 첫 카드가 보이게 올림.
+  // 휴대폰은 하위 탭 막대가 화면 아래에 떠 있으므로 막대 대신 바로 뒤의 첫 카드를 기준으로 합니다.
+  function stabsJump(page, gap) {
+    if (!page) return;
+    var w = page.querySelector(".stabs-w"); if (!w) return;
+    var a = w;
+    if (getComputedStyle(w).position === "fixed") {
+      for (a = w.nextElementSibling; a && !a.offsetParent; a = a.nextElementSibling) { /* 보이는 첫 카드 */ }
+      if (!a) return;
+      gap = 12;
+    }
+    var top = a.getBoundingClientRect().top;
+    if (top < 0) window.scrollTo(0, top + window.scrollY - gap);
+  }
   function setStatTab(t) {
     var c = app.querySelector(".stat-page");
     if (!c) return;
@@ -3036,7 +3080,7 @@
     });
     // 탭, 핵심 지표 행, 표본 칩(제스처 중에도 새로 그려지므로 매번 묶음)
     app.querySelectorAll(".stabs button").forEach(function (b) {
-      b.addEventListener("click", function () { setStatTab(b.dataset.st); var t = app.querySelector(".stabs"); if (t && t.getBoundingClientRect().top < 0) window.scrollTo(0, t.getBoundingClientRect().top + window.scrollY - 90); });
+      b.addEventListener("click", function () { setStatTab(b.dataset.st); stabsJump(app.querySelector(".stat-page"), 90); });
     });
     var onAct = function (el, fn) {
       el.addEventListener("click", fn);
@@ -4457,7 +4501,7 @@
     if (bqc) bqc.addEventListener("click", function () { bioState.q = ""; bfRerender(); });
     bindBioLos();
     app.querySelectorAll(".bio-page .stabs button").forEach(function (b) {
-      b.addEventListener("click", function () { bioSetTab(b.dataset.st); var t = app.querySelector(".bio-page .stabs"); if (t && t.getBoundingClientRect().top < 0) window.scrollTo(0, t.getBoundingClientRect().top + window.scrollY - 90); });
+      b.addEventListener("click", function () { bioSetTab(b.dataset.st); stabsJump(app.querySelector(".bio-page"), 90); });
     });
     app.querySelectorAll(".bio-page tr[data-go]").forEach(function (tr) {
       var fn = function () { var g = tr.dataset.go.split("|"); bioGo(g[0], g[1]); };
@@ -4804,6 +4848,27 @@
     if (e.key === "Escape") closeTo(baseView());
   });
 
+  // 지금 보고 있는 화면의 탭(위쪽 탭, 휴대폰 아래 막대)을 다시 누르면 맨 위로 올라갑니다.
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest(".tabs a[data-tab], .pager a[data-tab]");
+    if (!a || a.getAttribute("aria-current") !== "true" || e.metaKey || e.ctrlKey) return;
+    if (sheetId && !isDock()) return;   // 상세 시트가 열려 있으면 기존대로 목록으로 돌아감
+    e.preventDefault();
+    setNavUp(false);
+    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
+  // 휴대폰 키보드: 화면 아래 검색창을 키보드 바로 위로 올리고 탭 막대는 숨김
+  if (window.visualViewport) (function () {
+    var vv = window.visualViewport;
+    var f = function () {
+      var kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      var on = kb > 80 && document.activeElement && document.activeElement.matches && document.activeElement.matches("input, textarea");
+      ROOT.style.setProperty("--kb", (on ? kb : 0) + "px");
+      if (ROOT.classList.contains("kb") !== !!on) ROOT.classList.toggle("kb", !!on);
+    };
+    vv.addEventListener("resize", f); vv.addEventListener("scroll", f);
+    document.addEventListener("focusout", function () { setTimeout(f, 60); });
+  })();
   // 화면 전환은 상단 탭(휴대폰은 페이지 점)으로만 합니다. 좌우 끌기는 통계 그래프의 기간 이동에 씁니다.
 
   if (!EMBED && "serviceWorker" in navigator) {

@@ -13,6 +13,7 @@
   clipped         버튼, 칩 글자가 잘림(말줄임 포함)
   gray-note       회색 설명, 주석 문단이 화면에 그대로 남음(ⓘ로 옮겨야 함)
   js-error        화면 스크립트 오류
+  dock-cover      휴대폰 아래 막대(탭, 검색창, 하위 탭, 상세 시트 조작 막대)가 맨 아래 내용을 가리거나 서로 겹침
 
 사용법: python3 tools/ui_check.py [--quick] [--json 결과.json]
   --quick  360, 1500px 밝은 화면만(빠른 확인용)
@@ -103,6 +104,35 @@ CHECK_JS = r"""
 """
 
 
+DOCK_JS = r"""
+() => {
+  const out = [];
+  const vis = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden' && e.closest('[hidden]') === null; };
+  const sh = document.getElementById('sheet');
+  if (sh && vis(sh)) {
+    const bar = sh.querySelector('.sh-acts'), body = document.getElementById('sbody');
+    if (!vis(bar) || getComputedStyle(bar).position !== 'fixed') return out;
+    const last = [...body.children].filter(vis).pop();
+    if (last && last.getBoundingClientRect().bottom > bar.getBoundingClientRect().top + 1) out.push(['dock-cover', '상세 시트 맨 아래 내용이 조작 막대에 가려짐']);
+    return out;
+  }
+  const parts = [['탭 막대', document.querySelector('nav.pager')], ['검색창', document.querySelector('#app .srow')], ['하위 탭', document.querySelector('#app .stabs-w')]]
+    .filter(([n, e]) => vis(e) && getComputedStyle(e).position === 'fixed').map(([n, e]) => [n, e.getBoundingClientRect()]);
+  if (!parts.length) return out;
+  for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
+    const a = parts[i][1], c = parts[j][1];
+    if (Math.min(a.right, c.right) - Math.max(a.left, c.left) > 1 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 1) out.push(['dock-cover', parts[i][0] + ' / ' + parts[j][0] + ' 겹침']);
+  }
+  const top = Math.min(...parts.map(p => p[1].top));
+  const fixed = (e) => { for (let p = e; p; p = p.parentElement) if (getComputedStyle(p).position === 'fixed') return true; return false; };
+  const items = [...document.querySelectorAll('#app section.panel, #app .card, #app tr, #app .calm, #app .ledger > *')].filter(e => vis(e) && !fixed(e));
+  const bottom = Math.max(0, ...items.map(e => e.getBoundingClientRect().bottom));
+  if (bottom > top + 1) out.push(['dock-cover', '맨 아래 내용이 아래 막대에 가려짐(' + Math.round(bottom - top) + 'px)']);
+  return out;
+}
+"""
+
+
 def free_port():
     s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; s.close(); return p
 
@@ -152,6 +182,15 @@ async def run(widths, dark_widths, report):
                     for k, msg in await pg.evaluate(CHECK_JS):
                         report[(k, msg)].add(where(state))
                     while errs: report[("js-error", errs.pop(0))].add(where(state))
+                async def dock(state):   # 휴대폰: 맨 아래까지 내린 뒤 아래 막대를 다시 보이게 하고 가림 여부 확인
+                    if w >= 720: return
+                    await pg.evaluate("()=>window.scrollTo(0, document.documentElement.scrollHeight)")
+                    await pg.wait_for_timeout(200)
+                    await pg.evaluate("()=>{document.documentElement.classList.remove('nav-up'); const b=document.getElementById('sbody'); if(b) b.scrollTop=b.scrollHeight;}")
+                    await pg.wait_for_timeout(400)
+                    for k, msg in await pg.evaluate(DOCK_JS):
+                        report[(k, msg)].add(where(state))
+                    await pg.evaluate("()=>window.scrollTo(0,0)"); await pg.wait_for_timeout(150)
                 async def tabs(sel, name):
                     ks = await pg.evaluate("(s)=>[...document.querySelectorAll(s)].filter(b=>b.offsetParent).map(b=>b.dataset.st||b.dataset.seg||b.dataset.t)", sel)
                     for k in ks:
@@ -176,6 +215,12 @@ async def run(widths, dark_widths, report):
                 for path, name in (("#/cal", "일정"), ("#/list", "목록"), ("#/stats", "통계"), ("#/bio", "바이오")):
                     await pg.goto(base + path); await pg.wait_for_timeout(1200)
                     await check(name)
+                    await dock(name)
+                    if name == "목록" and w < 720:   # 휴대폰 더보기(⋯) 메뉴
+                        try:
+                            await pg.click("#app .srow .xb.xm", timeout=1500); await pg.wait_for_timeout(400); await check("목록 더보기")
+                            await pg.keyboard.press("Escape"); await pg.wait_for_timeout(300)
+                        except Exception: report[("js-error", "목록 더보기 버튼을 누를 수 없음")].add(where(name))
                     if name == "목록": await tabs(".lseg button", "목록")
                     if name == "일정":   # 휴대폰 공모 캘린더: 한 주 보기 → 월 달력 펼침
                         try:
@@ -193,6 +238,7 @@ async def run(widths, dark_widths, report):
                     if label == "_bio": continue
                     await pg.goto(base + "#/deal/" + did); await pg.wait_for_timeout(900)
                     await check("상세(%s)" % label)
+                    await dock("상세(%s)" % label)
                     await tabs("#sheet-tabs button", "상세(%s)" % label)
                 if deals.get("_bio"):
                     await pg.goto(base + "#/bio/" + deals["_bio"]); await pg.wait_for_timeout(900)
