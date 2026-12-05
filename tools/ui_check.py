@@ -216,11 +216,6 @@ async def run(widths, dark_widths, report):
                     await pg.goto(base + path); await pg.wait_for_timeout(1200)
                     await check(name)
                     await dock(name)
-                    if name == "목록" and w < 720:   # 휴대폰 더보기(⋯) 메뉴
-                        try:
-                            await pg.click("#app .srow .xb.xm", timeout=1500); await pg.wait_for_timeout(400); await check("목록 더보기")
-                            await pg.keyboard.press("Escape"); await pg.wait_for_timeout(300)
-                        except Exception: report[("js-error", "목록 더보기 버튼을 누를 수 없음")].add(where(name))
                     if name == "목록": await tabs(".lseg button", "목록")
                     if name == "일정":   # 휴대폰 공모 캘린더: 한 주 보기 → 월 달력 펼침
                         try:

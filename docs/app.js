@@ -735,9 +735,9 @@
       '<div class="srow" role="search"><div class="sbox">' +
       '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' +
       '<input class="search" id="f-q" type="search" autocomplete="off" placeholder="검색어 입력" aria-label="기업명·주관사 검색(초성 가능)" value="' + esc(state.q) + '">' +
-      '<button type="button" class="sclear" id="f-clear" aria-label="검색어 지우기"' + (state.q ? "" : " hidden") + '><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>' +
+      '<button type="button" class="sclear" id="f-clear" aria-label="검색어 지우기"' + (state.q ? "" : " hidden") + '><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>' +
       '<button type="button" class="fbtn' + (act.length ? " on" : "") + '" id="f-menu" aria-haspopup="dialog" aria-expanded="false" aria-label="필터' + (act.length ? " " + act.length + "개 적용" : "") + '">' + FILTER_ICON +
-      (act.length ? '<span class="fb-n">' + act.length + "</span>" : "") + "</button></div>" + xBtns("xa", "목록") + "</div>" +
+      (act.length ? '<span class="fb-n">' + act.length + "</span>" : "") + "</button>" + xBtns("xa", "목록") + "</div>" +
       (act.length ? '<div class="afilters" aria-label="적용된 필터">' + act.map(function (f) {
         return '<button type="button" class="af" data-k="' + f.k + '"' + (f.v ? ' data-v="' + esc(f.v) + '"' : "") + ' aria-label="' + esc(f.t) + ' 필터 해제">' + esc(f.t) + '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>';
       }).join("") + '<button type="button" class="linkbtn" id="f-reset">모두 지우기</button></div>' : "") +
@@ -754,10 +754,7 @@
     });
     var rb = document.getElementById("f-reset");
     if (rb) rb.addEventListener("click", resetFilters);
-    document.querySelectorAll(".xa .xb").forEach(function (b) { b.addEventListener("click", function () {
-      if (b.dataset.x === "more") mmShow(b, "목록", [[COPY_ICON, "표 복사", function () { exportList("copy"); }], [CSV_ICON, "CSV 다운로드", function () { exportList("csv"); }]]);
-      else exportList(b.dataset.x);
-    }); });
+    document.querySelectorAll(".xa .xb").forEach(function (b) { b.addEventListener("click", function () { exportList(b.dataset.x); }); });
     renderRows();
   }
   // ---- 필터 패널: PC는 버튼 아래 팝오버, 휴대폰은 아래에서 올라오는 시트
@@ -924,32 +921,6 @@
   var COPY_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6.5" y="6.5" width="9" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 13V5.5a2 2 0 0 1 2-2H12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
   var CSV_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5v9M6 9l4 4 4-4M4 15.5h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var listOut = [];   // renderRows가 마지막으로 표에 그린 행
-  var MORE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>';
-  // 휴대폰 더보기(⋯): 아래에서 올라오는 작은 메뉴. items: [[아이콘, 이름, 실행 함수], ...]
-  var mmOpen = null;
-  function mmClose(refocus) {
-    var o = mmOpen; if (!o) return;
-    mmOpen = null; overlayDone();
-    o.btn.setAttribute("aria-expanded", "false");
-    o.wrap.classList.add("closing"); setTimeout(function () { o.wrap.remove(); }, 180);
-    if (refocus) o.btn.focus({ preventScroll: true });
-  }
-  function mmShow(btn, title, items) {
-    if (mmOpen) mmClose(false);
-    var wrap = document.createElement("div");
-    wrap.className = "dd-layer sheet-mode";
-    wrap.innerHTML = '<div class="dd-scrim"></div><div class="dd-panel mm-panel" role="menu" aria-label="' + esc(title) + '">' +
-      '<div class="dd-top"><span class="grab" aria-hidden="true"></span><b>' + esc(title) + '</b></div><div class="dd-body">' +
-      items.map(function (it, i) { return '<button type="button" role="menuitem" class="dd-o" data-i="' + i + '">' + it[0] + "<span>" + esc(it[1]) + "</span></button>"; }).join("") + "</div></div>";
-    document.body.appendChild(wrap);
-    mmOpen = { btn: btn, wrap: wrap };
-    overlayOpen(function () { mmClose(false); });
-    btn.setAttribute("aria-expanded", "true");
-    wrap.querySelector(".dd-scrim").addEventListener("click", function () { mmClose(true); });
-    wrap.querySelectorAll(".dd-o").forEach(function (b) { b.addEventListener("click", function () { var f = items[+b.dataset.i][2]; mmClose(false); f(); }); });
-    wrap.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); mmClose(true); } });
-    var f0 = wrap.querySelector(".dd-o"); if (f0) f0.focus({ preventScroll: true });
-  }
   // 휴대폰 통계·바이오 조건 시트: 하위 탭 막대 오른쪽 조건 버튼(.cfbtn)으로 엽니다.
   // 위쪽 조건 막대(.sfilters)는 휴대폰에서 숨기고, 시트의 칩은 그 막대의 원래 컨트롤을 대신 눌러 같은 경로로 적용합니다.
   var cfOpen = null;
@@ -1046,7 +1017,7 @@
   function xBtns(cls, what) {
     return '<span class="' + cls + '"><button type="button" class="xb" data-x="copy" title="표 복사" aria-label="' + what + ' 표 복사">' + COPY_ICON + "</button>" +
       '<button type="button" class="xb" data-x="csv" title="CSV 다운로드" aria-label="' + what + ' CSV 다운로드">' + CSV_ICON + "</button>" +
-      (cls === "xa" ? '<button type="button" class="xb xm" data-x="more" aria-haspopup="menu" aria-label="' + what + ' 더보기">' + MORE_ICON + "</button>" : "") + "</span>";
+"</span>";
   }
   function ymd() { return asOf().replace(/-/g, "") || new Date().toISOString().slice(0, 10).replace(/-/g, ""); }
   function fileSafe(s) { return String(s).replace(/[·\s\/\\:*?"<>|()]+/g, "_").replace(/^_+|_+$/g, ""); }
