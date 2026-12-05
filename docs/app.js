@@ -2445,7 +2445,7 @@
   function bucketPanel(deals) {
     var key = BKT[state.bKey] ? state.bKey : "inst", B = BKT[key];
     var xs = deals.filter(function (d) { return !isSpac(d) && isNum(d1Ret(d, "d1_close")); });
-    var groups = B.cat ? B.cat.map(function (c) { return [c[1], xs.filter(function (d) { return B.get(d) === c[0]; })]; })
+    var groups = B.cat ? B.cat.filter(function (c) { return !state.board || c[0] === state.board || (state.board === "KOSDAQ" && c[0] === "KOSDAQ_TECH"); }).map(function (c) { return [c[1], xs.filter(function (d) { return B.get(d) === c[0]; })]; })
       : B.b.map(function (b) { return [b[2], xs.filter(function (d) { var v = B.get(d); return isNum(v) && v >= b[0] && v < b[1]; })]; });
     var meds = groups.map(function (g) { return g[1].length >= MIN_N ? median(g[1].map(function (d) { return d1Ret(d, "d1_close"); })) : null; });
     var mx = Math.max.apply(null, meds.filter(isNum).map(Math.abs).concat([1]));
@@ -2795,7 +2795,7 @@
     // ---- 1) 시장별 상장 추이 (누적 막대)
     var isAmt = state.metric === "amount";
     var series = STAT_SERIES.filter(function (s) { return s.key !== "SPAC" || state.spac; });
-    if (state.board) series = series.filter(function (s) { return s.key === state.board; });
+    if (state.board) series = series.filter(function (s) { return s.key === state.board || (state.board === "KOSDAQ" && s.key === "KOSDAQ_TECH"); });   // 「코스닥」은 일반과 기술특례를 함께 봄
     var cell = byK.map(function (ds) {
       var o = {};
       series.forEach(function (s) { o[s.key] = 0; });
@@ -2826,20 +2826,23 @@
     });
     var placed = placeLabels(lblCand, bw, maxI);
     svg1 = svg1.replace(/%%LBL(\d+)%%/g, function (_, i) { return placed[i] || ""; }) + "</svg>";
-    var legend1 = '<div class="legend">' + series.map(function (s) {
+    var legend1 = '<div class="legend">' + series.filter(function (s) { return !state.board || cell.some(function (o) { return o[s.key]; }); }).map(function (s) {
       var t = cell.reduce(function (a, o) { return a + o[s.key]; }, 0);
       return '<span><i style="background:' + s.css + '"></i>' + s.label + " " + (isAmt ? jo(t) + "원" : int(t) + "건") + "</span>";
     }).join("") + "</div>";
-    var tbl1 = table([unit === "year" ? "연도" : unit === "quarter" ? "분기" : "월", "상장", "유가", "코스닥 일반", "기술특례"].concat(state.spac ? ["스팩"] : []).concat(["공모액", "수요예측 중앙값", "일반청약 중앙값", "상단 이상"]),
+    // 시장 필터로 걸러져 0일 수밖에 없는 시장 열은 빼서, 해당 시장 상장이 없었던 것처럼 보이지 않게 합니다
+    var mcols = !state.board ? [["KOSPI", "유가"], ["KOSDAQ", "코스닥 일반"], ["KOSDAQ_TECH", "기술특례"]] : state.board === "KOSDAQ" ? [["KOSDAQ", "코스닥 일반"], ["KOSDAQ_TECH", "기술특례"]] : [];
+    var ncol1 = 1 + mcols.length + (state.spac ? 1 : 0) + 4;
+    var tbl1 = table([unit === "year" ? "연도" : unit === "quarter" ? "분기" : "월", "상장"].concat(mcols.map(function (m) { return m[1]; })).concat(state.spac ? ["스팩"] : []).concat(["공모액", "수요예측 중앙값", "일반청약 중앙값", "상단 이상"]),
       keys.map(function (k, i) {
         var ds = byK[i], c = {};
         STAT_SERIES.forEach(function (s) { c[s.key] = 0; });
         ds.forEach(function (d) { c[seriesOf(d)]++; });
         var ns = ds.filter(function (d) { return !isSpac(d); });
         var im = median(ns.map(function (d) { return d.inst_demand_ratio; })), rm = median(ns.map(function (d) { return d.retail_ratio; }));
-        return [unitTitle(k, unit), String(ds.length), String(c.KOSPI), String(c.KOSDAQ), String(c.KOSDAQ_TECH)].concat(state.spac ? [String(c.SPAC)] : [])
+        return [unitTitle(k, unit), String(ds.length)].concat(mcols.map(function (m) { return String(c[m[0]]); })).concat(state.spac ? [String(c.SPAC)] : [])
           .concat([jo(ds.reduce(function (a, d) { return a + (d.offer_amount || 0); }, 0) / 1e8), im != null ? ratio(im, 0) : "-", rm != null ? ratio(rm, 0) : "-", pct0(upRate(ds))]);
-      }).reverse(), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      }).reverse(), Array.apply(null, Array(ncol1)).map(function (_, i) { return i + 1; }));
 
     // ---- 2) 경쟁률 중앙값 추이 (선)
     var LN = [{ key: "inst_demand_ratio", label: "수요예측", css: "var(--ln-inst)" }, { key: "retail_ratio", label: "일반청약", css: "var(--ln-retail)" }];

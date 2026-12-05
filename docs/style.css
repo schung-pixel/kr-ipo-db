@@ -1980,3 +1980,10 @@ table.mini.bio-heat.bcond tr.sep td { border-top: 2px solid var(--line); }
   .stat-page > .sfilters { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
   .stat-page > .sfilters .flabel:first-child, .stat-page > .sfilters .flabel:first-child .sel.dd, .stat-page > .sfilters > .sel.dd { width: 100%; }
 }
+/* 통계 상단 단위 칩(연·분기·월): 칸 폭을 같게 해 선택 표시가 찌그러지지 않게 */
+.stat-page > .sfilters .seg.sm button { flex: 1 1 0; min-width: 56px; padding: 0 6px; }
+@media (max-width: 719px) { .stat-page > .sfilters .seg.sm button { min-width: 46px; padding: 0 4px; } }
+@media (max-width: 389px) {
+  .stat-page > .sfilters .seg.sm button { min-width: 40px; padding: 0 2px; }
+  .stat-page > .sfilters .sel.dd { padding: 0 8px !important; gap: 4px; }
+}
