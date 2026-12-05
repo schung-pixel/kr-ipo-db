@@ -973,7 +973,8 @@
   function cfBody() {
     if (view === "bio") {
       var R = bioLosRange(), YS = bioLosYears(), q = bioLosQ(R, YS);
-      return '<h4>기간</h4>' + cfChips("기간", BIO_LOS_Q.map(function (x) { return [x[0], x[0] === "cust" && q === "cust" ? bioLosShort(R) : x[1], x[0] === q]; })).replace(/data-v=/g, "data-cf=\"los\" data-v=") +
+      return '<h4>기간</h4><div class="cf-rg">' + bioLosSlider(R, YS) + "</div>" +
+        '<h4>빠른 선택</h4>' + cfChips("빠른 선택", BIO_LOS_Q.filter(function (x) { return x[0] !== "cust"; }).map(function (x) { return [x[0], x[1], x[0] === q]; })).replace(/data-v=/g, "data-cf=\"los\" data-v=") +
         '<p class="cfnote">기간은 바이오 화면의 모든 카드와 명단에 적용됩니다.</p>';
     }
     var pe = document.getElementById("s-period"), bs = document.getElementById("s-board");
@@ -1009,6 +1010,13 @@
         }
         cfFill();
       });
+    });
+    var rg = body.querySelector(".cf-rg .los-rg");
+    if (rg) losRgBind(rg, function (y0, y1) {   // 손을 떼면 바로 적용(시트는 그대로, 빠른 선택 칩 눌림만 갱신)
+      bioState.losY = [y0, y1]; bioLosRedraw();
+      var q = bioLosQ(bioLosRange(), bioLosYears());
+      body.querySelectorAll('[data-cf="los"]').forEach(function (c) { c.setAttribute("aria-pressed", String(c.dataset.v === q)); });
+      cfMark();
     });
     body.querySelectorAll("[data-cfu]").forEach(function (b) { b.addEventListener("click", function () { state.sUnit = b.dataset.cfu; persist(); renderStats(); cfFill(); }); });
     cfMark();
@@ -4100,22 +4108,9 @@
     o.wrap.classList.add("closing"); setTimeout(function () { o.wrap.remove(); }, 160);
     if (refocus && document.contains(o.btn)) o.btn.focus({ preventScroll: true });
   }
-  function losPopOpen(btn) {
-    if (losPop) { losPopClose(false); return; }
-    var R = bioLosRange(), YS = bioLosYears();
-    var wrap = document.createElement("div");   // 화면 가운데 대화상자(배경 어둡게)
-    wrap.className = "dd-layer sheet-mode dlg los-layer";
-    wrap.innerHTML = '<div class="dd-scrim"></div><div class="dd-panel los-pop" role="dialog" aria-modal="true" aria-label="상장 연도 범위"><div class="lp-title">상장 연도 범위</div>' + bioLosSlider(R, YS) +
-      '<div class="lp-btns"><button type="button" class="lp-cancel">취소</button><button type="button" class="lp-ok">확인</button></div></div>';
-    document.body.appendChild(wrap);
-    var panel = wrap.querySelector(".dd-panel");
-    btn.setAttribute("aria-expanded", "true");
-    losPop = { btn: btn, wrap: wrap };
-    overlayOpen(function () { losPopClose(false); });
-    var scrim = wrap.querySelector(".dd-scrim");
-    if (scrim) scrim.addEventListener("click", function () { losPopClose(true); });
-    panel.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); losPopClose(true); } });
-    var rg = panel.querySelector(".los-rg"), a = rg.querySelector(".rg-a"), b2 = rg.querySelector(".rg-b"), lo = +rg.dataset.lo, hi = +rg.dataset.hi;
+  // 연도 범위 슬라이더(.los-rg) 동작: 손잡이, 막대 누르기, 칠하기. onCommit은 손을 뗐을 때(change)와 막대를 눌렀을 때 호출
+  function losRgBind(rg, onCommit) {
+    var a = rg.querySelector(".rg-a"), b2 = rg.querySelector(".rg-b"), lo = +rg.dataset.lo, hi = +rg.dataset.hi;
     var paint = function () {
       var y0 = +a.value, y1 = +b2.value, on = rg.querySelector(".rg-on");
       on.style.left = "calc(11px + (100% - 22px) * " + ((y0 - lo) / (hi - lo)).toFixed(4) + ")";
@@ -4134,9 +4129,29 @@
       i.addEventListener("click", function () {
         var y = +i.dataset.y, t = Math.abs(y - a.value) <= Math.abs(y - b2.value) && y <= +b2.value ? a : b2;
         if (t === b2 && y < +a.value) t = a;
-        t.value = y; fix({ target: t });
+        t.value = y; fix({ target: t }); if (onCommit) onCommit(+a.value, +b2.value);
       });
     });
+    if (onCommit) { a.addEventListener("change", function () { onCommit(+a.value, +b2.value); }); b2.addEventListener("change", function () { onCommit(+a.value, +b2.value); }); }
+    paint();
+    return { a: a, b: b2, paint: paint };
+  }
+  function losPopOpen(btn) {
+    if (losPop) { losPopClose(false); return; }
+    var R = bioLosRange(), YS = bioLosYears();
+    var wrap = document.createElement("div");   // 화면 가운데 대화상자(배경 어둡게)
+    wrap.className = "dd-layer sheet-mode dlg los-layer";
+    wrap.innerHTML = '<div class="dd-scrim"></div><div class="dd-panel los-pop" role="dialog" aria-modal="true" aria-label="상장 연도 범위"><div class="lp-title">상장 연도 범위</div>' + bioLosSlider(R, YS) +
+      '<div class="lp-btns"><button type="button" class="lp-cancel">취소</button><button type="button" class="lp-ok">확인</button></div></div>';
+    document.body.appendChild(wrap);
+    var panel = wrap.querySelector(".dd-panel");
+    btn.setAttribute("aria-expanded", "true");
+    losPop = { btn: btn, wrap: wrap };
+    overlayOpen(function () { losPopClose(false); });
+    var scrim = wrap.querySelector(".dd-scrim");
+    if (scrim) scrim.addEventListener("click", function () { losPopClose(true); });
+    panel.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); losPopClose(true); } });
+    var rg = panel.querySelector(".los-rg"), hs = losRgBind(rg), a = hs.a, b2 = hs.b;
     panel.querySelector(".lp-cancel").addEventListener("click", function () { losPopClose(true); });
     panel.querySelector(".lp-ok").addEventListener("click", function () {
       bioState.losY = [+a.value, +b2.value];
@@ -4144,7 +4159,7 @@
       bioLosRedraw();
       var nb = document.querySelector('.bfilt [data-losq="cust"]'); if (nb) nb.focus({ preventScroll: true });
     });
-    paint();
+    hs.paint();
     a.focus({ preventScroll: true });
   }
   function bioLosRedraw() {

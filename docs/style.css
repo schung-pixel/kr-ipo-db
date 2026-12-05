@@ -2103,3 +2103,6 @@ table.mini.actop th:last-child, table.mini.actop td:last-child { width: 1%; whit
 .cffoot .cf-done { flex: 2; background: #005BAC; border-color: #005BAC; color: #fff; font-weight: 700; }
 :root[data-theme="dark"] .cffoot .cf-done { background: #2F7FD0; border-color: #2F7FD0; }
 .stabs-row { display: contents; }   /* PC: 감싼 상자 없이 기존 배치 그대로 */
+/* 바이오 기간 시트: 연도 범위 슬라이더 상시 + 빠른 선택(2026-12-05 시안 2) */
+.cf-rg { margin: 2px 0 4px; }
+.cf-rg .los-rg .rg-t { font-size: 15px; font-weight: 700; }
