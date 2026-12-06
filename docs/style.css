@@ -2262,6 +2262,23 @@ table thead th, table.mini.scg thead th:first-child, .mini.fin thead th:first-ch
   nav.pager a[data-tab="bio"] > i { margin-right: -4px; }
 }
 
+/* 핵심 지표 하위 탭(2026-12-07) */
+.stat-page[data-st="kp"] .sg.g-kp, .bio-page[data-st="kp"] .sg.g-kp { display: grid; }
+
+/* 테마: 단일 원형 버튼(2026-12-07 안1). 흰 바탕·테두리·NH 블루 아이콘, 지금 모드 아이콘을 보여 줌 */
+header.top .tgl.one, header.top .tgl.one[data-on] { display: inline-flex; grid-template-columns: none; gap: 0; padding: 0; border: 0; border-radius: 999px; background: none; box-shadow: none; }
+header.top .tgl.one::before { display: none; }
+header.top .tgl.one .thb, header.top .tgl.one .thb:not([aria-pressed="true"]) { display: grid; place-items: center; width: var(--c-sm, 32px); height: var(--c-sm, 32px); padding: 0; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--accent); box-shadow: none; cursor: pointer; }
+header.top .tgl.one .thb svg { width: 16px; height: 16px; }
+header.top .tgl.one .thb { position: relative; }
+header.top .tgl.one .thb::after { content: ""; position: absolute; left: -4px; right: -4px; top: -4px; bottom: -4px; width: auto; height: auto; transform: none; border-radius: 8px; }   /* 원 바깥 모서리까지 터치 영역 */
+header.top .tgl.one .i-moon, header.top .tgl.one[data-on="dark"] .i-sun { display: none; }
+header.top .tgl.one[data-on="dark"] .i-moon { display: block; }
+@media (max-width: 719px) {
+  header.top .tgl.one .thb, header.top .tgl.one .thb:not([aria-pressed="true"]) { width: var(--c-big, 44px); height: var(--c-big, 44px); }
+  header.top .tgl.one .thb svg { width: 20px; height: 20px; }
+}
+
 /* ===== 간격 4px 배수 기준선(2026-12-06) =====
    이 줄 아래에 새로 쓰는 gap, padding, margin의 px 값은 4의 배수(4, 8, 12, 16, 24)로 씀. 위쪽 기존 규칙은 그대로 둠.
    ui_check.py의 spacing-scale 규칙이 이 줄 아래만 점검함. 부득이한 예외는 줄 끝에 sp-ok 주석 */

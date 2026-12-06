@@ -481,6 +481,7 @@
     setTabs(tab);
     hideTip();
     var switching = !!(view && view !== tab && !m && !mb);
+    if (view !== tab && !m) { if (tab === "stats") state.sTab = "kp"; if (tab === "bio") bioState.tab = "kp"; }   // 통계, 바이오에 들어오면 늘 핵심 지표부터
     if (switching) diagStart(view + ">" + tab);
     if (switching) navHold = Date.now() + 900;   // 화면을 바꾸는 동안 스크롤 위치가 잠깐 밀려도 아래 막대를 숨기지 않음
     if (!switching) syncDock(tab);   // 탭을 바꿀 때는 새 화면을 그리는 같은 프레임에서 바꿈(이전 화면이 잠깐 좁아지거나 넓어지는 현상 방지)
@@ -2346,7 +2347,7 @@
   // 표본 기준(공통): 5건 미만은 비우고, 5~9건은 흐리게(표본 n건) 표시합니다
   var MIN_N = 5, OK_N = 10, BIO_SECTOR = "바이오·제약";
   function lowN(n, html) { return n < MIN_N ? "-" : n < OK_N ? '<span class="lown" title="표본 ' + n + '건">' + html + "</span>" : html; }
-  var STAT_TABS = [["ov", "시장 추이"], ["px", "수요·가격"], ["af", "상장 후 성과"], ["ac", "공모 구조"], ["sc", "심사·정정"], ["tc", "기술특례"], ["uw", "주관사"]];
+  var STAT_TABS = [["kp", "핵심 지표"], ["ov", "시장 추이"], ["px", "수요·가격"], ["af", "상장 후 성과"], ["ac", "공모 구조"], ["sc", "심사·정정"], ["tc", "기술특례"], ["uw", "주관사"]];
   // 검색창 '통계로 이동' 항목: [이름, 탭, 패널 id, 찾는 말]
   var STAT_ITEMS = [
     ["핵심 지표", "", "st-score", "요약 올해 작년 동기 비교"],
@@ -2535,7 +2536,7 @@
         }).join("") + "</tbody></table>";
     }).join("");
     var sub = (rg.cur ? rg.Y + "년 1.1~" + md(rg.to) + ", " + rg.PY + "년 같은 기간과 비교" : rg.Y + "년, " + rg.PY + "년과 비교") + ". 비율과 중앙값은 스팩 제외";
-    return '<section class="panel score wide" id="st-score"><header><div><h2>핵심 지표</h2><p class="psub">' + esc(sub) + "</p></div></header>" +
+    return '<section class="panel sg g-kp score wide" id="st-score"><header><div><h2>핵심 지표</h2><p class="psub">' + esc(sub) + "</p></div></header>" +
       '<div class="pbody"><div class="scgs">' + groups + '</div><p class="snote">기준: 상장 지표는 상장일, 예심 지표는 청구일(결과가 나온 건만). 행을 누르면 해당 통계로 이동합니다. 기간을 연도로 고르면 그 연도와 전년을 비교합니다. 예심 승인율은 결과가 나온 청구 건 중 승인 비율, 기술특례 비중은 코스닥 상장 중 비율입니다.' + (sfOnlyUw() ? "" : " 예심 지표는 주관사 조건만 적용됩니다.") + "</p></div></section>";
   }
 
@@ -3135,10 +3136,10 @@
       afterPanel(byK, keys, labels, unit, W, H) + bucketPanel(deals) + uwPanel(deals, wf, wt) + schedPanel(wf, wt, W, H) + acp.amend + techPanel + floatPanel(deals, periodText, W, halfW, H) + acp.fee + "</div>";
     })();
     if (state.sTab === "fl") state.sTab = "ac";
-    var stab = STAT_TABS.some(function (t) { return t[0] === state.sTab; }) ? state.sTab : "ov";
+    var stab = STAT_TABS.some(function (t) { return t[0] === state.sTab; }) ? state.sTab : "kp";
     var stabs = '<div class="stabs" role="tablist" aria-label="통계 분류">' + STAT_TABS.map(function (t) {
       return '<button type="button" role="tab" data-st="' + t[0] + '" aria-selected="' + (t[0] === stab) + '">' + t[1] + "</button>"; }).join("") + "</div>";
-    setStatsHtml('<div class="content stat-page" data-st="' + stab + '">' + top + scorePanel() + '<div class="stabs-row"><div class="stabs-w">' + stabs + '</div><button type="button" class="cfbtn" aria-haspopup="dialog" aria-label="' + "통계 조건" + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b class="cfdot" aria-hidden="true"></b></button></div>' +
+    setStatsHtml('<div class="content stat-page" data-st="' + stab + '">' + top + '<div class="stabs-row"><div class="stabs-w">' + stabs + '</div><button type="button" class="cfbtn" aria-haspopup="dialog" aria-label="' + "통계 조건" + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b class="cfdot" aria-hidden="true"></b></button></div>' + scorePanel() +
       '<section class="panel sg g-ov wide" id="st-trend"><header><div><h2>' + (unit === "year" ? "연도별" : unit === "quarter" ? "분기별" : "월별") + " 상장 추이</h2>" + "</div>" +
       segBtns("data-m", [["count", "건수"], ["amount", "공모액"]], isAmt ? "amount" : "count") + '</header><div class="pbody chart zoomable">' + legend1 + svg1 +
       '<details class="tv"><summary>표로 보기</summary>' + tbl1 + "</details></div></section>" +
@@ -3949,7 +3950,7 @@
     bindGsearch();
   }
   // ================================================================ 바이오 탭(통계 탭과 같은 틀: 핵심 지표 표, 주제 탭, 맨 위 검색)
-  var BIO_TABS = [["rv", "예심"], ["vl", "밸류에이션"], ["gr", "공모·성과"], ["ls", "명단"], ["fl", "철회·미승인"]];
+  var BIO_TABS = [["kp", "핵심 지표"], ["rv", "예심"], ["vl", "밸류에이션"], ["gr", "공모·성과"], ["ls", "명단"], ["fl", "철회·미승인"]];
   var BIO_ITEMS = [
     ["핵심 지표", "", "bio-score", "요약 통과율 비교 직전 기간"],
     ["예심 결과와 심사기간", "rv", "bio-res", "예심 결과 승인 철회 미승인 통과율 연도별 심사기간 소요일 기간"],
@@ -4070,7 +4071,7 @@
             '</td><td class="num dv ' + sg + '">' + dv + "</td></tr>";
         }).join("") + "</tbody></table>";
     }).join("");
-    return '<section class="panel score" id="bio-score"><header><div><h2>핵심 지표</h2><p class="psub">' + bioLosText(R) + "과 직전 " + len + "년 비교. 예심은 청구 연도, 해외 L/O와 밸류에이션은 상장 연도 기준</p></div></header>" +
+    return '<section class="panel sg g-kp score" id="bio-score"><header><div><h2>핵심 지표</h2><p class="psub">' + bioLosText(R) + "과 직전 " + len + "년 비교. 예심은 청구 연도, 해외 L/O와 밸류에이션은 상장 연도 기준</p></div></header>" +
       '<div class="pbody"><div class="scgs bscgs">' + groups + '</div><p class="snote">행을 누르면 해당 통계로 이동합니다. 기간은 위의 기간 칩(3년, 5년, 10년, 전체, 직접입력)으로 바꾸며 바이오 화면의 모든 카드에 적용됩니다. 5건 미만인 값은 비웁니다. 흑자 전환은 증권신고서 추정 손익의 흑자 전환 연도에서 상장 연도를 뺀 값입니다.</p></div></section>';
   }
   // ---- 상장 당시 개발단계 × 기술이전(점 하나 = 회사 1곳). 상장 연도 기준, 상장 예정 회사는 최근 시기에 넣음
@@ -4338,7 +4339,7 @@
     var wide = window.innerWidth > 1060;
     var W = Math.max(300, Math.min(app.clientWidth - 40, 1220)), H = W < 500 ? 240 : 270;
     if (wide) W = Math.round((Math.min(app.clientWidth, 1792) - 16) / 2.15) - 38;   // PC: 오른쪽 칸(왼쪽 명단 1.15 : 오른쪽 1) 폭
-    var tab = BIO_TABS.some(function (t) { return t[0] === bioState.tab; }) ? bioState.tab : "rv";
+    var tab = BIO_TABS.some(function (t) { return t[0] === bioState.tab; }) ? bioState.tab : "kp";
     if (wide && (tab === "ls" || tab === "fl")) tab = "rv";
 
     // 1) 연도별 예비심사 결과
@@ -4419,7 +4420,7 @@
       return '<button type="button" role="tab" data-st="' + t[0] + '" class="t-' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + t[1] + "</button>"; }).join("") + "</div>";
     var bfilt = '<div class="sfilters glass bfilt" role="group" aria-label="바이오 기간"><span class="fl-t">기간</span>' + bioLosCtl(bioLosRange(), bioLosYears()) + "</div>";
     app.innerHTML = '<div class="content bio-page" data-st="' + tab + '">' + bfilt +
-      '<div class="bio-cols"><div class="bio-r">' + bioScorePanel() + bioLosPanel() + '<div class="stabs-row"><div class="stabs-w">' + stabs + '</div><button type="button" class="cfbtn" aria-haspopup="dialog" aria-label="' + "바이오 기간" + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b class="cfdot" aria-hidden="true"></b></button></div>' +
+      '<div class="bio-cols"><div class="bio-r">' + bioLosPanel() + '<div class="stabs-row"><div class="stabs-w">' + stabs + '</div><button type="button" class="cfbtn" aria-haspopup="dialog" aria-label="' + "바이오 기간" + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b class="cfdot" aria-hidden="true"></b></button></div>' + bioScorePanel() +
       '<section class="panel sg g-rv wide" id="bio-res"><header><div><h2>예심 결과와 심사기간</h2><p class="psub">기준: 청구 연도, ' + bioLosText(BR) + ". 청구 " + A.length + "건" +
       (rvv === "res" ? ", 연도별 결과와 통과율" : ", 청구부터 결과까지 일수의 연도별 중앙값(연도별 표본이 적어 흔들림에 주의)") + "</p></div>" +
       segBtns("data-brv", [["res", "결과"], ["days", "심사기간"]], rvv) + "</header>" +
@@ -4795,15 +4796,17 @@
   function paintTheme() {
     var dark = isDark();
     tgl.setAttribute("data-on", dark ? "dark" : "light");
-    tgl.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String((b.dataset.t === "dark") === dark)); });
+    var tb = tgl.querySelector("button");
+    if (tb) { tb.setAttribute("aria-label", dark ? "라이트 모드로 전환" : "다크 모드로 전환"); tb.title = dark ? "다크 모드(누르면 라이트)" : "라이트 모드(누르면 다크)"; }
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", dark ? "#0C1624" : "#EEF4FA");
   }
   try { var savedTheme = localStorage.getItem("ipo-db-theme"); if (savedTheme) root.setAttribute("data-theme", savedTheme); } catch (e) { /* 무시 */ }
   tgl.querySelectorAll("button").forEach(function (b) {
     b.addEventListener("click", function () {
-      root.setAttribute("data-theme", b.dataset.t);
-      try { localStorage.setItem("ipo-db-theme", b.dataset.t); } catch (e) { /* 무시 */ }
+      var t = isDark() ? "light" : "dark";
+      root.setAttribute("data-theme", t);
+      try { localStorage.setItem("ipo-db-theme", t); } catch (e) { /* 무시 */ }
       paintTheme();
     });
   });
@@ -4835,7 +4838,7 @@
     data.deals = (j.deals || []).concat(j.approvals || []);
     indexCorps();
     var upd = document.getElementById("upd"), ga = (j.generated_at || j.last_list_date || "").slice(0, 10);
-    if (upd && ga) { upd.textContent = ga.replace(/-/g, ".") + " 업데이트"; upd.title = "DART 공시 " + (j.last_list_date || "-") + (j.kind_as_of ? " · KIND " + j.kind_as_of : "") + " 기준"; }
+    if (upd && ga) { upd.textContent = ga.replace(/-/g, ".") + " 기준"; upd.title = "DART 공시 " + (j.last_list_date || "-") + (j.kind_as_of ? " · KIND " + j.kind_as_of : "") + " 기준"; }
     if (document.getElementById("asof")) document.getElementById("asof").textContent = "DART 기준 " + (j.last_list_date || "-") + (j.kind_as_of ? " · KIND " + j.kind_as_of : "") + " · IPO " + nIpo + "건" + (nAp ? " · 예심 승인 " + nAp + "건" : "");
     route();
   }).catch(function () {
@@ -4928,7 +4931,7 @@
     el.classList.toggle("is-scrolled", on);
   }, true);
   // ---- 점검 기록(탭 전환 순간 막대 상태): 로고를 빠르게 세 번 누르면 최근 기록을 보여 줍니다.
-  var APP_VER = "v223", diagLog = [];
+  var APP_VER = "v224", diagLog = [];
   try { diagLog = JSON.parse(localStorage.getItem("ipo-diag") || "[]"); } catch (e) { diagLog = []; }
   function diagState() {
     var pg = document.querySelector("nav.pager"), sr = document.querySelector("#app .stabs-row, #app .stabs-w"), sb = document.querySelector("#app .srow");
@@ -4970,7 +4973,8 @@
     });
   })();
   var lastSY = window.scrollY || 0, stTick = false;
-  function setNavUp(on) { if (ROOT.classList.contains("nav-up") !== on) ROOT.classList.toggle("nav-up", on); }
+  function setNavUp(on) { on = false;   // 2026-12-07: 스크롤해도 아래 막대를 숨기지 않음
+    if (ROOT.classList.contains("nav-up") !== on) ROOT.classList.toggle("nav-up", on); }
   window.addEventListener("scroll", function () {
     if (stTick) return;
     stTick = true;

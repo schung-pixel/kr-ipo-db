@@ -144,7 +144,7 @@ CHECK_JS = r"""
     const r = e.getBoundingClientRect(), d = [44, 32];
     if (!(d.some(x => Math.abs(r.width - x) <= 1) && Math.abs(r.width - r.height) <= 1)) out.push(['size-scale', label(e) + ' 원형 버튼 ' + (e.className || e.tagName).toString().slice(0, 20) + ' ' + r.width.toFixed(1) + '×' + r.height.toFixed(1) + '(44 또는 32여야 함)']);
   });
-  document.querySelectorAll('.lseg, .stabs-w, header.top nav.tabs, nav.pager, .seg, header.top .tgl').forEach(e => {
+  document.querySelectorAll('.lseg, .stabs-w, header.top nav.tabs, nav.pager, .seg, header.top .tgl:not(.one)').forEach(e => {
     if (!vis(e) || e.closest('.cf-panel, .cfchips')) return;
     const h = e.getBoundingClientRect().height, big = e.matches('.lseg, .stabs-w, header.top nav.tabs, nav.pager');
     if (Math.abs(h - (big ? 44 : 32)) > 1) out.push(['size-scale', label(e) + ' 막대 ' + (e.className || e.tagName).toString().slice(0, 20) + ' 높이 ' + h.toFixed(1) + '(' + (big ? 44 : 32) + '이어야 함)']);
