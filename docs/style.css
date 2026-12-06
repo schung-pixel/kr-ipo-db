@@ -2243,6 +2243,18 @@ table thead th, table.mini.scg thead th:first-child, .mini.fin thead th:first-ch
 /* 카드 선택 막대: 첫 배치는 애니메이션 없이 */
 .seg.nt::before { transition: none !important; }
 
+/* 휴대폰 아래 막대 플랫화(2026-12-06 안1): 그림자 없음, 검색창은 하위 탭 막대와 같은 바탕·테두리, 원형 버튼은 흰 바탕·NH 블루 아이콘 */
+@media (max-width: 719px) {
+  nav.pager, .stat-page .stabs-w, .bio-page .stabs-w, #app .srow .sbox, #app .srow .xb, #app .srow > .fbtn, .cfbtn { box-shadow: none; }
+  #app .srow .sbox { background: none; }
+  #app .srow .search { background-color: color-mix(in srgb, var(--surface) 95%, transparent); background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: none; }
+  #app .srow .search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  #app .srow > .fbtn, #app .srow > .fbtn.on, #app .srow > .fbtn.open, .cfbtn,
+  :root[data-theme="dark"] #app .srow > .fbtn, :root[data-theme="dark"] #app .srow > .fbtn.on, :root[data-theme="dark"] #app .srow > .fbtn.open, :root[data-theme="dark"] .cfbtn {
+    background: var(--surface); background-image: none; color: var(--accent); border: 1px solid var(--line); box-shadow: none; }
+  .cfbtn .cfdot, :root[data-theme="dark"] .cfbtn .cfdot { box-shadow: 0 0 0 2px var(--surface); }
+}
+
 /* ===== 간격 4px 배수 기준선(2026-12-06) =====
    이 줄 아래에 새로 쓰는 gap, padding, margin의 px 값은 4의 배수(4, 8, 12, 16, 24)로 씀. 위쪽 기존 규칙은 그대로 둠.
    ui_check.py의 spacing-scale 규칙이 이 줄 아래만 점검함. 부득이한 예외는 줄 끝에 sp-ok 주석 */
