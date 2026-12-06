@@ -2226,6 +2226,11 @@ table thead th, table.mini.scg thead th:first-child, .mini.fin thead th:first-ch
   .rvm, .wgrp > .more .rvm, .rvgrp li.more .rvm, .dtable .dgrp .more .rvm { min-height: 44px; padding-top: 0; padding-bottom: 0; }
 }
 
+/* ---- 선택 알약과 글자색 맞춤(2026-12-06): 알약이 떠나는 쪽 글자는 바로 흐린 색으로, 알약이 도착하는 쪽 글자는 알약이 닿을 즈음(약 .1초 뒤) 흰색으로.
+   예전에는 흰 글자가 밝은 막대 위에서 천천히 바뀌어 탭 이름이 잠깐 사라진 것처럼 보였음 */
+.stabs button, .lseg button, nav.pager a { transition: background-color var(--t-fast), border-color var(--t-fast); }
+.stabs button[aria-selected="true"], .lseg button.on, nav.pager a[aria-current="true"] { transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast) calc(var(--t-fast) * .7); }
+
 /* ===== 간격 4px 배수 기준선(2026-12-06) =====
    이 줄 아래에 새로 쓰는 gap, padding, margin의 px 값은 4의 배수(4, 8, 12, 16, 24)로 씀. 위쪽 기존 규칙은 그대로 둠.
    ui_check.py의 spacing-scale 규칙이 이 줄 아래만 점검함. 부득이한 예외는 줄 끝에 sp-ok 주석 */
