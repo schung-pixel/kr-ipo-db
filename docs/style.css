@@ -2231,6 +2231,15 @@ table thead th, table.mini.scg thead th:first-child, .mini.fin thead th:first-ch
 .stabs button, .lseg button, nav.pager a { transition: background-color var(--t-fast), border-color var(--t-fast); }
 .stabs button[aria-selected="true"], .lseg button.on, nav.pager a[aria-current="true"] { transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast) calc(var(--t-fast) * .7); }
 
+/* ---- 휴대폰 하단 떠 있는 막대 깜빡임 대응(2026-12-06): 탭을 바꿔 화면 내용이 통째로 바뀔 때 하단 화면 탭과 하위 탭 막대가 함께 잠깐 사라지는 현상.
+   막대 뒤 흐림(backdrop-filter)이 내용 교체 중 다시 그려지며 비는 것으로 보고, 하단 막대는 흐림을 쓰지 않고 배경을 조금 더 짙게 함. 막대 층은 고정(will-change) */
+@media (max-width: 719px) {
+  nav.pager { background: color-mix(in srgb, var(--surface) 94%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #app .srow .sbox { background: color-mix(in srgb, var(--surface) 96%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .stat-page .stabs-w, .bio-page .stabs-w { background: color-mix(in srgb, var(--surface) 95%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  nav.pager, #app .srow, .stat-page .stabs-row, .bio-page .stabs-row { will-change: transform; }
+}
+
 /* ===== 간격 4px 배수 기준선(2026-12-06) =====
    이 줄 아래에 새로 쓰는 gap, padding, margin의 px 값은 4의 배수(4, 8, 12, 16, 24)로 씀. 위쪽 기존 규칙은 그대로 둠.
    ui_check.py의 spacing-scale 규칙이 이 줄 아래만 점검함. 부득이한 예외는 줄 끝에 sp-ok 주석 */
