@@ -481,6 +481,7 @@
     setTabs(tab);
     hideTip();
     var switching = !!(view && view !== tab && !m && !mb);
+    if (switching) diagStart(view + ">" + tab);
     if (switching) navHold = Date.now() + 900;   // 화면을 바꾸는 동안 스크롤 위치가 잠깐 밀려도 아래 막대를 숨기지 않음
     if (!switching) syncDock(tab);   // 탭을 바꿀 때는 새 화면을 그리는 같은 프레임에서 바꿈(이전 화면이 잠깐 좁아지거나 넓어지는 현상 방지)
     if (!data) return;
@@ -4923,6 +4924,48 @@
     if (on) el.style.setProperty("--tw", tb.offsetWidth + "px");
     el.classList.toggle("is-scrolled", on);
   }, true);
+  // ---- 점검 기록(탭 전환 순간 막대 상태): 로고를 빠르게 세 번 누르면 최근 기록을 보여 줍니다.
+  var APP_VER = "v220", diagLog = [];
+  try { diagLog = JSON.parse(localStorage.getItem("ipo-diag") || "[]"); } catch (e) { diagLog = []; }
+  function diagState() {
+    var pg = document.querySelector("nav.pager"), sr = document.querySelector("#app .stabs-row, #app .stabs-w"), sb = document.querySelector("#app .srow");
+    function one(el) {
+      if (!el) return "-";
+      var r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+      return Math.round(r.top) + "/" + Math.round(r.height) + (cs.display === "none" ? "/none" : "") + (cs.visibility !== "visible" ? "/hid" : "") + (cs.opacity !== "1" ? "/o" + cs.opacity : "") + (cs.transform !== "none" ? "/t" : "");
+    }
+    var vv = window.visualViewport, ae = document.activeElement;
+    return "cls=" + ROOT.className + " pg=" + one(pg) + " sub=" + one(sr) + " srch=" + one(sb) + " y=" + Math.round(window.scrollY) + " ih=" + window.innerHeight + " vh=" + (vv ? Math.round(vv.height) : "-") + " ae=" + (ae ? ae.tagName : "-");
+  }
+  function diagStart(label) {
+    var t0 = performance.now(), last = t0, prev = "", rec = { v: APP_VER, at: new Date().toISOString().slice(11, 19), tab: label, ua: /Android/.test(navigator.userAgent) ? "A" : "o", sa: window.matchMedia("(display-mode: standalone)").matches ? "PWA" : "web", ev: [] };
+    var lt = [];
+    try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { lt.push(Math.round(e.startTime - t0) + ":" + Math.round(e.duration)); }); }).observe({ entryTypes: ["longtask"] }); } catch (e) {}
+    function tick(now) {
+      var st = diagState(), gap = now - last;
+      if (st !== prev || gap > 50) rec.ev.push(Math.round(now - t0) + (gap > 50 ? " gap" + Math.round(gap) : "") + " " + st);
+      prev = st; last = now;
+      if (now - t0 < 1500 && rec.ev.length < 40) requestAnimationFrame(tick);
+      else { rec.lt = lt.join(","); diagLog.unshift(rec); diagLog = diagLog.slice(0, 6); try { localStorage.setItem("ipo-diag", JSON.stringify(diagLog)); } catch (e) {} }
+    }
+    requestAnimationFrame(tick);
+  }
+  (function () {
+    var n = 0, t = 0;
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest || !e.target.closest("header.top .brand")) return;
+      var now = Date.now(); n = now - t < 700 ? n + 1 : 1; t = now;
+      if (n < 3) return;
+      n = 0;
+      var txt = "IPO Tracker " + APP_VER + "\n" + diagLog.map(function (r) { return JSON.stringify(r); }).join("\n");
+      var box = document.createElement("div");
+      box.style.cssText = "position:fixed;inset:0;z-index:9999;background:var(--surface,#fff);color:var(--text,#111);padding:12px;overflow:auto;font:11px/1.45 monospace;white-space:pre-wrap;word-break:break-all";
+      var bar = document.createElement("div"); bar.style.cssText = "display:flex;gap:8px;margin-bottom:8px";
+      ["복사", "닫기"].forEach(function (nm) { var b = document.createElement("button"); b.type = "button"; b.textContent = nm; b.style.cssText = "height:44px;padding:0 18px;font:600 14px sans-serif"; b.onclick = function () { if (nm === "닫기") box.remove(); else { try { navigator.clipboard.writeText(txt); b.textContent = "복사됨"; } catch (e) {} } }; bar.appendChild(b); });
+      var pre = document.createElement("div"); pre.textContent = txt;
+      box.appendChild(bar); box.appendChild(pre); document.body.appendChild(box);
+    });
+  })();
   var lastSY = window.scrollY || 0, stTick = false;
   function setNavUp(on) { if (ROOT.classList.contains("nav-up") !== on) ROOT.classList.toggle("nav-up", on); }
   window.addEventListener("scroll", function () {
