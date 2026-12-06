@@ -4931,7 +4931,7 @@
     el.classList.toggle("is-scrolled", on);
   }, true);
   // ---- 점검 기록(탭 전환 순간 막대 상태): 로고를 빠르게 세 번 누르면 최근 기록을 보여 줍니다.
-  var APP_VER = "v224", diagLog = [];
+  var APP_VER = "v225", diagLog = [];
   try { diagLog = JSON.parse(localStorage.getItem("ipo-diag") || "[]"); } catch (e) { diagLog = []; }
   function diagState() {
     var pg = document.querySelector("nav.pager"), sr = document.querySelector("#app .stabs-row, #app .stabs-w"), sb = document.querySelector("#app .srow");

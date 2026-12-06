@@ -2271,12 +2271,13 @@ header.top .tgl.one::before { display: none; }
 header.top .tgl.one .thb, header.top .tgl.one .thb:not([aria-pressed="true"]) { display: grid; place-items: center; width: var(--c-sm, 32px); height: var(--c-sm, 32px); padding: 0; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--accent); box-shadow: none; cursor: pointer; }
 header.top .tgl.one .thb svg { width: 16px; height: 16px; }
 header.top .tgl.one .thb { position: relative; }
-header.top .tgl.one .thb::after { content: ""; position: absolute; left: -4px; right: -4px; top: -4px; bottom: -4px; width: auto; height: auto; transform: none; border-radius: 8px; }   /* 원 바깥 모서리까지 터치 영역 */
+header.top .tgl.one .thb::after { content: ""; position: absolute; left: -4px; right: -4px; top: -4px; bottom: -4px; width: auto; height: auto; transform: none; border-radius: 0; }   /* 원 바깥 모서리까지 터치 영역 */
 header.top .tgl.one .i-moon, header.top .tgl.one[data-on="dark"] .i-sun { display: none; }
 header.top .tgl.one[data-on="dark"] .i-moon { display: block; }
+/* 휴대폰 헤더(2026-12-07): 테마 버튼 32px(터치 영역은 ::after로 44px), 빈 둘째 줄 간격을 없애 제목 위아래 여백을 12px로 같게 */
 @media (max-width: 719px) {
-  header.top .tgl.one .thb, header.top .tgl.one .thb:not([aria-pressed="true"]) { width: var(--c-big, 44px); height: var(--c-big, 44px); }
-  header.top .tgl.one .thb svg { width: 20px; height: 20px; }
+  header.top { row-gap: 0; margin-top: 12px; padding-bottom: 10px; }
+  header.top .tgl.one .thb::after { left: -7px; right: -7px; top: -7px; bottom: -7px; }
 }
 
 /* ===== 간격 4px 배수 기준선(2026-12-06) =====
