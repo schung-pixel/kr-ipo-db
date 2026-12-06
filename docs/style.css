@@ -2255,6 +2255,13 @@ table thead th, table.mini.scg thead th:first-child, .mini.fin thead th:first-ch
   .cfbtn .cfdot, :root[data-theme="dark"] .cfbtn .cfdot { box-shadow: 0 0 0 2px var(--surface); }
 }
 
+/* 휴대폰 하단 탭: 항목 폭을 내용 + 같은 좌우 여백으로 나눠 양 끝 여백을 맞춤, 바이오 플라스크 아이콘의 빈 오른쪽만큼 글자 간격 보정(2026-12-07) */
+@media (max-width: 719px) {
+  nav.pager { grid-template-columns: repeat(4, auto); justify-content: stretch; }
+  nav.pager a { min-width: 0; }
+  nav.pager a[data-tab="bio"] > i { margin-right: -4px; }
+}
+
 /* ===== 간격 4px 배수 기준선(2026-12-06) =====
    이 줄 아래에 새로 쓰는 gap, padding, margin의 px 값은 4의 배수(4, 8, 12, 16, 24)로 씀. 위쪽 기존 규칙은 그대로 둠.
    ui_check.py의 spacing-scale 규칙이 이 줄 아래만 점검함. 부득이한 예외는 줄 끝에 sp-ok 주석 */
