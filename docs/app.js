@@ -472,7 +472,7 @@
       slot.innerHTML = "";
     }
   }
-  var routeSeq = 0;
+  var routeSeq = 0, navHold = 0;
   function route() {
     if (typeof setNavUp === "function") setNavUp(false);
     var h = curPath();
@@ -481,6 +481,7 @@
     setTabs(tab);
     hideTip();
     var switching = !!(view && view !== tab && !m && !mb);
+    if (switching) navHold = Date.now() + 900;   // 화면을 바꾸는 동안 스크롤 위치가 잠깐 밀려도 아래 막대를 숨기지 않음
     if (!switching) syncDock(tab);   // 탭을 바꿀 때는 새 화면을 그리는 같은 프레임에서 바꿈(이전 화면이 잠깐 좁아지거나 넓어지는 현상 방지)
     if (!data) return;
     if (m) {
@@ -4930,6 +4931,7 @@
     requestAnimationFrame(function () {
       stTick = false;
       var y = window.scrollY || 0, dy = y - lastSY, ae = document.activeElement;
+      if (Date.now() < navHold) { setNavUp(false); lastSY = y; return; }
       var top = document.querySelector("header.top"), lim = top ? top.offsetHeight + 120 : 200;
       if (y < lim) setNavUp(false);
       else if (dy > 6 && !(ae && ae.classList && ae.classList.contains("search"))) setNavUp(true);

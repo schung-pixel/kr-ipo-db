@@ -1,6 +1,6 @@
 "use strict";
 // 앱 파일을 바꾸면 VERSION을 올려 이전 캐시를 비웁니다.
-var VERSION = "v218";
+var VERSION = "v219";
 var SHELL = "ipo-shell-" + VERSION;
 var DATA = "ipo-data";
 var FILES = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest",
@@ -36,12 +36,18 @@ self.addEventListener("fetch", function (e) {
     }).catch(function () { return caches.match(req); }));
     return;
   }
-  // 앱 파일은 캐시를 먼저 쓰고 뒤에서 갱신
+  // 앱 파일은 네트워크 우선(최대 2.5초), 느리거나 오프라인이면 캐시 사용: 설치형 앱이 옛 판에 머물지 않게 함
   e.respondWith(caches.match(req).then(function (hit) {
-    var net = fetch(req).then(function (res) {
+    var net = fetch(req, { cache: "no-cache" }).then(function (res) {
       if (res.ok) { var copy = res.clone(); caches.open(SHELL).then(function (c) { c.put(req, copy); }); }
       return res;
-    }).catch(function () { return hit; });
-    return hit || net;
+    });
+    if (!hit) return net;
+    return new Promise(function (resolve) {
+      var done = false;
+      var t = setTimeout(function () { if (!done) { done = true; resolve(hit); } }, 2500);
+      net.then(function (res) { if (!done) { done = true; clearTimeout(t); resolve(res); } },
+               function () { if (!done) { done = true; clearTimeout(t); resolve(hit); } });
+    });
   }));
 });
