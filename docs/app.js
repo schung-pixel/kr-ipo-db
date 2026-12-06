@@ -665,6 +665,8 @@
     nb = nb && nb.nextElementSibling;
     if (nb && nb.classList.contains("dd")) nb.focus({ preventScroll: true });
   }
+  // 닫을 때 0.15초 동안 투명해진 뒤 지움(시트·팝업·말풍선 공통). 모션 줄이기에서는 전환이 없어 바로 사라짐
+  function fadeOut(el) { el.classList.add("out"); setTimeout(function () { el.remove(); }, 150); }
   function ddClose(refocus) {
     var o = ddOpen; if (!o) return;
     ddOpen = null;
@@ -672,8 +674,8 @@
     o.btn.setAttribute("aria-expanded", "false"); o.btn.classList.remove("open"); o.btn.removeAttribute("aria-controls");
     if (o.mobile) {
       o.wrap.classList.add("closing");
-      setTimeout(function () { o.wrap.remove(); }, 180);
-    } else o.wrap.remove();
+      setTimeout(function () { o.wrap.remove(); }, 150);
+    } else fadeOut(o.wrap);
     if (refocus && document.contains(o.btn)) o.btn.focus({ preventScroll: true });
   }
   // 바깥을 눌러 닫을 때는 그 클릭이 뒤의 행·버튼까지 가지 않게 막습니다.
@@ -848,7 +850,7 @@
     if (o.mobile) overlayDone();
     var btn = document.getElementById("f-menu");
     if (btn) { btn.setAttribute("aria-expanded", "false"); btn.classList.remove("open"); }
-    if (o.mobile) { o.wrap.classList.add("closing"); setTimeout(function () { o.wrap.remove(); }, 180); } else o.wrap.remove();
+    if (o.mobile) { o.wrap.classList.add("closing"); setTimeout(function () { o.wrap.remove(); }, 150); } else fadeOut(o.wrap);
     if (refocus && btn) btn.focus({ preventScroll: true });
   }
   document.addEventListener("pointerdown", function (e) {
@@ -927,7 +929,7 @@
   function cfClose(refocus) {
     var o = cfOpen; if (!o) return;
     cfOpen = null; overlayDone();
-    o.wrap.classList.add("closing"); setTimeout(function () { o.wrap.remove(); }, 180);
+    o.wrap.classList.add("closing"); setTimeout(function () { o.wrap.remove(); }, 150);
     var b = app.querySelector(".cfbtn"); if (b) { b.setAttribute("aria-expanded", "false"); if (refocus) b.focus({ preventScroll: true }); }
   }
   function cfDirty() {   // 기본값과 다르면 조건 버튼에 노란 점
@@ -1186,7 +1188,7 @@
     document.removeEventListener("pointerdown", o.out, true); document.removeEventListener("keydown", o.key, true);
     window.removeEventListener("resize", o.rs); window.removeEventListener("scroll", o.rs, true);
     o.btn.setAttribute("aria-expanded", "false"); o.btn.classList.remove("on");
-    o.wrap.remove();
+    fadeOut(o.wrap);
     if (refocus && document.contains(o.btn)) o.btn.focus({ preventScroll: true });
   }
   function infoOpen(btn) {
@@ -1807,10 +1809,15 @@
     return '<div class="bandviz"><div class="label">희망 밴드와 확정가</div>' + svg + '<p class="cap">' + cap + "</p></div>";
   }
 
+  var sheetOutT = 0;
+  function sheetOutDone() { clearTimeout(sheetOutT); sheetOutT = 0; sheet.classList.remove("out"); shade.classList.remove("out"); }
   function closeSheet() {
-    if (sheet.hidden) return;
-    sheet.hidden = true; shade.hidden = true; sheetId = null;
+    if (sheet.hidden || sheet.classList.contains("out")) return;
+    sheetId = null;
     document.documentElement.classList.remove("lock");
+    if (document.documentElement.classList.contains("dock")) { sheet.hidden = true; shade.hidden = true; return; }
+    sheet.classList.add("out"); shade.classList.add("out");   // 0.15초 페이드 뒤 숨김
+    sheetOutT = setTimeout(function () { sheet.hidden = true; shade.hidden = true; sheetOutDone(); }, 150);
   }
   // nav: 바이오 명단에서 연 경우 {sid, idx, len, prev, next} — 같은 카드를 그리되 앞뒤 이동만 바이오 명단 기준
   var SHEET_TABS = [["sum", "요약"], ["st", "공모 구조"], ["fin", "재무·보호예수"], ["bio", "신약 개발"], ["dis", "공시·인수인"]], sheetTab = "sum";
@@ -1848,6 +1855,7 @@
   })();
   function openSheet(id, nav) {
     var d = data.deals.filter(function (x) { return x.deal_id === id; })[0];
+    sheetOutDone();
     var wasOpen = !sheet.hidden;
     sheet.hidden = false; shade.hidden = false; sheetId = nav ? nav.sid : id;
     sheetTabsDraw(null);
@@ -3813,7 +3821,7 @@
   }, true);
   // 기술특례 평가 등급 행 → 포함 회사 시트
   var gradeGroups = { grp: {}, period: "" }, glayer = null;
-  function gradeClose() { if (!glayer) return; var l = glayer; glayer = null; l.classList.add("closing"); setTimeout(function () { l.remove(); }, 180); document.documentElement.classList.remove("lock"); }
+  function gradeClose() { if (!glayer) return; var l = glayer; glayer = null; l.classList.add("closing"); setTimeout(function () { l.remove(); }, 150); document.documentElement.classList.remove("lock"); }
   function gradeOpen(g) {
     var ds = (gradeGroups.grp[g] || []).slice().sort(function (a, b) { var x = lstOf(a).dt || "", y = lstOf(b).dt || ""; return x < y ? 1 : x > y ? -1 : 0; });
     if (!ds.length) return;
@@ -4099,7 +4107,7 @@
     losPop = null;
     overlayDone();
     o.btn.setAttribute("aria-expanded", "false");
-    o.wrap.classList.add("closing"); setTimeout(function () { o.wrap.remove(); }, 160);
+    o.wrap.classList.add("closing"); setTimeout(function () { o.wrap.remove(); }, 150);
     if (refocus && document.contains(o.btn)) o.btn.focus({ preventScroll: true });
   }
   // 연도 범위 슬라이더(.los-rg) 동작: 손잡이, 막대 누르기, 칠하기. onCommit은 손을 뗐을 때(change)와 막대를 눌렀을 때 호출
@@ -4560,7 +4568,7 @@
     if (o.mobile) overlayDone();
     var btn = app.querySelector('[data-bf="' + o.sc + '"]');
     if (btn) { btn.setAttribute("aria-expanded", "false"); btn.classList.remove("open"); }
-    if (o.mobile) { o.wrap.classList.add("closing"); setTimeout(function () { o.wrap.remove(); }, 180); } else o.wrap.remove();
+    if (o.mobile) { o.wrap.classList.add("closing"); setTimeout(function () { o.wrap.remove(); }, 150); } else fadeOut(o.wrap);
     if (refocus && btn) btn.focus({ preventScroll: true });
   }
   document.addEventListener("pointerdown", function (e) {
@@ -4708,6 +4716,7 @@
       prev: prev && function () { goPath("/bio/" + encodeURIComponent(prev.n)); }, next: next && function () { goPath("/bio/" + encodeURIComponent(next.n)); } };
     // 공모 건과 연결된 회사는 딜 목록과 똑같은 카드를 엽니다
     if (c && c.deal_id && data.deals.some(function (x) { return x.deal_id === c.deal_id; })) { openSheet(c.deal_id, nav); return; }
+    sheetOutDone();
     var wasOpen = !sheet.hidden;
     sheet.hidden = false; shade.hidden = false; sheetId = nav.sid;
     sheetTabsDraw(null);

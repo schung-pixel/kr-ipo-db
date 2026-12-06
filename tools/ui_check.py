@@ -166,6 +166,12 @@ async ([sel, indSel]) => {
 """
 
 
+STATE_JS = r"""(sel) => { const e = [...document.querySelectorAll(sel)].find(x => x.offsetParent && x.getBoundingClientRect().width > 8); if (!e) return null;
+  e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, Math.min(Math.max(r.top + r.height / 2, 8), innerHeight - 8)]; }"""
+STATE_SAMPLES = [("칩(.seg)", ".seg button:not([aria-pressed=true])"), ("하위 탭", ".stabs button:not([aria-selected=true])"), ("목록 구분", ".lseg button:not(.on)"),
+                 ("아이콘 버튼", ".xh .xb:not(.pinfo)"), ("필터 버튼", ".fbtn:not(.on)"), ("선택 상자", ".sel.dd:not(.on)"), ("카드", ".card:not(.picked):not(.focus)"), ("NH 강조 카드", ".card.focus:not(.picked)"), ("상단 탭", "header.top nav.tabs .tab:not([aria-current=true])")]
+BG_JS = "(sel) => { const e = [...document.querySelectorAll(sel)].find(x => x.offsetParent && x.getBoundingClientRect().width > 8); if (!e) return null; const s = getComputedStyle(e); return [s.backgroundColor, s.color, s.outlineStyle, s.outlineWidth, s.boxShadow]; }"
+
 DOCK_JS = r"""
 () => {
   const out = [];
@@ -279,6 +285,29 @@ async def run(widths, dark_widths, report):
                                 try: await pg.click('[%s="%s"]' % (at, v), timeout=1500)
                                 except Exception: continue
                                 await check("%s %s %s=%s" % (name, st, at, v))
+                async def states():   # 호버, 눌림, 포커스 표준(2026-12-06): 호버·눌림은 배경이 바뀌고 포커스는 2px 링
+                    for path in ("#/stats", "#/list"):
+                        await pg.goto(base + path); await pg.wait_for_timeout(1000)
+                        for name, sel in STATE_SAMPLES:
+                            pos = await pg.evaluate(STATE_JS, sel)
+                            if not pos: continue
+                            await pg.mouse.move(2, 2); await pg.wait_for_timeout(250)
+                            base_s = await pg.evaluate(BG_JS, sel)
+                            await pg.mouse.move(pos[0], pos[1]); await pg.wait_for_timeout(300)
+                            hov = await pg.evaluate(BG_JS, sel)
+                            await pg.mouse.down(); await pg.wait_for_timeout(300)
+                            prs = await pg.evaluate(BG_JS, sel)
+                            await pg.mouse.up(); await pg.mouse.move(2, 2); await pg.wait_for_timeout(250)
+                            if hov and base_s and hov[0] == base_s[0]: report[("state", "%s 호버에 배경 변화 없음" % name)].add(where(path))
+                            if prs and hov and prs[0] == hov[0]: report[("state", "%s 눌림이 호버와 같음" % name)].add(where(path))
+                            await pg.keyboard.press("Shift")
+                            await pg.evaluate("(s)=>{const e=[...document.querySelectorAll(s)].find(x=>x.offsetParent&&x.getBoundingClientRect().width>8); e&&e.focus();}", sel)
+                            await pg.wait_for_timeout(250)
+                            foc = await pg.evaluate(BG_JS, sel)
+                            ok = foc and ((foc[2] == "solid" and foc[3] in ("2px", "3px")) or "rgb(0, 91, 172)" in (foc[4] or "") or "rgb(77, 155, 230)" in (foc[4] or ""))
+                            if foc and not ok: report[("state", "%s 포커스 링이 2px 파란 링이 아님(outline %s %s)" % (name, foc[2], foc[3]))].add(where(path))
+                            await pg.evaluate("()=>document.activeElement&&document.activeElement.blur()")
+                if w == 1500 and scheme == "light": await states()
                 for path, name in (("#/cal", "일정"), ("#/list", "목록"), ("#/stats", "통계"), ("#/bio", "바이오")):
                     await pg.goto(base + path); await pg.wait_for_timeout(1200)
                     await check(name)
@@ -326,6 +355,34 @@ def color_token_check(report):
         for m in re.findall(r"#005BAC|#FDBA31", t, re.I):
             report[("color-token", "style.css %d행 %s → var(--nh-%s)" % (i, m.upper(), "blue" if m.upper() == "#005BAC" else "yellow"))].add("style.css")
 
+def value_standard_check(report, text=None):
+    """style.css 값 표준(2026-12-06): 겹침 5단(--z-*), 전환 3단(--t-*), 곡선 3종, 띄움 그림자 1종, 시트 모서리 20·작은 팝업 14"""
+    import re
+    css = text if text is not None else open(os.path.join(DOCS, "style.css"), encoding="utf-8").read()
+    css_nc = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), css, flags=re.S)
+    lines = css_nc.split("\n")
+    def add(i, msg): report[("value-standard", "style.css %d행 %s" % (i, msg))].add("style.css")
+    for i, line in enumerate(lines, 1):
+        for m in re.finditer(r"z-index:\s*(-?\d+)\s*[;}]", line):
+            if abs(int(m.group(1))) > 2: add(i, "z-index %s → var(--z-bar|top|sheet|pop|float)" % m.group(1))
+        for m in re.finditer(r"transition:[^;}]*", line):
+            if re.search(r"(?<![\w.-])\.?\d*\.\d+s\b", m.group(0)): add(i, "transition 시간을 var(--t-fast|panel|spring)로: " + m.group(0)[:60])
+        for m in re.finditer(r"animation:[^;}]*", line):
+            if re.search(r"(?<![\w.-])\.\d+s\b", m.group(0)) and "stflash" not in m.group(0): add(i, "animation 시간을 var(--t-*)로: " + m.group(0)[:60])
+        if "cubic-bezier" in line and not re.search(r"--(?:spring|stk-ease):", line): add(i, "곡선은 ease, var(--stk-ease), var(--spring) 중에서")
+        if re.search(r"box-shadow:\s*0 10px 26px|box-shadow:\s*0 12px 32px -12px", line): add(i, "띄움 그림자는 var(--sh-float)")
+    for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", css_nc):
+        sel, body = m.group(1).strip(), m.group(2)
+        ln = css_nc[:m.start(2)].count("\n") + 1
+        r = re.search(r"border-radius:\s*([^;]+);", body)
+        if not r: continue
+        v = r.group(1).strip()
+        is_sheet = re.search(r"(^|[\s,])(\.sheet|\.sheet-mode \.dd-panel|html\.dock #sheet|\.glist \.dd-panel)\s*($|,)", sel)
+        if is_sheet and "var(--r-sheet)" not in v:
+            add(ln, "시트 모서리는 var(--r-sheet)(20px): %s { border-radius: %s }" % (sel[:40], v))
+        if not is_sheet and re.search(r"(^|[\s,])(\.dd-panel|\.info-box|\.tip|\.gdd|\.dd-layer\.dlg \.dd-panel\.los-pop)\s*($|,)", sel) and "var(--r-pop)" not in v:
+            add(ln, "작은 팝업 모서리는 var(--r-pop)(14px): %s { border-radius: %s }" % (sel[:40], v))
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -335,6 +392,7 @@ def main():
     widths, dark = ([360, 1500], []) if a.quick else ([360, 390, 1100, 1500], [390, 1500])
     report = defaultdict(set)
     color_token_check(report)
+    value_standard_check(report)
     asyncio.run(run(widths, dark, report))
     if a.json:
         json.dump([{"kind": k, "detail": m, "where": sorted(v)} for (k, m), v in sorted(report.items())], open(a.json, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
