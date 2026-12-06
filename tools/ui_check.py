@@ -17,6 +17,7 @@
   row-height      한 줄에 놓인 컨트롤(검색 줄의 검색창, 필터, 내보내기 버튼 / 하위 탭 줄의 탭 막대, 조건 버튼)의 높이나 세로 중심이 1.5px 넘게 다름
   touch-target    휴대폰에서 ⓘ, 복사, CSV, 테마 토글의 터치 영역이 44px 미만(투명 확장 영역 포함, 맞닿은 이웃 컨트롤 쪽은 제외)
   motion          탭 막대(통계, 바이오 하위 탭, 상세 시트 탭, 목록 전환 버튼)의 선택 표시가 미끄러지지 않고 바로 바뀜(750ms 안에 8프레임 미만)
+  size-scale      원형 버튼 지름이 44, 32가 아니거나 막대(목록 구분, 하위 탭, 화면 탭 44 / 칩 막대, 토글 32) 높이가 표준과 1px 넘게 다름
   color-token     style.css에 #005BAC, #FDBA31을 직접 씀(var(--nh-blue), var(--nh-yellow)로 써야 함)
 
 사용법: python3 tools/ui_check.py [--quick] [--json 결과.json]
@@ -135,6 +136,17 @@ CHECK_JS = r"""
       if (bad) out.push(['touch-target', label(e) + ' ' + (e.className || e.tagName).toString().slice(0, 20) + ' 터치 영역 44px 미만(' + Math.round(r.width) + '×' + Math.round(r.height) + ')']);
     });
   }
+  // 11) 치수 표준(2026-12-06 확정): 원형 버튼 지름 44 또는 32, 막대 높이 44 또는 32
+  document.querySelectorAll('.fbtn, .cfbtn, .xa .xb, .sh-acts .xbtn, .cnav .xbtn, .bfbtn, .xh .xb, .pinfo.sinfo').forEach(e => {
+    if (!vis(e) || e.closest('.sbox, .cf-panel')) return;
+    const r = e.getBoundingClientRect(), d = [44, 32];
+    if (!(d.some(x => Math.abs(r.width - x) <= 1) && Math.abs(r.width - r.height) <= 1)) out.push(['size-scale', label(e) + ' 원형 버튼 ' + (e.className || e.tagName).toString().slice(0, 20) + ' ' + r.width.toFixed(1) + '×' + r.height.toFixed(1) + '(44 또는 32여야 함)']);
+  });
+  document.querySelectorAll('.lseg, .stabs-w, header.top nav.tabs, .seg, header.top .tgl').forEach(e => {
+    if (!vis(e) || e.closest('.cf-panel, .cfchips')) return;
+    const h = e.getBoundingClientRect().height, big = e.matches('.lseg, .stabs-w, header.top nav.tabs');
+    if (Math.abs(h - (big ? 44 : 32)) > 1) out.push(['size-scale', label(e) + ' 막대 ' + (e.className || e.tagName).toString().slice(0, 20) + ' 높이 ' + h.toFixed(1) + '(' + (big ? 44 : 32) + '이어야 함)']);
+  });
   return out;
 }
 """

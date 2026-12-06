@@ -2129,14 +2129,38 @@ table.mini.actop th:last-child, table.mini.actop td:last-child { width: 1%; whit
 /* 2. 검색 입력 높이를 옆 원형 버튼(.fbtn, .xa .xb 46px)과 같게 */
 #app .srow .search, header.top .tsrch .search { height: 46px; }
 @media (max-width: 719px) {
-  /* 3. 하단 하위 탭 막대 높이를 옆 조건 버튼(.cfbtn 46px)과 같게: 안여백 4 + 버튼 36 + 안여백 4 + 테두리 2 */
-  .stat-page .stabs-w .stabs button, .bio-page .stabs-w .stabs button { height: 36px; }
   /* 4. 터치 영역: 작은 아이콘 버튼(ⓘ, 복사, CSV)과 테마 토글은 보이는 크기는 그대로 두고 투명 히트 영역을 44px로 확장 */
   .xb, .pinfo.sinfo, .tgl button { position: relative; }
   .xb::after, .pinfo.sinfo::after, .tgl button::after { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
-  /* 테마 토글은 두 버튼이 맞닿아 있어 가로는 바깥쪽으로만 10px 넓힘(34px), 세로는 44px */
-  .tgl button::after { width: 34px; top: 50%; transform: translateY(-50%); }
+  /* 테마 토글은 두 버튼이 맞닿아 있어 가로는 바깥쪽으로만 10px 넓힘(28px 버튼 + 10px = 38px), 세로는 44px */
+  .tgl button::after { width: 38px; top: 50%; transform: translateY(-50%); }
   .tgl button:first-child::after { left: auto; right: 0; }
   .tgl button:last-child::after { left: 0; right: auto; }
-  .xh { gap: 16px; }   /* 28px 버튼 + 간격 16px = 44px 간격이라 히트 영역이 서로 겹치지 않음 */
+  .xh { gap: 12px; }   /* 32px 버튼 + 간격 12px = 44px 간격이라 히트 영역이 서로 겹치지 않음 */
 }
+
+/* ===== 2026-12-06 치수 표준(시안 2안 「2단 단순」 확정): 원형 버튼 44/32, 막대 44/32, 컨트롤 글자 14/13 =====
+   같은 역할은 같은 값: 큰 것은 검색 줄, 하단 도크, 목록 구분 같은 주 컨트롤. 작은 것은 카드 머리 아이콘, 칩 막대, 토글 같은 보조 컨트롤 */
+:root { --c-big: 44px; --c-sm: 32px; --bar-big: 44px; --bar-sm: 32px; --fs-ctl: 14px; --fs-ctl-sm: 13px; }
+/* 원형 버튼 */
+.fbtn, .xa .xb, .cfbtn, #app .srow > .fbtn, .panel > header .bfbtn { width: var(--c-big); height: var(--c-big); }
+.panel > header .bfbtn { width: var(--c-sm); height: var(--c-sm); }
+.search, #app .srow .search, header.top .tsrch .search { height: var(--c-big); }
+.xh .xb, .xh .xb.pinfo, .pinfo.sinfo, .calm .cnav .xbtn, .sh-acts .xbtn { width: var(--c-sm); height: var(--c-sm); }
+@media (max-width: 719px) { .sheet .sh-acts .xbtn { width: var(--c-big); height: var(--c-big); } }
+/* 막대 */
+.lseg button { height: calc(var(--bar-big) - 8px); padding: 0 10px; font-size: var(--fs-ctl); }
+.stat-page .stabs button, .bio-page .stabs button { font-size: var(--fs-ctl); }
+@media (max-width: 719px) { .stat-page .stabs button, .bio-page .stabs button { height: calc(var(--bar-big) - 10px); } }   /* 안여백 4 x 2 + 테두리 2 */
+@media (min-width: 720px) {
+  .stat-page .stabs button, .bio-page .stabs button { height: calc(var(--bar-big) - 8px); }
+  header.top nav.tabs { height: var(--bar-big); }
+  header.top nav.tabs .tab { font-size: var(--fs-ctl); }
+}
+.seg button { height: calc(var(--bar-sm) - 6px); font-size: var(--fs-ctl-sm); }
+@media (max-width: 719px) {   /* 휴대폰에서 12.5px로 줄여 쓰던 칩 막대 글자도 13px로 */
+  .sfilters .seg button, .bio-los .los-ctl .seg button, .bio-page > .bfilt .los-ctl .seg button,
+  .stat-page .panel > header > .seg button, .bio-page .panel > header > .seg button, .stat-page .uwctl > .seg button { font-size: var(--fs-ctl-sm); }
+}
+.sel.dd { font-size: var(--fs-ctl-sm); }
+header.top .tgl button, header.top .tgl button:not([aria-pressed="true"]), header.top .tgl button[aria-pressed="true"] { width: calc(var(--bar-sm) - 4px); height: calc(var(--bar-sm) - 4px); }
