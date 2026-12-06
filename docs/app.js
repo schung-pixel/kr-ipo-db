@@ -2458,7 +2458,7 @@
     c.querySelectorAll(".stabs button").forEach(function (x) {
       var on = x.dataset.st === t;
       x.setAttribute("aria-selected", on ? "true" : "false");
-      if (on && x.scrollIntoView && window.innerWidth <= 719) x.scrollIntoView({ block: "nearest", inline: "center" });
+      if (on && x.scrollIntoView && window.innerWidth <= 719) x.scrollIntoView({ block: "nearest", inline: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     });
     slideInd(c.querySelector(".stabs"), false);
   }
@@ -3976,7 +3976,7 @@
     c.querySelectorAll(".stabs button").forEach(function (x) {
       var on = x.dataset.st === t;
       x.setAttribute("aria-selected", on ? "true" : "false");
-      if (on && x.scrollIntoView && window.innerWidth <= 719) x.scrollIntoView({ block: "nearest", inline: "center" });
+      if (on && x.scrollIntoView && window.innerWidth <= 719) x.scrollIntoView({ block: "nearest", inline: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     });
     slideInd(c.querySelector(".stabs"), false);
   }

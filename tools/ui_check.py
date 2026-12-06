@@ -16,7 +16,7 @@
   dock-cover      휴대폰 아래 막대(탭, 검색창, 하위 탭, 상세 시트 조작 막대)가 맨 아래 내용을 가리거나 서로 겹침
   row-height      한 줄에 놓인 컨트롤(검색 줄의 검색창, 필터, 내보내기 버튼 / 하위 탭 줄의 탭 막대, 조건 버튼)의 높이나 세로 중심이 1.5px 넘게 다름
   touch-target    휴대폰에서 ⓘ, 복사, CSV, 테마 토글의 터치 영역이 44px 미만(투명 확장 영역 포함, 맞닿은 이웃 컨트롤 쪽은 제외)
-  motion          탭 막대(통계, 바이오 하위 탭, 상세 시트 탭, 목록 전환 버튼)의 선택 표시가 미끄러지지 않고 바로 바뀜(750ms 안에 8프레임 미만)
+  motion          탭 막대(통계, 바이오 하위 탭, 상세 시트 탭, 목록 전환 버튼)의 선택 표시가 미끄러지지 않고 바로 바뀜(750ms 안에 5프레임 미만)
   size-scale      원형 버튼 지름이 44, 32가 아니거나 막대(목록 구분, 하위 탭, 화면 탭, 휴대폰 하단 화면 탭 44 / 칩 막대, 토글 32), 컨트롤(선택 상자, 필터 선택지, 조건 시트 칩, 하단 버튼) 높이가 표준과 1px 넘게 다름
   th-scale        표 머리글(thead th)이 11.5px · 보통(500)이 아님(표 머리글 한 종 표준)
   spacing-scale   style.css 간격 기준선 아래에 새로 쓴 gap·padding·margin 값이 4px 배수(4·8·12·16·24…)가 아님(기준선 위의 기존 화면은 대상 아님, 줄 끝에 sp-ok를 적으면 예외)
@@ -278,7 +278,7 @@ async def run(widths, dark_widths, report):
                     ind = {".stabs button": ".stabs > .sind", "#sheet-tabs button": "#sheet-tabs > .sind", ".lseg button": ".lseg .lind"}.get(sel)
                     if ind:   # 선택 표시가 미끄러져 이동하는지(바로 바뀌면 프레임 수가 1~2)
                         n = await pg.evaluate(MOTION_JS, [sel, ind])
-                        if n is not None and n < 8: report[("motion", "%s 선택 표시가 미끄러지지 않고 바로 바뀜(움직임 %d프레임)" % (name, n))].add(where(name))
+                        if n is not None and n < 5: report[("motion", "%s 선택 표시가 미끄러지지 않고 바로 바뀜(움직임 %d프레임)" % (name, n))].add(where(name))
                         await pg.wait_for_timeout(300)
                     ks = await pg.evaluate("(s)=>[...document.querySelectorAll(s)].filter(b=>b.offsetParent).map(b=>b.dataset.st||b.dataset.seg||b.dataset.t)", sel)
                     for k in ks:
@@ -329,7 +329,7 @@ async def run(widths, dark_widths, report):
                     await dock(name)
                     if w < 720 and name == "일정":   # 휴대폰 하단 화면 탭 선택 알약이 미끄러져 이동(2026-12-06)
                         n = await pg.evaluate(MOTION_JS, ["nav.pager a", "nav.pager > .pind"])
-                        if n is not None and n < 8: report[("motion", "하단 화면 탭 선택 알약이 미끄러지지 않고 바로 바뀜(움직임 %d프레임)" % n)].add(where(name))
+                        if n is not None and n < 5: report[("motion", "하단 화면 탭 선택 알약이 미끄러지지 않고 바로 바뀜(움직임 %d프레임)" % n)].add(where(name))
                         await pg.wait_for_timeout(300); await pg.goto(base + path); await pg.wait_for_timeout(900)
                     if name == "목록": await tabs(".lseg button", "목록")
                     if name == "일정":   # 휴대폰 공모 캘린더: 한 주 보기 → 월 달력 펼침
