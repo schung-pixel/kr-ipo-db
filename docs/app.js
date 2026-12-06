@@ -1245,9 +1245,12 @@
   }
   // 칩 막대(.seg): 칸 폭을 글자에 맞추고(남는 폭은 칸마다 똑같이) 선택 표시를 실제 칸 위치와 폭에 맞춤
   function segThumb(seg) {
-    var on = seg.querySelector('button[aria-pressed="true"]');
+    var on = seg.querySelector('button[aria-pressed="true"]'), first = !seg.classList.contains("sm");
+    // 처음 자리를 잡을 때는 애니메이션 없이 바로 둠(화면을 그리자마자 카드마다 손잡이가 미끄러지면 휴대폰에서 아래 막대가 잠깐 빠짐)
+    if (first) seg.classList.add("nt");
     seg.style.setProperty("--tl", (on ? on.offsetLeft : 3) + "px"); seg.style.setProperty("--tw", (on ? on.offsetWidth : 0) + "px");
     seg.classList.add("sm");
+    if (first) { void getComputedStyle(seg, "::before").transform; requestAnimationFrame(function () { seg.classList.remove("nt"); }); }
   }
   function segThumbs(root) { root.querySelectorAll(".seg").forEach(function (s) { if (s.offsetParent) segThumb(s); }); }
   // 가로로 미는 탭 막대: 막대 배경은 그대로 두고 글자만 양 끝에서 흐리게(더 있는 쪽만)
@@ -4925,7 +4928,7 @@
     el.classList.toggle("is-scrolled", on);
   }, true);
   // ---- 점검 기록(탭 전환 순간 막대 상태): 로고를 빠르게 세 번 누르면 최근 기록을 보여 줍니다.
-  var APP_VER = "v220", diagLog = [];
+  var APP_VER = "v221", diagLog = [];
   try { diagLog = JSON.parse(localStorage.getItem("ipo-diag") || "[]"); } catch (e) { diagLog = []; }
   function diagState() {
     var pg = document.querySelector("nav.pager"), sr = document.querySelector("#app .stabs-row, #app .stabs-w"), sb = document.querySelector("#app .srow");
