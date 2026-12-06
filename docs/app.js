@@ -1256,19 +1256,23 @@
   function stabsFades(root) { root.querySelectorAll(".stabs-w > .stabs").forEach(stabsFade); }
   // 선택 표시 막대(통계·바이오 하위 탭 .stabs, 상세 시트 탭 .sh-tabs): 선택된 버튼 자리로 미끄러져 이동(2026-12-06).
   // 막대 안(가로로 밀리는 내용 속)에 두므로 탭 줄이 밀려도 같이 움직임. under=true면 밑줄형
-  function slideInd(box, under) {
+  function slideInd(box, under, jump) {
     if (!box) return;
     var on = box.querySelector('button[aria-selected="true"]'), ind = box.querySelector(":scope > .sind");
-    if (!on || !on.offsetWidth) { if (ind) ind.style.opacity = "0"; box.classList.remove("sl"); return; }
+    if (!on || !on.offsetWidth) { if (ind) { ind.style.opacity = "0"; delete ind.dataset.on; } box.classList.remove("sl"); return; }
     if (!ind) { ind = document.createElement("i"); ind.className = "sind"; ind.setAttribute("aria-hidden", "true"); box.insertBefore(ind, box.firstChild); }
+    // 처음 자리 잡을 때와 창 크기·글꼴이 바뀌어 다시 맞출 때는 이동 없이 바로 놓음(0 크기에서 자라나는 모습 방지, 2026-12-06)
+    var still = jump || !ind.dataset.on;
+    if (still) ind.style.transition = "none";
     var h = under ? 2.5 : on.offsetHeight, y = under ? on.offsetTop + on.offsetHeight - h : on.offsetTop;
     ind.style.setProperty("--x", on.offsetLeft + "px"); ind.style.setProperty("--y", y + "px");
     ind.style.setProperty("--w", on.offsetWidth + "px"); ind.style.setProperty("--h", h + "px");
-    ind.style.opacity = ""; box.classList.add("sl");
+    ind.style.opacity = ""; box.classList.add("sl"); ind.dataset.on = "1";
+    if (still) { void ind.offsetWidth; requestAnimationFrame(function () { ind.style.transition = ""; }); }
   }
-  function stabsInds(root) { root.querySelectorAll(".stabs").forEach(function (b) { slideInd(b, false); }); }
-  window.addEventListener("resize", function () { stabsInds(app); slideInd(document.getElementById("sheet-tabs"), true); });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { stabsInds(app); slideInd(document.getElementById("sheet-tabs"), true); });
+  function stabsInds(root, jump) { root.querySelectorAll(".stabs").forEach(function (b) { slideInd(b, false, jump); }); }
+  window.addEventListener("resize", function () { stabsInds(app, true); slideInd(document.getElementById("sheet-tabs"), true, true); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { stabsInds(app, true); slideInd(document.getElementById("sheet-tabs"), true, true); });
   document.addEventListener("scroll", function (e) { var t = e.target; if (t && t.classList && t.classList.contains("stabs")) stabsFade(t); }, true);
   var alignRaf = 0;
   function alignSoon() { if (alignRaf) return; alignRaf = requestAnimationFrame(function () { alignRaf = 0; segThumbs(document); alignXh(app); stabsFades(app); stabsInds(app); }); }
