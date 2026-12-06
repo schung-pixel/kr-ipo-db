@@ -17,7 +17,9 @@
   row-height      한 줄에 놓인 컨트롤(검색 줄의 검색창, 필터, 내보내기 버튼 / 하위 탭 줄의 탭 막대, 조건 버튼)의 높이나 세로 중심이 1.5px 넘게 다름
   touch-target    휴대폰에서 ⓘ, 복사, CSV, 테마 토글의 터치 영역이 44px 미만(투명 확장 영역 포함, 맞닿은 이웃 컨트롤 쪽은 제외)
   motion          탭 막대(통계, 바이오 하위 탭, 상세 시트 탭, 목록 전환 버튼)의 선택 표시가 미끄러지지 않고 바로 바뀜(750ms 안에 8프레임 미만)
-  size-scale      원형 버튼 지름이 44, 32가 아니거나 막대(목록 구분, 하위 탭, 화면 탭 44 / 칩 막대, 토글 32) 높이가 표준과 1px 넘게 다름
+  size-scale      원형 버튼 지름이 44, 32가 아니거나 막대(목록 구분, 하위 탭, 화면 탭, 휴대폰 하단 화면 탭 44 / 칩 막대, 토글 32), 컨트롤(선택 상자, 필터 선택지, 조건 시트 칩, 하단 버튼) 높이가 표준과 1px 넘게 다름
+  th-scale        표 머리글(thead th)이 11.5px · 보통(500)이 아님(표 머리글 한 종 표준)
+  spacing-scale   style.css 간격 기준선 아래에 새로 쓴 gap·padding·margin 값이 4px 배수(4·8·12·16·24…)가 아님(기준선 위의 기존 화면은 대상 아님, 줄 끝에 sp-ok를 적으면 예외)
   color-token     style.css에 #005BAC, #FDBA31을 직접 씀(var(--nh-blue), var(--nh-yellow)로 써야 함)
 
 사용법: python3 tools/ui_check.py [--quick] [--json 결과.json]
@@ -142,10 +144,23 @@ CHECK_JS = r"""
     const r = e.getBoundingClientRect(), d = [44, 32];
     if (!(d.some(x => Math.abs(r.width - x) <= 1) && Math.abs(r.width - r.height) <= 1)) out.push(['size-scale', label(e) + ' 원형 버튼 ' + (e.className || e.tagName).toString().slice(0, 20) + ' ' + r.width.toFixed(1) + '×' + r.height.toFixed(1) + '(44 또는 32여야 함)']);
   });
-  document.querySelectorAll('.lseg, .stabs-w, header.top nav.tabs, .seg, header.top .tgl').forEach(e => {
+  document.querySelectorAll('.lseg, .stabs-w, header.top nav.tabs, nav.pager, .seg, header.top .tgl').forEach(e => {
     if (!vis(e) || e.closest('.cf-panel, .cfchips')) return;
-    const h = e.getBoundingClientRect().height, big = e.matches('.lseg, .stabs-w, header.top nav.tabs');
+    const h = e.getBoundingClientRect().height, big = e.matches('.lseg, .stabs-w, header.top nav.tabs, nav.pager');
     if (Math.abs(h - (big ? 44 : 32)) > 1) out.push(['size-scale', label(e) + ' 막대 ' + (e.className || e.tagName).toString().slice(0, 20) + ' 높이 ' + h.toFixed(1) + '(' + (big ? 44 : 32) + '이어야 함)']);
+  });
+  // 컨트롤 높이(2026-12-06): 선택 상자, 필터 선택지, 조건 시트 칩·막대, 하단 버튼은 44 또는 32
+  document.querySelectorAll('.fo, .sel:not(.cd), .af, .switch, .wchip, .linkbtn, .fp-done, .cfchips button, .cf-panel .seg, .cffoot button').forEach(e => {
+    if (!vis(e) || e.closest('.sbox, .lseg, .stabs-w')) return;
+    const h = e.getBoundingClientRect().height;
+    if (h < 20) return;
+    if (Math.abs(h - 44) > 1 && Math.abs(h - 32) > 1) out.push(['size-scale', label(e) + ' 컨트롤 ' + (e.className || e.tagName).toString().slice(0, 24) + ' 높이 ' + h.toFixed(1) + '(44 또는 32이어야 함)']);
+  });
+  // 12) 표 머리글 한 종(2026-12-06): 11.5px · 보통(500)
+  document.querySelectorAll('thead th').forEach(e => {
+    if (!vis(e)) return;
+    const cs = getComputedStyle(e);
+    if (Math.abs(parseFloat(cs.fontSize) - 11.5) > .05 || String(cs.fontWeight) !== '500') out.push(['th-scale', label(e) + ' 표 머리글 ' + cs.fontSize + ' / ' + cs.fontWeight + '(11.5px / 500이어야 함)']);
   });
   return out;
 }
@@ -156,7 +171,7 @@ MOTION_JS = r"""
 async ([sel, indSel]) => {
   const bs = [...document.querySelectorAll(sel)].filter(b => b.offsetParent);
   if (bs.length < 2) return null;
-  const isOn = (b) => b.getAttribute('aria-selected') === 'true' || b.classList.contains('on');
+  const isOn = (b) => b.getAttribute('aria-selected') === 'true' || b.getAttribute('aria-current') === 'true' || b.classList.contains('on');
   const tgt = bs[(Math.max(0, bs.findIndex(isOn)) + 1) % bs.length];
   const pos = () => { const i = document.querySelector(indSel); if (!i) return 'none'; const r = i.getBoundingClientRect(); return r.left.toFixed(1) + '|' + r.width.toFixed(1); };
   const seen = new Set([pos()]); const t0 = performance.now(); tgt.click();
@@ -312,6 +327,10 @@ async def run(widths, dark_widths, report):
                     await pg.goto(base + path); await pg.wait_for_timeout(1200)
                     await check(name)
                     await dock(name)
+                    if w < 720 and name == "일정":   # 휴대폰 하단 화면 탭 선택 알약이 미끄러져 이동(2026-12-06)
+                        n = await pg.evaluate(MOTION_JS, ["nav.pager a", "nav.pager > .pind"])
+                        if n is not None and n < 8: report[("motion", "하단 화면 탭 선택 알약이 미끄러지지 않고 바로 바뀜(움직임 %d프레임)" % n)].add(where(name))
+                        await pg.wait_for_timeout(300); await pg.goto(base + path); await pg.wait_for_timeout(900)
                     if name == "목록": await tabs(".lseg button", "목록")
                     if name == "일정":   # 휴대폰 공모 캘린더: 한 주 보기 → 월 달력 펼침
                         try:
@@ -384,6 +403,27 @@ def value_standard_check(report, text=None):
             add(ln, "작은 팝업 모서리는 var(--r-pop)(14px): %s { border-radius: %s }" % (sel[:40], v))
 
 
+SPACING_BASE = "간격 4px 배수 기준선"   # style.css에 이 문구가 든 주석이 있으면 그 아래 규칙부터 점검
+
+
+def spacing_scale_check(report, text=None):
+    """간격 표준(2026-12-06): 기준선 주석 아래에 새로 쓴 gap·padding·margin의 px 값은 4의 배수(0 제외). 기존 화면은 손대지 않음. 줄 끝 /* sp-ok */로 예외"""
+    import re
+    css = text if text is not None else open(os.path.join(DOCS, "style.css"), encoding="utf-8").read()
+    pos = css.find(SPACING_BASE)
+    if pos < 0: return
+    start = css.count("\n", 0, pos) + 1
+    for i, line in enumerate(css.split("\n"), 1):
+        if i <= start or "sp-ok" in line: continue
+        body = re.sub(r"/\*.*?\*/", "", line)
+        for m in re.finditer(r"(?<![\w-])(gap|row-gap|column-gap|padding(?:-(?:top|right|bottom|left))?|margin(?:-(?:top|right|bottom|left))?)\s*:\s*([^;}]+)", body):
+            if "var(" in m.group(2) and "px" not in re.sub(r"var\([^)]*\)|calc\([^)]*\)|env\([^)]*\)", "", m.group(2)): continue
+            val = re.sub(r"calc\([^)]*\)|env\([^)]*\)|var\([^)]*\)", " ", m.group(2))
+            for n in re.findall(r"(-?\d*\.?\d+)px", val):
+                v = abs(float(n))
+                if v and v % 4: report[("spacing-scale", "style.css %d행 %s: %spx은 4px 배수가 아님(4, 8, 12, 16, 24 단계)" % (i, m.group(1), n))].add("style.css")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
@@ -393,6 +433,7 @@ def main():
     report = defaultdict(set)
     color_token_check(report)
     value_standard_check(report)
+    spacing_scale_check(report)
     asyncio.run(run(widths, dark, report))
     if a.json:
         json.dump([{"kind": k, "detail": m, "where": sorted(v)} for (k, m), v in sorted(report.items())], open(a.json, "w", encoding="utf-8"), ensure_ascii=False, indent=1)

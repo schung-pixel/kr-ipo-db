@@ -420,11 +420,26 @@
     ind.style.transform = "translateX(" + on.offsetLeft + "px)";
     ind.style.opacity = 1;
   }
+  // 휴대폰 하단 화면 탭: 선택 알약(.pind)이 눌린 탭 자리로 미끄러져 이동(2026-12-06). 처음 자리 잡을 때는 이동 없이 바로 놓음
+  function placePager() {
+    var nav = document.querySelector("nav.pager"); if (!nav) return;
+    var on = nav.querySelector('a[aria-current="true"]'), ind = nav.querySelector(":scope > .pind");
+    if (!on || !on.offsetWidth) { if (ind) ind.style.opacity = "0"; nav.classList.remove("sl"); return; }
+    var first = !ind;
+    if (!ind) { ind = document.createElement("i"); ind.className = "pind"; ind.setAttribute("aria-hidden", "true"); nav.insertBefore(ind, nav.firstChild); }
+    if (first) nav.classList.add("nt");
+    ind.style.setProperty("--x", (on.offsetLeft + 3) + "px"); ind.style.setProperty("--w", (on.offsetWidth - 6) + "px");
+    ind.style.opacity = ""; nav.classList.add("sl");
+    if (first) { void ind.offsetWidth; requestAnimationFrame(function () { nav.classList.remove("nt"); }); }
+  }
+  window.addEventListener("resize", placePager);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placePager);
   function setTabs(tab) {
     document.querySelectorAll(".tabs [data-tab], .pager [data-tab]").forEach(function (a) {
       if (a.dataset.tab === tab) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
     });
     placeInd(document.querySelector(".tabs"));
+    placePager();
   }
   // ---------------------------------------------------------------- PC 화면(720px 이상: 모니터 반쪽 창 포함)
   // 상단 한 줄(제목 · 탭 · 검색 · 테마), 목록 탭은 목록과 상세를 나란히(상세는 오른쪽에 고정)

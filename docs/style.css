@@ -2194,3 +2194,38 @@ header.top .tgl button, header.top .tgl button:not([aria-pressed="true"]), heade
 { background-color: var(--st-prs); color: var(--ink); }
 .cards .card.focus:not(.picked):active, html.dock .ledger .cards .card.focus:not(.picked):active { background: color-mix(in srgb, #2b8ce6 24%, var(--surface)); }
 .sh-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+/* ---- 표 머리글 표준(2026-12-06, 18번): 모든 표 머리글 한 종. 11.5px · 보통(500) · 흐린 글자색 · 자간 .02em.
+   표마다 흩어진 머리글 규칙(11/11.5/12/12.5px, 파란 굵은 글씨)을 덮어씀. 머리글의 정렬·여백·줄바꿈 규칙은 각 표 규칙을 그대로 둠 */
+table thead th, table.mini.scg thead th:first-child, .mini.fin thead th:first-child {
+  font-size: 11.5px !important; font-weight: 500 !important; letter-spacing: .02em !important; color: var(--muted) !important; }
+
+/* ---- 휴대폰 하단 화면 탭 표준화(2026-12-06, 치수 44 + 선택 표시 이동) ----
+   높이 60 → 44(막대 큰 치수). 아이콘과 글자를 한 줄로 두고, 선택 알약(.pind)이 다른 막대처럼 .45초 곡선으로 미끄러져 이동함 */
+:root { --pg-h: 44px; }
+.pager .pind { display: none; }
+@media (max-width: 719px) {
+  nav.pager { padding: 0; }
+  nav.pager a { position: relative; z-index: 1; flex-direction: row; gap: 6px; font-size: var(--fs-ctl-sm); transition: color var(--t-fast); }
+  nav.pager a svg { width: 20px; height: 20px; }
+  nav.pager .pind { display: block; position: absolute; z-index: 0; left: 0; top: 3px; width: var(--w, 0px); height: calc(100% - 6px); transform: translateX(var(--x, 0px));
+    border-radius: 999px; background: var(--nh-blue); pointer-events: none; transition: transform var(--t-spring) var(--spring), width var(--t-spring) var(--spring), opacity var(--t-fast); }
+  :root[data-theme="dark"] nav.pager .pind { background: #2F7FD0; }
+  nav.pager.sl a[aria-current="true"], :root[data-theme="dark"] nav.pager.sl a[aria-current="true"] { background: transparent; }
+  nav.pager.nt .pind { transition: none; }
+}
+
+/* ---- 휴대폰 컨트롤 치수 표준(2026-12-06): 36·40·48px 컨트롤을 큰 치수 44px로 맞춤(PC 32 그대로) ----
+   --ctl-h를 쓰는 컨트롤(필터 선택지, 선택 상자, 스위치, 링크 버튼, 완료 버튼)과 조건 시트 칩·막대·하단 버튼, 더보기 줄 */
+@media (max-width: 719px) {
+  :root { --ctl-h: 44px; }
+  .fp-done { height: var(--ctl-h); }
+  .cfchips button { height: 44px; }
+  .cf-panel .seg button { min-height: 0; }
+  .cffoot button { height: 44px; }
+  .rvm, .wgrp > .more .rvm, .rvgrp li.more .rvm, .dtable .dgrp .more .rvm { min-height: 44px; padding-top: 0; padding-bottom: 0; }
+}
+
+/* ===== 간격 4px 배수 기준선(2026-12-06) =====
+   이 줄 아래에 새로 쓰는 gap, padding, margin의 px 값은 4의 배수(4, 8, 12, 16, 24)로 씀. 위쪽 기존 규칙은 그대로 둠.
+   ui_check.py의 spacing-scale 규칙이 이 줄 아래만 점검함. 부득이한 예외는 줄 끝에 sp-ok 주석 */
