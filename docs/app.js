@@ -1237,9 +1237,24 @@
     t.classList.toggle("fl", l); t.classList.toggle("fr", r);
   }
   function stabsFades(root) { root.querySelectorAll(".stabs-w > .stabs").forEach(stabsFade); }
+  // 선택 표시 막대(통계·바이오 하위 탭 .stabs, 상세 시트 탭 .sh-tabs): 선택된 버튼 자리로 미끄러져 이동(2026-12-06).
+  // 막대 안(가로로 밀리는 내용 속)에 두므로 탭 줄이 밀려도 같이 움직임. under=true면 밑줄형
+  function slideInd(box, under) {
+    if (!box) return;
+    var on = box.querySelector('button[aria-selected="true"]'), ind = box.querySelector(":scope > .sind");
+    if (!on || !on.offsetWidth) { if (ind) ind.style.opacity = "0"; box.classList.remove("sl"); return; }
+    if (!ind) { ind = document.createElement("i"); ind.className = "sind"; ind.setAttribute("aria-hidden", "true"); box.insertBefore(ind, box.firstChild); }
+    var h = under ? 2.5 : on.offsetHeight, y = under ? on.offsetTop + on.offsetHeight - h : on.offsetTop;
+    ind.style.setProperty("--x", on.offsetLeft + "px"); ind.style.setProperty("--y", y + "px");
+    ind.style.setProperty("--w", on.offsetWidth + "px"); ind.style.setProperty("--h", h + "px");
+    ind.style.opacity = ""; box.classList.add("sl");
+  }
+  function stabsInds(root) { root.querySelectorAll(".stabs").forEach(function (b) { slideInd(b, false); }); }
+  window.addEventListener("resize", function () { stabsInds(app); slideInd(document.getElementById("sheet-tabs"), true); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { stabsInds(app); slideInd(document.getElementById("sheet-tabs"), true); });
   document.addEventListener("scroll", function (e) { var t = e.target; if (t && t.classList && t.classList.contains("stabs")) stabsFade(t); }, true);
   var alignRaf = 0;
-  function alignSoon() { if (alignRaf) return; alignRaf = requestAnimationFrame(function () { alignRaf = 0; segThumbs(document); alignXh(app); stabsFades(app); }); }
+  function alignSoon() { if (alignRaf) return; alignRaf = requestAnimationFrame(function () { alignRaf = 0; segThumbs(document); alignXh(app); stabsFades(app); stabsInds(app); }); }
   new MutationObserver(function (ms) {
     if (infoPop && !document.contains(infoPop.btn)) infoClose(false);
     infoize(app); segThumbs(app); footInfo(); alignSoon();
@@ -1390,17 +1405,26 @@
         '<ul class="rvl mgrp">' + rv.map(function (d, i) { return i < SHOW ? row(d) : row(d).replace('<li class="', '<li class="rest '); }).join("") + moreBtn + "</ul>") : "";
       grp = rvCard + rvEndCard() + apCard;
     } else if (!preOnly) grp = rvEndCard();
+    // 표 다시 그릴 때 전환 버튼 선택 표시가 이동 중이면 그 자리에서 이어서 움직이도록 현재 위치를 기억(0.45초 곡선이 0.22초 뒤 다시 그려져도 끊기지 않게)
+    var carry = null, pInd = box.querySelector(".lseg .lind");
+    if (pInd) { var pcs = getComputedStyle(pInd); try { carry = { x: new DOMMatrix(pcs.transform).m41, w: parseFloat(pcs.width) || 0 }; } catch (e) { carry = null; } }
     box.innerHTML = grp + segBar + (rows.length ? html + "</tbody></table></div>" + cards : '<div class="empty">이 묶음에 해당하는 공모 건이 없습니다.</div>');
-    // 전환 버튼: 선택 표시가 미끄러지듯 옮겨 간 뒤(0.22초) 목록을 바꿈
+    // 전환 버튼: 선택 표시가 미끄러지듯 옮겨 가는 동안(0.45초 곡선) 0.22초 뒤에 목록을 바꿈
     var lsegEl = box.querySelector(".lseg");
     if (lsegEl) {
-      var place = function (btn, anim) {
+      var place = function (btn, anim, from) {
         var ind = lsegEl.querySelector(".lind"); if (!ind || !btn) return;
-        if (!anim) ind.style.transition = "none";
-        ind.style.width = btn.offsetWidth + "px"; ind.style.transform = "translateX(" + (btn.offsetLeft - 4) + "px)";
-        if (!anim) { void ind.offsetWidth; ind.style.transition = ""; }
+        var tx = btn.offsetLeft - 4, tw = btn.offsetWidth;
+        if (anim) ind.style.transition = "";
+        else {
+          ind.style.transition = "none";
+          if (from && (Math.abs(from.x - tx) > 1 || Math.abs(from.w - tw) > 1)) { ind.style.width = from.w + "px"; ind.style.transform = "translateX(" + from.x + "px)"; }
+          else { ind.style.width = tw + "px"; ind.style.transform = "translateX(" + tx + "px)"; }
+          void ind.offsetWidth; ind.style.transition = from ? "transform .25s cubic-bezier(.2, .8, .3, 1), width .25s cubic-bezier(.2, .8, .3, 1)" : "";
+        }
+        ind.style.width = tw + "px"; ind.style.transform = "translateX(" + tx + "px)";
       };
-      place(lsegEl.querySelector("button.on"), false);
+      place(lsegEl.querySelector("button.on"), false, carry);
       lsegEl.querySelectorAll("[data-seg]").forEach(function (b) {
         b.addEventListener("click", function () {
           if (b.classList.contains("on")) return;
@@ -1806,6 +1830,7 @@
       var on = b.dataset.t === t; b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1;
       if (on && b.scrollIntoView && !quiet) b.scrollIntoView({ block: "nearest", inline: "nearest" });
     });
+    slideInd(document.getElementById("sheet-tabs"), true);
     sbody.querySelectorAll(".sh-pane").forEach(function (x) { x.hidden = x.id !== "sp-" + t; });
     if (!quiet) sbody.scrollTop = 0;
   }
@@ -2408,6 +2433,7 @@
       x.setAttribute("aria-selected", on ? "true" : "false");
       if (on && x.scrollIntoView && window.innerWidth <= 719) x.scrollIntoView({ block: "nearest", inline: "center" });
     });
+    slideInd(c.querySelector(".stabs"), false);
   }
   function d1Ret(d, k) { return d[k] && d.final_price ? (d[k] / d.final_price - 1) * 100 : null; }
   function isNum(v) { return v != null && !isNaN(v); }
@@ -3925,6 +3951,7 @@
       x.setAttribute("aria-selected", on ? "true" : "false");
       if (on && x.scrollIntoView && window.innerWidth <= 719) x.scrollIntoView({ block: "nearest", inline: "center" });
     });
+    slideInd(c.querySelector(".stabs"), false);
   }
   function bioGo(tab, id) {
     var wide = window.innerWidth > 1060;

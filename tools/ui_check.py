@@ -14,6 +14,10 @@
   gray-note       회색 설명, 주석 문단이 화면에 그대로 남음(ⓘ로 옮겨야 함)
   js-error        화면 스크립트 오류
   dock-cover      휴대폰 아래 막대(탭, 검색창, 하위 탭, 상세 시트 조작 막대)가 맨 아래 내용을 가리거나 서로 겹침
+  row-height      한 줄에 놓인 컨트롤(검색 줄의 검색창, 필터, 내보내기 버튼 / 하위 탭 줄의 탭 막대, 조건 버튼)의 높이나 세로 중심이 1.5px 넘게 다름
+  touch-target    휴대폰에서 ⓘ, 복사, CSV, 테마 토글의 터치 영역이 44px 미만(투명 확장 영역 포함, 맞닿은 이웃 컨트롤 쪽은 제외)
+  motion          탭 막대(통계, 바이오 하위 탭, 상세 시트 탭, 목록 전환 버튼)의 선택 표시가 미끄러지지 않고 바로 바뀜(750ms 안에 8프레임 미만)
+  color-token     style.css에 #005BAC, #FDBA31을 직접 씀(var(--nh-blue), var(--nh-yellow)로 써야 함)
 
 사용법: python3 tools/ui_check.py [--quick] [--json 결과.json]
   --quick  360, 1500px 밝은 화면만(빠른 확인용)
@@ -99,7 +103,53 @@ CHECK_JS = r"""
   });
   // 8) 회색 설명, 주석 문단 잔존(카드 설명 규칙)
   document.querySelectorAll('p.psub, p.snote, p.note, p.csrc, .legend .fnote, footer.foot > p').forEach(e => { if (vis(e)) out.push(['gray-note', label(e)]); });
+  // 9) 같은 줄 컨트롤의 높이, 세로 중심(검색 줄, 하위 탭 줄)
+  const rowChk = (row, name) => {
+    if (!vis(row)) return;
+    const its = [...row.children].filter(vis).map(c => c.classList.contains('sbox') ? (c.querySelector('.search') || c) : c).filter(c => vis(c) && c.getBoundingClientRect().height > 20);
+    if (its.length < 2) return;
+    const rs = its.map(c => c.getBoundingClientRect()), cs = rs.map(r => r.top + r.height / 2);
+    if (Math.max(...rs.map(r => r.height)) - Math.min(...rs.map(r => r.height)) > 1.5) out.push(['row-height', name + ' 높이가 서로 다름(' + rs.map(r => Math.round(r.height)).join(', ') + 'px)']);
+    else if (Math.max(...cs) - Math.min(...cs) > 1.5) out.push(['row-height', name + ' 세로 중심이 어긋남']);
+  };
+  document.querySelectorAll('.srow').forEach(r => rowChk(r, '검색 줄'));
+  document.querySelectorAll('.stabs-row').forEach(r => rowChk(r, '하위 탭 줄'));
+  // 10) 휴대폰 터치 영역 44px(투명 확장 포함). 가로는 맞닿은 이웃 쪽만 중간까지, 아래 막대에 가려진 지점은 제외
+  if (vw < 720) {
+    const fx = (e) => { for (let p = e; p; p = p.parentElement) if (getComputedStyle(p).position === 'fixed') return p; return null; };
+    document.querySelectorAll('.xb, .pinfo.sinfo, .tgl button').forEach(e => {
+      if (!vis(e)) return;
+      const r = e.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      if (cy < 0 || cy > innerHeight) return;
+      const near = (s) => s !== e && s.matches('button, a') && vis(s) && (() => { const q = s.getBoundingClientRect(); return Math.max(q.left - r.right, r.left - q.right) < 8 && Math.abs((q.top + q.height / 2) - cy) < 8; })();
+      const nbL = [...e.parentElement.children].some(s => near(s) && s.getBoundingClientRect().left < r.left), nbR = [...e.parentElement.children].some(s => near(s) && s.getBoundingClientRect().left > r.left);
+      let bad = 0;
+      for (const dx of [nbL ? -10 : -21, 0, nbR ? 10 : 21]) for (const dy of [-21, 0, 21]) {
+        const x = cx + dx, y = cy + dy; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) continue;
+        const t = document.elementFromPoint(x, y);
+        if (t && (t === e || e.contains(t))) continue;
+        const f = t && fx(t); if (f && f !== fx(e)) continue;
+        if (t && t.closest('button, a, input, select, summary, [role=tab], [role=button]')) continue;   // 이웃 컨트롤 자체의 영역은 그 컨트롤 몫
+        bad++;
+      }
+      if (bad) out.push(['touch-target', label(e) + ' ' + (e.className || e.tagName).toString().slice(0, 20) + ' 터치 영역 44px 미만(' + Math.round(r.width) + '×' + Math.round(r.height) + ')']);
+    });
+  }
   return out;
+}
+"""
+
+
+MOTION_JS = r"""
+async ([sel, indSel]) => {
+  const bs = [...document.querySelectorAll(sel)].filter(b => b.offsetParent);
+  if (bs.length < 2) return null;
+  const isOn = (b) => b.getAttribute('aria-selected') === 'true' || b.classList.contains('on');
+  const tgt = bs[(Math.max(0, bs.findIndex(isOn)) + 1) % bs.length];
+  const pos = () => { const i = document.querySelector(indSel); if (!i) return 'none'; const r = i.getBoundingClientRect(); return r.left.toFixed(1) + '|' + r.width.toFixed(1); };
+  const seen = new Set([pos()]); const t0 = performance.now(); tgt.click();
+  while (performance.now() - t0 < 750) { await new Promise(r => requestAnimationFrame(r)); seen.add(pos()); }
+  return seen.size;
 }
 """
 
@@ -192,6 +242,11 @@ async def run(widths, dark_widths, report):
                         report[(k, msg)].add(where(state))
                     await pg.evaluate("()=>window.scrollTo(0,0)"); await pg.wait_for_timeout(150)
                 async def tabs(sel, name):
+                    ind = {".stabs button": ".stabs > .sind", "#sheet-tabs button": "#sheet-tabs > .sind", ".lseg button": ".lseg .lind"}.get(sel)
+                    if ind:   # 선택 표시가 미끄러져 이동하는지(바로 바뀌면 프레임 수가 1~2)
+                        n = await pg.evaluate(MOTION_JS, [sel, ind])
+                        if n is not None and n < 8: report[("motion", "%s 선택 표시가 미끄러지지 않고 바로 바뀜(움직임 %d프레임)" % (name, n))].add(where(name))
+                        await pg.wait_for_timeout(300)
                     ks = await pg.evaluate("(s)=>[...document.querySelectorAll(s)].filter(b=>b.offsetParent).map(b=>b.dataset.st||b.dataset.seg||b.dataset.t)", sel)
                     for k in ks:
                         try:
@@ -249,6 +304,17 @@ async def run(widths, dark_widths, report):
         srv.terminate()
 
 
+def color_token_check(report):
+    """style.css에 NH 색을 직접 쓴 곳(변수 정의, 폴백, 주석 제외)"""
+    import re
+    for i, line in enumerate(open(os.path.join(DOCS, "style.css"), encoding="utf-8").read().split("\n"), 1):
+        t = re.sub(r"/\*.*?\*/", "", line)
+        t = re.sub(r"var\(--nh-(?:blue|yellow),\s*#[0-9A-Fa-f]{6}\)", "", t)
+        t = re.sub(r"--[\w-]+:\s*[^;]*;", "", t)
+        for m in re.findall(r"#005BAC|#FDBA31", t, re.I):
+            report[("color-token", "style.css %d행 %s → var(--nh-%s)" % (i, m.upper(), "blue" if m.upper() == "#005BAC" else "yellow"))].add("style.css")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
@@ -256,6 +322,7 @@ def main():
     a = ap.parse_args()
     widths, dark = ([360, 1500], []) if a.quick else ([360, 390, 1100, 1500], [390, 1500])
     report = defaultdict(set)
+    color_token_check(report)
     asyncio.run(run(widths, dark, report))
     if a.json:
         json.dump([{"kind": k, "detail": m, "where": sorted(v)} for (k, m), v in sorted(report.items())], open(a.json, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
