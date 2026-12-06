@@ -508,7 +508,14 @@
     // 탭을 바꿀 때는 표시 막대가 먼저 움직이기 시작한 뒤(두 프레임 뒤) 화면을 그립니다.
     // 목록처럼 무거운 화면을 바로 그리면 그동안 애니메이션이 멈췄다가 튀어 보입니다.
     var token = ++routeSeq;
-    if (view && view !== tab) requestAnimationFrame(function () { requestAnimationFrame(function () { if (token === routeSeq) draw(); }); });
+    // 휴대폰에서 화면을 바꿀 때 아래 검색창, 하위 탭 막대가 이어지듯 모양을 바꾸게 함(View Transitions, 지원 안 하면 바로 바뀜)
+    var vtDraw = function () {
+      if (switching && document.startViewTransition && window.innerWidth <= 719 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        try { document.startViewTransition(draw); return; } catch (e) { /* 아래에서 바로 그림 */ }
+      }
+      draw();
+    };
+    if (view && view !== tab) requestAnimationFrame(function () { requestAnimationFrame(function () { if (token === routeSeq) vtDraw(); }); });
     else draw();
     document.title = (tab === "stats" ? "통계" : tab === "bio" ? "기술특례 바이오" : tab === "cal" ? "일정" : "목록") + " · IPO Tracker";
   }
@@ -4931,7 +4938,7 @@
     el.classList.toggle("is-scrolled", on);
   }, true);
   // ---- 점검 기록(탭 전환 순간 막대 상태): 로고를 빠르게 세 번 누르면 최근 기록을 보여 줍니다.
-  var APP_VER = "v225", diagLog = [];
+  var APP_VER = "v226", diagLog = [];
   try { diagLog = JSON.parse(localStorage.getItem("ipo-diag") || "[]"); } catch (e) { diagLog = []; }
   function diagState() {
     var pg = document.querySelector("nav.pager"), sr = document.querySelector("#app .stabs-row, #app .stabs-w"), sb = document.querySelector("#app .srow");

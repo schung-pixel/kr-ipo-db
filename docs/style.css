@@ -2280,6 +2280,22 @@ header.top .tgl.one[data-on="dark"] .i-moon { display: block; }
   header.top .tgl.one .thb::after { left: -7px; right: -7px; top: -7px; bottom: -7px; }
 }
 
+/* 휴대폰 화면 전환 때 아래 막대 모양 이어 바꾸기(2026-12-07, View Transitions). 화면 내용은 바로 바뀌고 막대만 움직임 */
+@media (max-width: 719px) {
+  #app .srow .sbox, .stat-page .stabs-w, .bio-page .stabs-w { view-transition-name: dock-bar; }
+  #app .srow > .fbtn, .cfbtn { view-transition-name: dock-btn; }
+}
+:root { --t-dock: .26s; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-group(dock-bar), ::view-transition-group(dock-btn) { animation-duration: var(--t-dock); animation-timing-function: var(--stk-ease); }
+::view-transition-image-pair(dock-bar) { overflow: hidden; border-radius: 999px; }
+::view-transition-old(dock-bar), ::view-transition-new(dock-bar) { width: auto; height: 100%; object-fit: none; object-position: left center; }
+/* 내용은 겹치지 않게: 이전 내용이 앞 45% 동안 사라진 뒤 새 내용이 나타남 */
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; } }
+::view-transition-old(dock-bar), ::view-transition-old(dock-btn) { mix-blend-mode: normal; animation: vt-out calc(var(--t-dock) * .45) ease both; }
+::view-transition-new(dock-bar), ::view-transition-new(dock-btn) { mix-blend-mode: normal; animation: vt-in calc(var(--t-dock) * .55) ease calc(var(--t-dock) * .45) both; }
+
 /* ===== 간격 4px 배수 기준선(2026-12-06) =====
    이 줄 아래에 새로 쓰는 gap, padding, margin의 px 값은 4의 배수(4, 8, 12, 16, 24)로 씀. 위쪽 기존 규칙은 그대로 둠.
    ui_check.py의 spacing-scale 규칙이 이 줄 아래만 점검함. 부득이한 예외는 줄 끝에 sp-ok 주석 */
