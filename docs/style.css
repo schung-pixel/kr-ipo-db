@@ -2293,8 +2293,16 @@ header.top .tgl.one[data-on="dark"] .i-moon { display: block; }
 /* 내용은 겹치지 않게: 이전 내용이 앞 45% 동안 사라진 뒤 새 내용이 나타남 */
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; } }
-::view-transition-old(dock-bar), ::view-transition-old(dock-btn) { mix-blend-mode: normal; animation: vt-out calc(var(--t-dock) * .45) ease both; }
-::view-transition-new(dock-bar), ::view-transition-new(dock-btn) { mix-blend-mode: normal; animation: vt-in calc(var(--t-dock) * .55) ease calc(var(--t-dock) * .45) both; }
+::view-transition-old(dock-bar) { mix-blend-mode: normal; animation: vt-out calc(var(--t-dock) * .45) ease both; }
+::view-transition-new(dock-bar) { mix-blend-mode: normal; animation: vt-in calc(var(--t-dock) * .55) ease calc(var(--t-dock) * .45) both; }
+/* 막대 바탕은 사진과 따로 전환 내내 보이게 해서, 사라졌다 생기지 않고 모양만 변하게 함(2026-12-07) */
+::view-transition-group(dock-bar) { border-radius: 999px; background: color-mix(in srgb, var(--surface) 95%, transparent); box-shadow: inset 0 0 0 1px var(--line); }
+/* 원 버튼은 같은 원끼리 겹쳐 바꿔(기본 plus-lighter) 원은 그대로, 아이콘만 바뀜. 한쪽에만 있으면(일정 화면) 작아지며 사라지거나 커지며 나타남 */
+::view-transition-old(dock-btn), ::view-transition-new(dock-btn) { animation-duration: var(--t-dock); animation-timing-function: ease; }
+@keyframes vt-pop-out { to { opacity: 0; transform: scale(.6); } }
+@keyframes vt-pop-in { from { opacity: 0; transform: scale(.6); } }
+::view-transition-old(dock-btn):only-child { animation: vt-pop-out var(--t-dock) var(--stk-ease) both; }
+::view-transition-new(dock-btn):only-child { animation: vt-pop-in var(--t-dock) var(--stk-ease) both; }
 
 /* ===== 간격 4px 배수 기준선(2026-12-06) =====
    이 줄 아래에 새로 쓰는 gap, padding, margin의 px 값은 4의 배수(4, 8, 12, 16, 24)로 씀. 위쪽 기존 규칙은 그대로 둠.
