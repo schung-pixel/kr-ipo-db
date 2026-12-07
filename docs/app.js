@@ -472,7 +472,7 @@
       slot.innerHTML = "";
     }
   }
-  var routeSeq = 0, navHold = 0;
+  var routeSeq = 0, navHold = 0, curVT = null, lastVT = 0;
   function route() {
     if (typeof setNavUp === "function") setNavUp(false);
     var h = curPath();
@@ -508,10 +508,21 @@
     // 탭을 바꿀 때는 표시 막대가 먼저 움직이기 시작한 뒤(두 프레임 뒤) 화면을 그립니다.
     // 목록처럼 무거운 화면을 바로 그리면 그동안 애니메이션이 멈췄다가 튀어 보입니다.
     var token = ++routeSeq;
+    if (curVT && view !== tab) { try { curVT.skipTransition(); } catch (e) { /* 무시 */ } curVT = null; }
     // 휴대폰에서 화면을 바꿀 때 아래 검색창, 하위 탭 막대가 이어지듯 모양을 바꾸게 함(View Transitions, 지원 안 하면 바로 바뀜)
+    // 빠르게 연달아 누르면 앞 전환의 그리기가 늦게 실행돼 중간 화면이 잠깐 보였음(깜빡임): 그리기 직전에 최신 요청인지 다시 확인하고, 진행 중인 전환은 끊음
     var vtDraw = function () {
-      if (switching && document.startViewTransition && window.innerWidth <= 719 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        try { document.startViewTransition(draw); return; } catch (e) { /* 아래에서 바로 그림 */ }
+      if (token !== routeSeq) return;
+      var busy = !!curVT || Date.now() - lastVT < 600;   // 앞 전환이 진행 중이거나 막 끝났으면(연달아 누름) 이번은 애니메이션 없이 바로 바꿈
+      if (curVT) { try { curVT.skipTransition(); } catch (e) { /* 무시 */ } curVT = null; }
+      if (switching && !busy && document.startViewTransition && window.innerWidth <= 719 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        try {
+          var vt = document.startViewTransition(function () { if (token === routeSeq) draw(); });
+          curVT = vt; lastVT = Date.now();
+          vt.finished.then(function () { if (curVT === vt) curVT = null; }, function () { if (curVT === vt) curVT = null; });
+          vt.ready.catch(function () {}); vt.updateCallbackDone.catch(function () {});   // 끊긴 전환의 거절은 정상 흐름
+          return;
+        } catch (e) { /* 아래에서 바로 그림 */ }
       }
       draw();
     };
@@ -3680,6 +3691,7 @@
     if (!p) return;
     var rr = function () {
       var y0 = window.scrollY, old = app.querySelector(".calm"), tmp = document.createElement("div");
+      if (!old) return null;   // 주 넘김 타이머 등이 다른 화면으로 옮긴 뒤 늦게 불리는 경우
       tmp.innerHTML = monthPanel(todayIso());
       old.replaceWith(tmp.firstChild);
       bindCal();
@@ -4938,7 +4950,7 @@
     el.classList.toggle("is-scrolled", on);
   }, true);
   // ---- 점검 기록(탭 전환 순간 막대 상태): 로고를 빠르게 세 번 누르면 최근 기록을 보여 줍니다.
-  var APP_VER = "v227", diagLog = [];
+  var APP_VER = "v228", diagLog = [];
   try { diagLog = JSON.parse(localStorage.getItem("ipo-diag") || "[]"); } catch (e) { diagLog = []; }
   function diagState() {
     var pg = document.querySelector("nav.pager"), sr = document.querySelector("#app .stabs-row, #app .stabs-w"), sb = document.querySelector("#app .srow");
