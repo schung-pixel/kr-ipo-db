@@ -482,7 +482,6 @@
     hideTip();
     var switching = !!(view && view !== tab && !m && !mb);
     if (view !== tab && !m) { if (tab === "stats") state.sTab = "kp"; if (tab === "bio") bioState.tab = "kp"; }   // 통계, 바이오에 들어오면 늘 핵심 지표부터
-    if (switching) diagStart(view + ">" + tab);
     if (switching) navHold = Date.now() + 900;   // 화면을 바꾸는 동안 스크롤 위치가 잠깐 밀려도 아래 막대를 숨기지 않음
     if (!switching) syncDock(tab);   // 탭을 바꿀 때는 새 화면을 그리는 같은 프레임에서 바꿈(이전 화면이 잠깐 좁아지거나 넓어지는 현상 방지)
     if (!data) return;
@@ -499,7 +498,7 @@
     if (!switching && !(isDock(tab) && sheetId)) closeSheet();   // PC 목록: 상세는 오른쪽에 계속 펼쳐 둠
     var draw = function () {
       if (switching) { syncDock(tab); if (!(isDock(tab) && sheetId)) closeSheet(); }
-      if (tab === "stats") { if (view !== "stats") { renderStats(); window.scrollTo(0, 0); } }
+      if (tab === "stats") { if (view !== "stats") { statEnter(); window.scrollTo(0, 0); } }
       else if (tab === "bio") { if (view !== "bio") { renderBio(); window.scrollTo(0, 0); } }
       else if (tab === "cal") { if (view !== "cal") { renderCal(); window.scrollTo(0, 0); } }
       else if (view !== "list") { renderList(); window.scrollTo(0, 0); }
@@ -1271,7 +1270,23 @@
     seg.classList.add("sm");
     if (first) { void getComputedStyle(seg, "::before").transform; requestAnimationFrame(function () { seg.classList.remove("nt"); }); }
   }
-  function segThumbs(root) { root.querySelectorAll(".seg").forEach(function (s) { if (s.offsetParent) segThumb(s); }); }
+  // 여러 칩 막대를 한꺼번에: 위치를 모두 읽은 뒤 한 번에 써서 레이아웃을 한 번만 계산(읽기·쓰기 번갈아 하면 휴대폰에서 탭 전환이 버벅임)
+  function segThumbs(root) {
+    var ms = [];
+    root.querySelectorAll(".seg").forEach(function (sg) {
+      if (!sg.offsetParent) return;
+      var on = sg.querySelector('button[aria-pressed="true"]');
+      ms.push({ s: sg, l: (on ? on.offsetLeft : 3) + "px", w: (on ? on.offsetWidth : 0) + "px", first: !sg.classList.contains("sm") });
+    });
+    var firsts = [];
+    ms.forEach(function (m) {
+      if (m.first) { m.s.classList.add("nt"); firsts.push(m.s); }
+      if (m.s.style.getPropertyValue("--tl") !== m.l) m.s.style.setProperty("--tl", m.l);
+      if (m.s.style.getPropertyValue("--tw") !== m.w) m.s.style.setProperty("--tw", m.w);
+      if (m.first) m.s.classList.add("sm");
+    });
+    if (firsts.length) { void getComputedStyle(firsts[0], "::before").transform; requestAnimationFrame(function () { firsts.forEach(function (x) { x.classList.remove("nt"); }); }); }
+  }
   // 가로로 미는 탭 막대: 막대 배경은 그대로 두고 글자만 양 끝에서 흐리게(더 있는 쪽만)
   function stabsFade(t) {
     var l = t.scrollLeft > 2, r = t.scrollLeft + t.clientWidth < t.scrollWidth - 2;
@@ -2476,6 +2491,7 @@
     if (top < 0) window.scrollTo(0, top + window.scrollY - gap);
   }
   function setStatTab(t) {
+    if (statPartial) { state.sTab = t; statFill(); }
     var c = app.querySelector(".stat-page");
     if (!c) return;
     state.sTab = t; c.dataset.st = t; persist();
@@ -2938,6 +2954,7 @@
     return { amend: p1, fee: '<div class="panels even">' + p4 + p5 + "</div>" };
   }
   function renderStats() {
+    if (!statFast) { statPartial = false; clearTimeout(statFillT); }
     document.title = "통계 · IPO Tracker";
     view = "stats";
     var all = listedDeals().filter(sampleOk);
@@ -3264,7 +3281,24 @@
   // ---------------------------------------------------------------- 통계 핀치 확대·축소(실시간)
   var COARSE = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
   var MIN_SPAN = 6;   // 최소 6개월
-  var statLive = false, statFast = false, liveFrame = 0;
+  var statLive = false, statFast = false, liveFrame = 0, statPartial = false, statFillT = 0;
+  // 통계에 들어올 때는 핵심 지표 탭이므로, 보이는 윗부분만 먼저 그리고 다른 탭 카드는 잠시 뒤 쉬는 틈에 채움(탭 전환 버벅임 줄이기, 2026-12-07)
+  function statEnter() {
+    clearTimeout(statFillT);
+    if (state.sTab !== "kp") { renderStats(); return; }
+    statFast = true; statPartial = true;
+    try { renderStats(); } finally { statFast = false; }
+    statFillT = setTimeout(function () {
+      var go = function () { statFill(); };
+      if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 900 }); else go();
+    }, 350);
+  }
+  function statFill() {
+    clearTimeout(statFillT); statFillT = 0;
+    if (!statPartial) return;
+    statPartial = false;
+    if (view === "stats" && app.querySelector(".stat-page")) { var y = window.scrollY; renderStats(); if (window.scrollY !== y) window.scrollTo(0, y); }
+  }
   function resetWin() { state.sWin = null; state.sPeriod = "5y"; state.sUnit = "year"; persist(); hideTip(); statLive = false; renderStats(); }
   // 창 적용: final이면 단위 경계에 맞추고 저장, 아니면 다음 프레임에 그래프만 갱신
   function applyWin(f, t, final) {
@@ -3559,7 +3593,9 @@
   }
   // 달력: 월 단위, 일요일 시작. 여러 날짜에 걸친 수요예측·청약은 평일에만 표시합니다.
   var calMonth = null, calDay = null;
+  var deCache = null, deData = null;
   function dayEvents() {
+    if (deCache && deData === data) return deCache;   // 데이터가 같으면 다시 계산하지 않음(일정 화면, 주 넘김마다 전체 딜을 돌던 부분)
     var m = {};
     calEvents().forEach(function (e) {
       if (e.k === "납입") return;          // 공모 캘린더에서는 납입을 보여주지 않습니다
@@ -3571,6 +3607,7 @@
       }
     });
     Object.keys(m).forEach(function (k) { m[k].sort(function (x, y) { return EV_ORDER[x.k] - EV_ORDER[y.k] || (name(x.d) < name(y.d) ? -1 : 1); }); });
+    deCache = m; deData = data;
     return m;
   }
   function calDates(d) {
@@ -4949,48 +4986,7 @@
     if (on) el.style.setProperty("--tw", tb.offsetWidth + "px");
     el.classList.toggle("is-scrolled", on);
   }, true);
-  // ---- 점검 기록(탭 전환 순간 막대 상태): 로고를 빠르게 세 번 누르면 최근 기록을 보여 줍니다.
-  var APP_VER = "v228", diagLog = [];
-  try { diagLog = JSON.parse(localStorage.getItem("ipo-diag") || "[]"); } catch (e) { diagLog = []; }
-  function diagState() {
-    var pg = document.querySelector("nav.pager"), sr = document.querySelector("#app .stabs-row, #app .stabs-w"), sb = document.querySelector("#app .srow");
-    function one(el) {
-      if (!el) return "-";
-      var r = el.getBoundingClientRect(), cs = getComputedStyle(el);
-      return Math.round(r.top) + "/" + Math.round(r.height) + (cs.display === "none" ? "/none" : "") + (cs.visibility !== "visible" ? "/hid" : "") + (cs.opacity !== "1" ? "/o" + cs.opacity : "") + (cs.transform !== "none" ? "/t" : "");
-    }
-    var vv = window.visualViewport, ae = document.activeElement;
-    return "cls=" + ROOT.className + " pg=" + one(pg) + " sub=" + one(sr) + " srch=" + one(sb) + " y=" + Math.round(window.scrollY) + " ih=" + window.innerHeight + " vh=" + (vv ? Math.round(vv.height) : "-") + " ae=" + (ae ? ae.tagName : "-");
-  }
-  function diagStart(label) {
-    var t0 = performance.now(), last = t0, prev = "", rec = { v: APP_VER, at: new Date().toISOString().slice(11, 19), tab: label, ua: /Android/.test(navigator.userAgent) ? "A" : "o", sa: window.matchMedia("(display-mode: standalone)").matches ? "PWA" : "web", ev: [] };
-    var lt = [];
-    try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { lt.push(Math.round(e.startTime - t0) + ":" + Math.round(e.duration)); }); }).observe({ entryTypes: ["longtask"] }); } catch (e) {}
-    function tick(now) {
-      var st = diagState(), gap = now - last;
-      if (st !== prev || gap > 50) rec.ev.push(Math.round(now - t0) + (gap > 50 ? " gap" + Math.round(gap) : "") + " " + st);
-      prev = st; last = now;
-      if (now - t0 < 1500 && rec.ev.length < 40) requestAnimationFrame(tick);
-      else { rec.lt = lt.join(","); diagLog.unshift(rec); diagLog = diagLog.slice(0, 6); try { localStorage.setItem("ipo-diag", JSON.stringify(diagLog)); } catch (e) {} }
-    }
-    requestAnimationFrame(tick);
-  }
-  (function () {
-    var n = 0, t = 0;
-    document.addEventListener("click", function (e) {
-      if (!e.target.closest || !e.target.closest("header.top .brand")) return;
-      var now = Date.now(); n = now - t < 700 ? n + 1 : 1; t = now;
-      if (n < 3) return;
-      n = 0;
-      var txt = "IPO Tracker " + APP_VER + "\n" + diagLog.map(function (r) { return JSON.stringify(r); }).join("\n");
-      var box = document.createElement("div");
-      box.style.cssText = "position:fixed;inset:0;z-index:9999;background:var(--surface,#fff);color:var(--text,#111);padding:12px;overflow:auto;font:11px/1.45 monospace;white-space:pre-wrap;word-break:break-all";
-      var bar = document.createElement("div"); bar.style.cssText = "display:flex;gap:8px;margin-bottom:8px";
-      ["복사", "닫기"].forEach(function (nm) { var b = document.createElement("button"); b.type = "button"; b.textContent = nm; b.style.cssText = "height:44px;padding:0 18px;font:600 14px sans-serif"; b.onclick = function () { if (nm === "닫기") box.remove(); else { try { navigator.clipboard.writeText(txt); b.textContent = "복사됨"; } catch (e) {} } }; bar.appendChild(b); });
-      var pre = document.createElement("div"); pre.textContent = txt;
-      box.appendChild(bar); box.appendChild(pre); document.body.appendChild(box);
-    });
-  })();
+  try { localStorage.removeItem("ipo-diag"); } catch (e) { /* 무시 */ }   // v220 점검 기록 정리(기능은 v229에서 뺌)
   var lastSY = window.scrollY || 0, stTick = false;
   function setNavUp(on) { on = false;   // 2026-12-07: 스크롤해도 아래 막대를 숨기지 않음
     if (ROOT.classList.contains("nav-up") !== on) ROOT.classList.toggle("nav-up", on); }
