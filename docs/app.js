@@ -516,9 +516,11 @@
       if (curVT) { try { curVT.skipTransition(); } catch (e) { /* 무시 */ } curVT = null; }
       if (switching && !busy && document.startViewTransition && window.innerWidth <= 719 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         try {
+          document.documentElement.classList.add("vt-dock");   // 전환하는 동안만 막대에 전환 이름(평소에는 유리 흐림이 보이도록)
           var vt = document.startViewTransition(function () { if (token === routeSeq) draw(); });
           curVT = vt; lastVT = Date.now();
-          vt.finished.then(function () { if (curVT === vt) curVT = null; }, function () { if (curVT === vt) curVT = null; });
+          var vtEnd = function () { if (curVT === vt) curVT = null; if (!curVT) document.documentElement.classList.remove("vt-dock"); };
+          vt.finished.then(vtEnd, vtEnd);
           vt.ready.catch(function () {}); vt.updateCallbackDone.catch(function () {});   // 끊긴 전환의 거절은 정상 흐름
           return;
         } catch (e) { /* 아래에서 바로 그림 */ }
