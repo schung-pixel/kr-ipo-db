@@ -2328,6 +2328,10 @@ nav.pager a[aria-current="true"], .stabs button[aria-selected="true"], header.to
 .stabs button[aria-selected="true"], nav.pager a[aria-current="true"], :root[data-theme="dark"] nav.pager a[aria-current="true"] { background: var(--lens-bg) !important; box-shadow: inset 0 0 0 1px var(--glass-hi), inset 0 1px 0 var(--lens-hi), var(--lens-sh) !important; transition: color var(--t-fast) !important; }
 .stabs.sl button[aria-selected="true"], nav.pager.sl a[aria-current="true"], :root[data-theme="dark"] nav.pager.sl a[aria-current="true"] { background: transparent !important; box-shadow: none !important; }
 
+/* 카드 맨 아래 「더 보기·접기」: 버튼(44px) 안 여백에 카드 아래 여백이 더해져 아래가 위보다 넓었음 → 위아래 비슷하게 줄임(2026-12-09) */
+.pbody:has(> .more:last-child) { padding-bottom: 4px; }
+.pbody > .more { margin-top: -4px; }
+
 /* ===== 간격 4px 배수 기준선(2026-12-06) =====
    이 줄 아래에 새로 쓰는 gap, padding, margin의 px 값은 4의 배수(4, 8, 12, 16, 24)로 씀. 위쪽 기존 규칙은 그대로 둠.
    ui_check.py의 spacing-scale 규칙이 이 줄 아래만 점검함. 부득이한 예외는 줄 끝에 sp-ok 주석 */
