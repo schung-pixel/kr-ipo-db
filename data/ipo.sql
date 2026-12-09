@@ -54271,6 +54271,7 @@ INSERT INTO "kind_listing" VALUES('데스틴파워','데스틴파워','2026-12-2
 INSERT INTO "kind_listing" VALUES('인터엑스','인터엑스','2026-12-21','2026-12-03T20:51:43+09:00');
 INSERT INTO "kind_listing" VALUES('엔키화이트햇','엔키화이트햇','2026-12-11','2026-12-03T20:51:43+09:00');
 INSERT INTO "kind_listing" VALUES('피지티','피지티','2026-12-29','2026-12-04T16:08:32+09:00');
+INSERT INTO "kind_listing" VALUES('다비오','다비오','2026-12-18','2026-12-10T01:25:53+09:00');
 CREATE TABLE kind_review (
   review_key    TEXT PRIMARY KEY,   -- {name_key}_{청구일}
   name_key      TEXT NOT NULL,
@@ -54513,7 +54514,7 @@ INSERT INTO "kind_review" VALUES('엔에이치스팩32호_2025-05-28','엔에이
 INSERT INTO "kind_review" VALUES('엔에이치스팩32호_2025-08-28','엔에이치스팩32호','엔에이치스팩32호','2025-08-28','2025-10-21','상장 승인','코스닥','신규상장','엔에이치투자증권',NULL,'kind','2026-10-24T05:28:10+09:00');
 INSERT INTO "kind_review" VALUES('엔에이치스팩33호_2025-11-21','엔에이치스팩33호','엔에이치스팩33호','2025-11-21','2026-01-20','상장 승인','코스닥','신규상장','엔에이치투자증권',NULL,'kind','2026-10-24T05:28:10+09:00');
 INSERT INTO "kind_review" VALUES('엔에이치스팩34호_2026-05-29','엔에이치스팩34호','엔에이치스팩34호','2026-05-29','2026-07-22','상장 승인','코스닥','신규상장','엔에이치투자증권',NULL,'kind','2026-10-24T05:28:10+09:00');
-INSERT INTO "kind_review" VALUES('엔키화이트햇_2026-07-10','엔키화이트햇','엔키화이트햇','2026-07-10','2026-10-07','심사 승인','코스닥','신규상장','신영증권',NULL,'kind','2026-10-24T05:28:10+09:00');
+INSERT INTO "kind_review" VALUES('엔키화이트햇_2026-07-10','엔키화이트햇','엔키화이트햇','2026-07-10','2026-10-07','상장 승인','코스닥','신규상장','신영증권',NULL,'kind','2026-12-10T01:25:53+09:00');
 INSERT INTO "kind_review" VALUES('엘리스_2026-05-19','엘리스','엘리스','2026-05-19','2026-08-20','상장 승인','코스닥','신규상장','미래에셋증권, 삼성증권',NULL,'kind','2026-10-24T05:28:10+09:00');
 INSERT INTO "kind_review" VALUES('엘에스스팩1호_2025-04-15','엘에스스팩1호','엘에스스팩1호','2025-04-15','2025-05-29','상장 승인','코스닥','신규상장','엘에스증권',NULL,'kind','2026-10-24T05:28:10+09:00');
 INSERT INTO "kind_review" VALUES('엘에스이_2025-06-02','엘에스이','엘에스이','2025-06-02','2025-09-19','심사 철회','코스닥','신규상장','미래에셋증권',NULL,'kind','2026-10-24T05:28:10+09:00');
@@ -56313,9 +56314,9 @@ CREATE TABLE meta (
   key   TEXT PRIMARY KEY,
   value TEXT
 );
-INSERT INTO "meta" VALUES('last_list_date','2026-12-09');
+INSERT INTO "meta" VALUES('last_list_date','2026-12-10');
 INSERT INTO "meta" VALUES('schema_stage','2');
-INSERT INTO "meta" VALUES('kind_as_of','2026-12-09');
+INSERT INTO "meta" VALUES('kind_as_of','2026-12-10');
 INSERT INTO "meta" VALUES('kind_review_history','2026-11-14');
 CREATE TABLE review (
   deal_id               TEXT PRIMARY KEY,
