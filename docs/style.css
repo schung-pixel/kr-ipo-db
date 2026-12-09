@@ -2397,3 +2397,9 @@ nav.pager a[aria-current="true"], .stabs button[aria-selected="true"], header.to
 .ls-it::after { content: "›"; margin-left: auto; padding-left: 12px; font-size: 18px; color: var(--faint); }
 .ls-it.on { color: var(--accent); font-weight: 600; }
 .ls-it:active { background: var(--surface2); }
+/* 「연도」 시트: 슬라이더 바로 아래 가로로 미는 연도 칩 한 줄(2026-12-10 시안 D, 열면 최근 연도가 보이게 오른쪽 끝에서 시작) */
+.cfyrow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 8px -18px 4px; padding: 0 18px; scroll-padding: 0 18px; }   /* sp-ok: 시트 본문 안여백 18px만큼 바깥까지 밀리게 */
+.cfyrow::-webkit-scrollbar { display: none; }
+.cfyrow button { flex: none; padding: 0 16px; }
+.cfyrow button.in { background: color-mix(in srgb, var(--nh-blue) 12%, var(--surface)); border-color: transparent; color: var(--nh-blue); font-weight: 600; }
+:root[data-theme="dark"] .cfyrow button.in { background: color-mix(in srgb, #2F7FD0 28%, var(--surface)); color: #CFE3F8; }

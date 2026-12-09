@@ -985,18 +985,15 @@
     if (cfOpen && cfOpen.list) return lsBody();
     if (view === "bio") {
       var R = bioLosRange(), YS = bioLosYears();
-      return '<h4>상장 연도 범위</h4><div class="cf-rg">' + bioLosSlider(R, YS) + "</div>" +
-        '<p class="cfnote">손잡이를 끌거나 막대를 누르면 바로 적용됩니다. 기간은 바이오 화면의 모든 카드와 명단에 적용됩니다.</p>';
+      return '<h4>상장 연도 범위<small>끌거나, 아래 연도를 차례로 누름</small></h4><div class="cf-rg">' + bioLosSlider(R, YS) + "</div>" + cfYearRow(YS, R) +
+        '<p class="cfnote">' + (cfPend != null ? "끝 연도를 누르면 " + cfPend + "년부터 그 해까지로 바뀝니다." : "한 해는 한 번, 여러 해는 시작과 끝 연도를 차례로 누릅니다. 기간은 바이오 화면의 모든 카드와 명단에 적용됩니다.") + "</p>";
     }
     var pe = document.getElementById("s-period"), bs = document.getElementById("s-board");
     if (!pe || !statNow) return "";
-    var years = [].slice.call(pe.querySelectorAll("option")).map(function (o) { return o.value; }).filter(function (v) { return /^\d{4}$/.test(v); }).sort();
+    var years = [].slice.call(pe.querySelectorAll("option")).map(function (o) { return +o.value; }).filter(function (v) { return v > 1900; }).sort();
     var y0 = Math.floor(statNow.from / 12), y1 = Math.floor(statNow.to / 12);
-    var h = '<h4>연도 지정<small>한 해는 한 번, 여러 해는 시작과 끝을 차례로</small></h4>' +
-      '<div class="cfchips cfyears" role="group" aria-label="연도 지정">' + years.map(function (v) {
-        var y = +v, on = cfPend != null ? y === cfPend : (y === y0 || y === y1), mid = cfPend == null && y > y0 && y < y1;
-        return '<button type="button" data-cf="y" data-v="' + v + '" aria-pressed="' + on + '"' + (mid ? ' class="in"' : "") + ">" + v + "</button>";
-      }).join("") + "</div>" +
+    var pool = listedDeals().filter(sampleOk), cnt = years.map(function (y) { return pool.filter(function (d) { return +listDate(d).slice(0, 4) === y; }).length; });
+    var h = '<h4>연도 범위<small>끌거나, 아래 연도를 차례로 누름</small></h4><div class="cf-rg">' + rgSlider([y0, y1], years, cnt, "건") + "</div>" + cfYearRow(years, [y0, y1]) +
       (cfPend != null ? '<p class="cfnote">끝 연도를 누르면 ' + cfPend + "년부터 그 해까지로 바뀝니다.</p>" : "") +
       '<h4>단위</h4>' + segBtns("data-cfu", [["year", "연"], ["quarter", "분기"], ["month", "월"]], state.sUnit);
     if (bs) h += '<h4>시장</h4>' + cfChips("시장", [].slice.call(bs.querySelectorAll("option")).filter(function (o) { return o.value !== "__spac"; })
@@ -1006,9 +1003,14 @@
   }
   // 연도 칩: 처음 누른 해는 그 한 해로 바로 적용, 이어서 다른 해를 누르면 두 해 사이 전체로(최근 3·5·10년, 전체와 같으면 그 이름으로)
   var cfPend = null;
-  function cfYear(y) {
-    var a, b;
-    if (cfPend == null) { cfPend = y; a = b = y; } else { a = Math.min(cfPend, y); b = Math.max(cfPend, y); cfPend = null; }
+  function cfYearRow(YS, R) {   // 가로로 미는 연도 칩 한 줄. 처음 열 때는 오른쪽 끝(최근 연도)이 보이게(cfFill)
+    return '<div class="cfchips cfyrow" role="group" aria-label="연도 누르기">' + YS.map(function (y) {
+      var on = cfPend != null ? y === cfPend : (y === R[0] || y === R[1]), mid = cfPend == null && y > R[0] && y < R[1];
+      return '<button type="button" data-cf="y" data-v="' + y + '" aria-pressed="' + on + '"' + (mid ? ' class="in"' : "") + ">" + y + "</button>";
+    }).join("") + "</div>";
+  }
+  function cfRange(a, b) {   // 슬라이더나 연도 칩으로 고른 [시작, 끝] 연도 적용
+    if (view === "bio") { bioState.losY = [a, b]; bioLosRedraw(); return; }
     var ys = Array.from(new Set(data.deals.map(listDate).filter(Boolean).map(function (x) { return +x.slice(0, 4); }))).filter(function (x) { return x <= +asOf().slice(0, 4); }).sort();
     var first = ys[0], last = ys[ys.length - 1], pre = null;
     if (a !== b && b === last) pre = a <= first ? "all" : a === last - 2 ? "3y" : a === last - 4 ? "5y" : a === last - 9 ? "10y" : null;
@@ -1018,11 +1020,21 @@
     else { state.sWin = { from: a + "-01", to: b + "-12" }; state.sPeriod = "custom"; state.sUnit = b - a >= 3 ? "year" : "quarter"; }
     persist(); renderStats();
   }
+  function cfYear(y) {
+    var a, b;
+    if (cfPend == null) { cfPend = y; a = b = y; } else { a = Math.min(cfPend, y); b = Math.max(cfPend, y); cfPend = null; }
+    cfRange(a, b);
+  }
   function cfFill() {
     if (!cfOpen) return;
     var body = cfOpen.wrap.querySelector(".dd-body");
     var ae = document.activeElement, fk = ae && cfOpen.wrap.contains(ae) && ae.dataset ? [ae.dataset.cf, ae.dataset.v, ae.dataset.cfu] : null;
     var st = body.scrollTop; body.innerHTML = cfBody(); body.scrollTop = st;
+    var yr = body.querySelector(".cfyrow");
+    if (yr) {   // 연도 줄: 처음 열 때는 오른쪽 끝(최근 연도), 다시 그릴 때는 보던 자리 그대로
+      yr.scrollLeft = cfOpen.rowX == null ? yr.scrollWidth : cfOpen.rowX;
+      yr.addEventListener("scroll", function () { if (cfOpen) cfOpen.rowX = yr.scrollLeft; }, { passive: true });
+    }
     if (fk) {   // 다시 그린 뒤에도 누른 칩에 초점을 두어 Escape 등 키 조작이 시트에 그대로 닿게
       var nf = fk[2] ? body.querySelector('[data-cfu="' + fk[2] + '"]') : fk[0] ? body.querySelector('[data-cf="' + fk[0] + '"]' + (fk[1] != null ? '[data-v="' + fk[1] + '"]' : "")) : null;
       (nf || cfOpen.wrap.querySelector(".cf-done") || body).focus({ preventScroll: true });
@@ -1044,11 +1056,8 @@
       });
     });
     var rg = body.querySelector(".cf-rg .los-rg");
-    if (rg) losRgBind(rg, function (y0, y1) {   // 손을 떼면 바로 적용(시트는 그대로, 빠른 선택 칩 눌림만 갱신)
-      bioState.losY = [y0, y1]; bioLosRedraw();
-      var q = bioLosQ(bioLosRange(), bioLosYears());
-      body.querySelectorAll('[data-cf="los"]').forEach(function (c) { c.setAttribute("aria-pressed", String(c.dataset.v === q)); });
-      cfMark();
+    if (rg) losRgBind(rg, function (y0, y1) {   // 손을 떼거나 막대를 누르면 바로 적용(시트는 그대로, 연도 줄 표시만 갱신)
+      cfPend = null; cfRange(y0, y1); cfFill();
     });
     body.querySelectorAll("[data-cfu]").forEach(function (b) { b.addEventListener("click", function () { state.sUnit = b.dataset.cfu; persist(); renderStats(); cfFill(); }); });
     cfMark();
@@ -4252,11 +4261,14 @@
   }
   // 직접 선택: 연도별 상장 회사 수 막대 + 이중 손잡이 슬라이더
   function bioLosSlider(R, YS) {
-    var lo = YS[0], hi = YS[YS.length - 1], n = YS.length;
-    var cnt = YS.map(function (y) { return bio.companies.filter(function (c) { return bioLosYearOf(c) === y; }).length; }), mx = Math.max.apply(null, cnt.concat([1]));
+    return rgSlider(R, YS, YS.map(function (y) { return bio.companies.filter(function (c) { return bioLosYearOf(c) === y; }).length; }), "곳");
+  }
+  // 연도 범위 슬라이더(연도별 건수 막대 + 손잡이 두 개). 바이오 기간과 통계 「연도」 시트가 함께 씀
+  function rgSlider(R, YS, cnt, unit) {
+    var lo = YS[0], hi = YS[YS.length - 1], n = YS.length, mx = Math.max.apply(null, cnt.concat([1]));
     var pos = function (k) { return "calc(11px + (100% - 22px) * " + (k / (n - 1)).toFixed(4) + ")"; };
-    return '<div class="los-rg" data-lo="' + lo + '" data-hi="' + hi + '"><div class="rg-v"><b class="rg-t">' + bioLosText(R).replace("~", " ~ ") + '</b><span class="rg-n"></span></div>' +
-      '<div class="rg-bars" aria-hidden="true">' + YS.map(function (y, k) { return '<i data-y="' + y + '" class="' + (y >= R[0] && y <= R[1] ? "on" : "") + '" style="left:' + pos(k) + ";width:calc((100% - 22px) / " + (n - 1) + " - 2px);--h:" + Math.max(4, cnt[k] / mx * 100).toFixed(0) + '%" title="' + y + "년 " + cnt[k] + '곳"></i>'; }).join("") + "</div>" +
+    return '<div class="los-rg" data-lo="' + lo + '" data-hi="' + hi + '" data-u="' + unit + '"><div class="rg-v"><b class="rg-t">' + bioLosText(R).replace("~", " ~ ") + '</b><span class="rg-n"></span></div>' +
+      '<div class="rg-bars" aria-hidden="true">' + YS.map(function (y, k) { return '<i data-y="' + y + '" class="' + (y >= R[0] && y <= R[1] ? "on" : "") + '" style="left:' + pos(k) + ";width:calc((100% - 22px) / " + (n - 1) + " - 2px);--h:" + Math.max(4, cnt[k] / mx * 100).toFixed(0) + '%" title="' + y + "년 " + cnt[k] + unit + '" data-n="' + cnt[k] + '"></i>'; }).join("") + "</div>" +
       '<div class="rg"><i class="rg-tr"></i><i class="rg-on"></i>' +
       '<input type="range" class="rg-a" min="' + lo + '" max="' + hi + '" step="1" value="' + R[0] + '" aria-label="시작 연도"><input type="range" class="rg-b" min="' + lo + '" max="' + hi + '" step="1" value="' + R[1] + '" aria-label="끝 연도"></div>' +
       '<div class="rg-tk"><span>' + lo + "</span><span>" + Math.round((lo + hi) / 2) + "</span><span>" + hi + "</span></div></div>";
@@ -4279,7 +4291,8 @@
       on.style.right = "calc(11px + (100% - 22px) * " + ((hi - y1) / (hi - lo)).toFixed(4) + ")";
       rg.querySelectorAll(".rg-bars i").forEach(function (i) { var y = +i.dataset.y; i.classList.toggle("on", y >= y0 && y <= y1); });
       rg.querySelector(".rg-t").textContent = bioLosText([y0, y1]).replace("~", " ~ ");
-      rg.querySelector(".rg-n").textContent = bioLosData([y0, y1]).cs.length + "곳";
+      var nn = 0; rg.querySelectorAll(".rg-bars i").forEach(function (i) { var y = +i.dataset.y; if (y >= y0 && y <= y1) nn += +i.dataset.n || 0; });
+      rg.querySelector(".rg-n").textContent = (rg.dataset.u === "곳" ? bioLosData([y0, y1]).cs.length : nn) + (rg.dataset.u || "곳");
     };
     var fix = function (e) {
       if (+a.value > +b2.value) { if (e.target === a) a.value = b2.value; else b2.value = a.value; }
