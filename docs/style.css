@@ -2332,6 +2332,12 @@ nav.pager a[aria-current="true"], .stabs button[aria-selected="true"], header.to
 .pbody:has(> .more:last-child) { padding-bottom: 4px; }
 .pbody > .more { margin-top: -4px; }
 
+/* 휴대폰 아래 막대가 뒤 내용에 묻히지 않게(2026-12-09 안2): 유리를 조금 진하게(72%), 테두리에 NH 블루 기운 */
+@media (max-width: 719px) {
+  :root { --glass-t: 72%; }
+  nav.pager, #app .srow .search, #app .srow > .fbtn, #app .srow > .fbtn.on, #app .srow > .fbtn.open, .stat-page .stabs-w, .bio-page .stabs-w, .cfbtn { border-color: color-mix(in srgb, var(--accent) 22%, var(--line)) !important; }
+}
+
 /* ===== 간격 4px 배수 기준선(2026-12-06) =====
    이 줄 아래에 새로 쓰는 gap, padding, margin의 px 값은 4의 배수(4, 8, 12, 16, 24)로 씀. 위쪽 기존 규칙은 그대로 둠.
    ui_check.py의 spacing-scale 규칙이 이 줄 아래만 점검함. 부득이한 예외는 줄 끝에 sp-ok 주석 */
