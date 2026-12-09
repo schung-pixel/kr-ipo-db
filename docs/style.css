@@ -2341,3 +2341,25 @@ nav.pager a[aria-current="true"], .stabs button[aria-selected="true"], header.to
 /* ===== 간격 4px 배수 기준선(2026-12-06) =====
    이 줄 아래에 새로 쓰는 gap, padding, margin의 px 값은 4의 배수(4, 8, 12, 16, 24)로 씀. 위쪽 기존 규칙은 그대로 둠.
    ui_check.py의 spacing-scale 규칙이 이 줄 아래만 점검함. 부득이한 예외는 줄 끝에 sp-ok 주석 */
+
+/* ===== 목록 묶음 탭(2026-12-10, 시안 A) =====
+   상장 전·상장 완료·철회 탭을 통계 카드의 .seg(흰 알약)와 같은 모양으로 맞추고,
+   휴대폰에서는 연한 머리 띠(.lhead)에 넣어 아래 목록 카드와 한 덩어리로 붙임. PC(카드가 따로 떠 있는 배치)는 모양만 맞추고 간격으로 묶음 */
+.lhead { margin: 0; }
+.lseg { gap: 0; padding: 3px; margin: 0; background: var(--track); }   /* sp-ok: .seg와 같은 안여백 3px */
+.lseg .lind { top: 3px; bottom: 3px; left: 3px; background: var(--thumb); box-shadow: var(--sh-pill); }   /* sp-ok */
+.lseg button { height: calc(var(--bar-sm) - 6px); padding: 0 4px; font-size: var(--fs-ctl-sm); font-weight: 400; color: var(--muted); }
+.lseg button b { font-weight: 600; font-size: 12px; }
+.lseg button.on, :root[data-theme="dark"] .lseg button.on { color: var(--ink); font-weight: 600; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lseg button.on { color: var(--ink); } }
+#result .lhead ~ * { transition: opacity var(--t-fast); }
+#result.swap .lhead ~ * { opacity: .35; }
+@media (prefers-reduced-motion: reduce) { #result .lhead ~ * { transition: none; } }
+@media (max-width: 719px) {
+  .lhead { padding: 12px 16px; background: var(--head); border: 1px solid var(--line2); border-radius: 16px 16px 0 0; box-shadow: var(--sh1); }
+  .lhead ~ .cards, .ledger .lhead ~ .empty { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+}
+@media (min-width: 720px) {
+  .lhead { margin: 4px 0 8px; }
+  .lseg button { padding: 0 12px; }
+}

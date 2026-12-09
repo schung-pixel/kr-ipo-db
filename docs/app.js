@@ -1384,9 +1384,9 @@
           return a.k[0] - b.k[0] || (a.k[1] < b.k[1] ? -1 : a.k[1] > b.k[1] ? 1 : (b.k[2] || "") < (a.k[2] || "") ? -1 : (b.k[2] || "") > (a.k[2] || "") ? 1 : (name(a.d) < name(b.d) ? -1 : 1));
         }).map(function (x) { return x.d; });
       }
-      segBar = '<div class="lseg" role="tablist"><i class="lind" aria-hidden="true"></i>' + SEGS.map(function (x) {
+      segBar = '<div class="lhead"><div class="lseg" role="tablist"><i class="lind" aria-hidden="true"></i>' + SEGS.map(function (x) {
         return '<button type="button" role="tab" data-seg="' + x[0] + '" aria-selected="' + (x[0] === seg) + '"' + (x[0] === seg ? ' class="on"' : "") + ">" + x[1] + " <b>" + segN[x[0]] + "</b></button>";
-      }).join("") + "</div>";
+      }).join("") + "</div></div>";   // .lhead: 목록 머리 띠(2026-12-10 시안 A)
     }
     listOut = rows;
     var html = '<div class="scroll"><table class="deals"><thead><tr>' + COLS.map(function (c) {
@@ -1476,7 +1476,7 @@
     if (lsegEl) {
       var place = function (btn, anim, from) {
         var ind = lsegEl.querySelector(".lind"); if (!ind || !btn) return;
-        var tx = btn.offsetLeft - 4, tw = btn.offsetWidth;
+        var tx = btn.offsetLeft - 3, tw = btn.offsetWidth;   // .lseg 안여백 3px
         if (anim) ind.style.transition = "";
         else {
           ind.style.transition = "none";

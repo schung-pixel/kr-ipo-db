@@ -146,7 +146,7 @@ CHECK_JS = r"""
   });
   document.querySelectorAll('.lseg, .stabs-w, header.top nav.tabs, nav.pager, .seg, header.top .tgl:not(.one)').forEach(e => {
     if (!vis(e) || e.closest('.cf-panel, .cfchips')) return;
-    const h = e.getBoundingClientRect().height, big = e.matches('.lseg, .stabs-w, header.top nav.tabs, nav.pager');
+    const h = e.getBoundingClientRect().height, big = e.matches('.stabs-w, header.top nav.tabs, nav.pager')   // .lseg는 2026-12-10부터 카드 머리의 .seg와 같은 32px;
     if (Math.abs(h - (big ? 44 : 32)) > 1) out.push(['size-scale', label(e) + ' 막대 ' + (e.className || e.tagName).toString().slice(0, 20) + ' 높이 ' + h.toFixed(1) + '(' + (big ? 44 : 32) + '이어야 함)']);
   });
   // 컨트롤 높이(2026-12-06): 선택 상자, 필터 선택지, 조건 시트 칩·막대, 하단 버튼은 44 또는 32
