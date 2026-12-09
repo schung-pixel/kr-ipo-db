@@ -1,17 +1,17 @@
 {
- "run_at": "2026-12-09T06:29:51+09:00",
- "fetch": "error",
- "error": "HTTPError",
- "message": "403 Client Error: Forbidden for url: https://kind.krx.co.kr/listinvstg/listinvstgcom.do",
- "http_status": 403,
- "response_bytes": 407,
- "dump": "data/kind/_last_response.html",
- "corp_list_error": "HTTPError: 403 Client Error: Forbidden for url: https://kind.krx.co.kr/corpgeneral/corpList.do?method=download&searchType=13",
+ "run_at": "2026-12-09T10:16:17+09:00",
+ "fetch": "ok",
+ "http_status": 200,
+ "response_bytes": 195050,
+ "rows": 330,
+ "saved": 330,
+ "approved": 204,
+ "corp_list": 2767,
  "listing_sched": {
   "screens": {
-   "pubofrprogcom": "HTTPError: 403 Client Error: Forbidden for url: https://kind.krx.co.kr/listinvstg/pubofrprogcom.do"
+   "pubofrprogcom": 39
   },
-  "saved": 0
+  "saved": 39
  },
  "src38": {
   "screens": {
