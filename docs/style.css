@@ -2363,3 +2363,37 @@ nav.pager a[aria-current="true"], .stabs button[aria-selected="true"], header.to
   .lhead { margin: 4px 0 8px; }
   .lseg button { padding: 0 12px; }
 }
+
+/* ===== 통계·바이오 기간과 목록(2026-12-10, 변형 4) =====
+   휴대폰: 아래 막대는 기간 세그먼트(3년·5년·10년·전체·연도)와 「목록」 버튼. 분야(하위 탭)는 목록 시트에서 카드 이름으로 고름.
+   맨 위에는 지금 보는 분야와 적용 기간(.plabel)이 늘 붙어 있음. PC는 기존 탭과 조건 막대를 두고 조건 막대에 적용 기간(.fl-rg)만 더함 */
+.pseg-w, .lsbtn, .plabel { display: none; }
+.fl-rg { align-self: center; padding: 0 8px; font: 600 13px var(--f-body); font-variant-numeric: tabular-nums; color: var(--accent); white-space: nowrap; }
+@media (max-width: 719px) {
+  .stabs-row > .stabs-w.st-tw { display: none !important; }
+  .stat-page .stabs-row > .pseg-w, .bio-page .stabs-row > .pseg-w { display: flex; flex: 1 1 auto; min-width: 0; }
+  .pseg { display: flex; flex: 1 1 auto; min-width: 0; }
+  .pseg button { flex: 1 1 0; min-width: 0; height: calc(var(--bar-big) - 10px); padding: 0 4px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: var(--fs-ctl); color: var(--muted); white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+  .pseg button[aria-pressed="true"] { background: var(--lens-bg); box-shadow: inset 0 0 0 1px var(--glass-hi), inset 0 1px 0 var(--lens-hi), var(--lens-sh); color: var(--accent); font-weight: 600; }
+  .pseg button[data-sq="cust"]::after { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 0 0 4px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-3px) rotate(45deg); }
+  .cfbtn.lsbtn { display: flex; align-items: center; gap: 4px; width: auto; padding: 0 16px; font: inherit; font-size: var(--fs-ctl); font-weight: 600; color: var(--accent); }
+  .cfbtn.lsbtn svg { width: 18px; height: 18px; }
+  .plabel { display: flex; align-items: center; gap: 8px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 8px); z-index: var(--z-bar); justify-self: start; width: max-content; max-width: 100%; height: 36px; box-sizing: border-box; padding: 0 16px; margin: 0 0 12px; border-radius: 999px; font-size: 14px;
+    background: color-mix(in srgb, var(--surface) var(--glass-t), transparent); -webkit-backdrop-filter: var(--glass-fx); backdrop-filter: var(--glass-fx); border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+    box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 -1px 1px var(--glass-lo), var(--glass-sh); }
+  .plabel .pl-sec { flex: none; font-weight: 700; color: var(--ink); }
+  .plabel i { flex: none; width: 1px; height: 14px; background: var(--line); }
+  .plabel .pl-per { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--accent); }
+  .bio-page > .plabel { margin-bottom: 12px; }
+}
+.cf-panel h4 small { margin-left: 8px; font-weight: 400; color: var(--faint); }
+.cfyears button.in { background: color-mix(in srgb, var(--nh-blue) 12%, var(--surface)); border-color: transparent; color: var(--nh-blue); font-weight: 600; }
+:root[data-theme="dark"] .cfyears button.in { background: color-mix(in srgb, #2F7FD0 28%, var(--surface)); color: #CFE3F8; }
+.ls-panel .dd-body { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+.ls-panel .ls-h { margin: 16px 0 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.ls-panel .ls-h:first-child { margin-top: 4px; }
+.ls-panel .ls-h.on { color: var(--accent); }
+.ls-it { display: flex; align-items: center; width: 100%; min-height: 48px; padding: 0; border: 0; border-bottom: 1px solid var(--line2); background: none; font: inherit; font-size: 15px; color: var(--ink); text-align: left; -webkit-tap-highlight-color: transparent; }
+.ls-it::after { content: "›"; margin-left: auto; padding-left: 12px; font-size: 18px; color: var(--faint); }
+.ls-it.on { color: var(--accent); font-weight: 600; }
+.ls-it:active { background: var(--surface2); }

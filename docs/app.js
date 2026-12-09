@@ -965,52 +965,74 @@
   var cfOpen = null;
   function cfClose(refocus) {
     var o = cfOpen; if (!o) return;
-    cfOpen = null; overlayDone();
+    cfOpen = null; cfPend = null; overlayDone();
     o.wrap.classList.add("closing"); setTimeout(function () { o.wrap.remove(); }, 150);
-    var b = app.querySelector(".cfbtn"); if (b) { b.setAttribute("aria-expanded", "false"); if (refocus) b.focus({ preventScroll: true }); }
+    var b = (o.btn && document.contains(o.btn)) ? o.btn : app.querySelector(o.list ? ".lsbtn" : '.pseg [data-sq="cust"]');
+    if (b) { b.setAttribute("aria-expanded", "false"); if (refocus) b.focus({ preventScroll: true }); }
   }
   function cfDirty() {   // 기본값과 다르면 조건 버튼에 노란 점
     if (view === "stats") return !!state.sWin || state.sPeriod !== "5y" || state.sUnit !== autoUnit(state.sPeriod) || !!state.board || !!state.spac;
     if (view === "bio") { var R = bioLosRange(), YS = bioLosYears(); return bioLosQ(R, YS) !== "10"; }
     return false;
   }
-  function cfMark() { var b = app.querySelector(".cfbtn"); if (b) b.classList.toggle("on", cfDirty()); }
+  function cfMark() { /* 2026-12-10부터 조건 버튼 대신 아래 기간 세그먼트가 지금 기간을 직접 보여 줌 */ }
   function cfChips(name, items) {   // items: [[값, 이름, 눌림]]
     return '<div class="cfchips" role="group" aria-label="' + esc(name) + '">' + items.map(function (it) {
       return '<button type="button" data-v="' + esc(it[0]) + '" aria-pressed="' + !!it[2] + '">' + esc(it[1]) + "</button>";
     }).join("") + "</div>";
   }
   function cfBody() {
+    if (cfOpen && cfOpen.list) return lsBody();
     if (view === "bio") {
-      var R = bioLosRange(), YS = bioLosYears(), q = bioLosQ(R, YS);
-      return '<h4>기간</h4><div class="cf-rg">' + bioLosSlider(R, YS) + "</div>" +
-        '<h4>빠른 선택</h4>' + cfChips("빠른 선택", BIO_LOS_Q.filter(function (x) { return x[0] !== "cust"; }).map(function (x) { return [x[0], x[1], x[0] === q]; })).replace(/data-v=/g, "data-cf=\"los\" data-v=") +
-        '<p class="cfnote">기간은 바이오 화면의 모든 카드와 명단에 적용됩니다.</p>';
+      var R = bioLosRange(), YS = bioLosYears();
+      return '<h4>상장 연도 범위</h4><div class="cf-rg">' + bioLosSlider(R, YS) + "</div>" +
+        '<p class="cfnote">손잡이를 끌거나 막대를 누르면 바로 적용됩니다. 기간은 바이오 화면의 모든 카드와 명단에 적용됩니다.</p>';
     }
     var pe = document.getElementById("s-period"), bs = document.getElementById("s-board");
-    if (!pe) return "";
-    var opts = [].slice.call(pe.querySelectorAll("option")).filter(function (o) { return o.value !== "custom"; });
-    var quick = opts.filter(function (o) { return !/^\d{4}$/.test(o.value); }), years = opts.filter(function (o) { return /^\d{4}$/.test(o.value); });
-    var cur = state.sWin ? "custom" : state.sPeriod;
-    var win = state.sWin && document.getElementById("s-win-reset");
-    var h = '<h4>기간</h4>' + (win ? '<div class="cfchips"><button type="button" data-cf="win" aria-pressed="true" title="확대 해제">' + esc(win.textContent.replace("×", "").replace("전체 기간으로", "").trim()) + ' <span aria-hidden="true">×</span></button></div>' : "") +
-      cfChips("빠른 선택", quick.map(function (o) { return [o.value, o.textContent, o.value === cur]; })).replace(/data-v=/g, 'data-cf="p" data-v=') +
-      cfChips("연도별", years.map(function (o) { return [o.value, o.textContent, o.value === cur]; })).replace(/data-v=/g, 'data-cf="p" data-v=').replace('class="cfchips"', 'class="cfchips cfyears"') +
+    if (!pe || !statNow) return "";
+    var years = [].slice.call(pe.querySelectorAll("option")).map(function (o) { return o.value; }).filter(function (v) { return /^\d{4}$/.test(v); }).sort();
+    var y0 = Math.floor(statNow.from / 12), y1 = Math.floor(statNow.to / 12);
+    var h = '<h4>연도 지정<small>한 해는 한 번, 여러 해는 시작과 끝을 차례로</small></h4>' +
+      '<div class="cfchips cfyears" role="group" aria-label="연도 지정">' + years.map(function (v) {
+        var y = +v, on = cfPend != null ? y === cfPend : (y === y0 || y === y1), mid = cfPend == null && y > y0 && y < y1;
+        return '<button type="button" data-cf="y" data-v="' + v + '" aria-pressed="' + on + '"' + (mid ? ' class="in"' : "") + ">" + v + "</button>";
+      }).join("") + "</div>" +
+      (cfPend != null ? '<p class="cfnote">끝 연도를 누르면 ' + cfPend + "년부터 그 해까지로 바뀝니다.</p>" : "") +
       '<h4>단위</h4>' + segBtns("data-cfu", [["year", "연"], ["quarter", "분기"], ["month", "월"]], state.sUnit);
     if (bs) h += '<h4>시장</h4>' + cfChips("시장", [].slice.call(bs.querySelectorAll("option")).filter(function (o) { return o.value !== "__spac"; })
       .map(function (o) { return [o.value, o.value ? o.textContent : "전체 시장", o.value === state.board]; })).replace(/data-v=/g, 'data-cf="b" data-v=') +
       '<label class="switch cfspac"><input type="checkbox" data-cf="spac"' + (state.spac ? " checked" : "") + ">스팩 포함</label>";
     return h;
   }
+  // 연도 칩: 처음 누른 해는 그 한 해로 바로 적용, 이어서 다른 해를 누르면 두 해 사이 전체로(최근 3·5·10년, 전체와 같으면 그 이름으로)
+  var cfPend = null;
+  function cfYear(y) {
+    var a, b;
+    if (cfPend == null) { cfPend = y; a = b = y; } else { a = Math.min(cfPend, y); b = Math.max(cfPend, y); cfPend = null; }
+    var ys = Array.from(new Set(data.deals.map(listDate).filter(Boolean).map(function (x) { return +x.slice(0, 4); }))).filter(function (x) { return x <= +asOf().slice(0, 4); }).sort();
+    var first = ys[0], last = ys[ys.length - 1], pre = null;
+    if (a !== b && b === last) pre = a <= first ? "all" : a === last - 2 ? "3y" : a === last - 4 ? "5y" : a === last - 9 ? "10y" : null;
+    state.sWin = null;
+    if (a === b) { state.sPeriod = String(a); state.sUnit = autoUnit(state.sPeriod); }
+    else if (pre) { state.sPeriod = pre; state.sUnit = autoUnit(pre); }
+    else { state.sWin = { from: a + "-01", to: b + "-12" }; state.sPeriod = "custom"; state.sUnit = b - a >= 3 ? "year" : "quarter"; }
+    persist(); renderStats();
+  }
   function cfFill() {
     if (!cfOpen) return;
     var body = cfOpen.wrap.querySelector(".dd-body");
+    var ae = document.activeElement, fk = ae && cfOpen.wrap.contains(ae) && ae.dataset ? [ae.dataset.cf, ae.dataset.v, ae.dataset.cfu] : null;
     var st = body.scrollTop; body.innerHTML = cfBody(); body.scrollTop = st;
+    if (fk) {   // 다시 그린 뒤에도 누른 칩에 초점을 두어 Escape 등 키 조작이 시트에 그대로 닿게
+      var nf = fk[2] ? body.querySelector('[data-cfu="' + fk[2] + '"]') : fk[0] ? body.querySelector('[data-cf="' + fk[0] + '"]' + (fk[1] != null ? '[data-v="' + fk[1] + '"]' : "")) : null;
+      (nf || cfOpen.wrap.querySelector(".cf-done") || body).focus({ preventScroll: true });
+    }
     body.querySelectorAll("[data-cf]").forEach(function (b) {
       var k = b.dataset.cf, v = b.dataset.v;
       if (k === "spac") { b.addEventListener("change", function () { state.spac = b.checked; persist(); renderStats(); cfFill(); }); return; }
       b.addEventListener("click", function () {
-        if (k === "win") resetWin();
+        if (k === "go") { var g = v.split("|"); cfClose(false); (view === "bio" ? bioGo : statGo)(g[0], g[1]); return; }
+        if (k === "y") cfYear(+v);
         else if (k === "p") { var pe = document.getElementById("s-period"); pe.value = v; pe.dispatchEvent(new Event("change")); }
         else if (k === "b") { state.board = v; persist(); renderStats(); }
         else if (k === "los") {
@@ -1031,27 +1053,65 @@
     body.querySelectorAll("[data-cfu]").forEach(function (b) { b.addEventListener("click", function () { state.sUnit = b.dataset.cfu; persist(); renderStats(); cfFill(); }); });
     cfMark();
   }
-  function cfShow() {
+  // list가 참이면 통계·바이오 목록 시트(분야별 카드 이름, 누르면 그 카드로 이동), 아니면 연도·조건 시트
+  function cfShow(list) {
+    list = list === true;
     if (cfOpen) { cfClose(true); return; }
+    cfPend = null;
+    var what = view === "bio" ? "바이오" : "통계";
+    var title = list ? what + " 목록" : view === "bio" ? "상장 연도 범위" : "연도·조건";
     var wrap = document.createElement("div");
-    wrap.className = "dd-layer sheet-mode cf-layer";
-    wrap.innerHTML = '<div class="dd-scrim"></div><div class="dd-panel cf-panel" role="dialog" aria-modal="true" aria-label="' + (view === "bio" ? "바이오 기간" : "통계 조건") + '">' +
-      '<div class="dd-top"><span class="grab" aria-hidden="true"></span><b>' + (view === "bio" ? "바이오 기간" : "통계 조건") + '</b></div><div class="dd-body"></div>' +
-      '<div class="cffoot"><button type="button" class="cf-reset">기본값</button><button type="button" class="cf-done">완료</button></div></div>';
+    wrap.className = "dd-layer sheet-mode cf-layer" + (list ? " ls-layer" : "");
+    wrap.innerHTML = '<div class="dd-scrim"></div><div class="dd-panel cf-panel' + (list ? " ls-panel" : "") + '" role="dialog" aria-modal="true" aria-label="' + title + '">' +
+      '<div class="dd-top"><span class="grab" aria-hidden="true"></span><b>' + title + '</b></div><div class="dd-body"></div>' +
+      (list ? "" : '<div class="cffoot"><button type="button" class="cf-reset">기본값</button><button type="button" class="cf-done">완료</button></div>') + "</div>";
     document.body.appendChild(wrap);
-    cfOpen = { wrap: wrap };
+    var b = app.querySelector(list ? ".lsbtn" : '.pseg [data-sq="cust"]');
+    cfOpen = { wrap: wrap, list: list, btn: b };
     overlayOpen(function () { cfClose(false); });
-    var b = app.querySelector(".cfbtn"); if (b) b.setAttribute("aria-expanded", "true");
+    if (b) b.setAttribute("aria-expanded", "true");
     wrap.querySelector(".dd-scrim").addEventListener("click", function () { cfClose(true); });
-    wrap.querySelector(".cf-done").addEventListener("click", function () { cfClose(true); });
-    wrap.querySelector(".cf-reset").addEventListener("click", function () {
-      if (view === "bio") { var nb = app.querySelector('.bfilt [data-losq="10"]'); if (nb) nb.click(); }
+    if (!list) wrap.querySelector(".cf-done").addEventListener("click", function () { cfClose(true); });
+    if (!list) wrap.querySelector(".cf-reset").addEventListener("click", function () {
+      if (view === "bio") { bioState.losY = null; bioLosRedraw(); }
       else { state.sWin = null; state.sPeriod = "5y"; state.sUnit = "year"; state.board = ""; state.spac = false; persist(); renderStats(); }
-      cfFill();
+      cfPend = null; cfFill();
     });
     wrap.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cfClose(true); } });
     cfFill();
-    var f = wrap.querySelector('[aria-pressed="true"]') || wrap.querySelector(".cf-done"); if (f) f.focus({ preventScroll: true });
+    var f = wrap.querySelector(list ? ".ls-it.on" : '[aria-pressed="true"]') || wrap.querySelector(list ? ".ls-it" : ".cf-done"); if (f) f.focus({ preventScroll: true });
+    if (list && f && f.scrollIntoView) f.scrollIntoView({ block: "center" });
+  }
+  // ---- 휴대폰 통계·바이오 아래 막대(2026-12-10 변형 4): 기간 세그먼트(3년·5년·10년·전체·연도) + 「목록」 버튼, 맨 위 고정 표시(분야 | 기간)
+  function psegHtml(items, cur, what) {   // items: [[값, 이름]], 값 "cust"는 연도·조건 시트를 엶
+    return '<div class="stabs-w pseg-w"><div class="pseg" role="group" aria-label="' + what + ' 기간">' + items.map(function (q) {
+      return '<button type="button" data-sq="' + q[0] + '" aria-pressed="' + (q[0] === cur) + '"' + (q[0] === "cust" ? ' aria-haspopup="dialog" aria-expanded="false"' : "") + ">" + q[1] + "</button>";
+    }).join("") + "</div></div>";
+  }
+  function lsBtnHtml(what) {
+    return '<button type="button" class="cfbtn lsbtn" aria-haspopup="dialog" aria-expanded="false" aria-label="' + what + ' 목록"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg><span>목록</span></button>';
+  }
+  function plabelHtml(sec, per, kp) {   // kp: 통계 핵심 지표 탭에서 보일 기준(기간 설정과 별개인 올해 누적 대 작년 동기)
+    return '<div class="plabel" data-per="' + esc(per) + '"' + (kp ? ' data-kp="' + esc(kp) + '"' : "") + '><b class="pl-sec">' + esc(sec) + '</b><i aria-hidden="true"></i><span class="pl-per">' + esc(per) + "</span></div>";
+  }
+  function plabelSet(c, sec, kpOn) {
+    var pl = c && c.querySelector(".plabel"); if (!pl) return;
+    pl.querySelector(".pl-sec").textContent = sec;
+    pl.querySelector(".pl-per").textContent = kpOn && pl.dataset.kp ? pl.dataset.kp : pl.dataset.per;
+  }
+  function lsBody() {   // 분야(하위 탭)마다 카드 이름. 누르면 그 탭으로 바꾸고 카드로 이동
+    var bioV = view === "bio", page = app.querySelector(bioV ? ".bio-page" : ".stat-page");
+    if (!page) return "";
+    var cur = page.dataset.st;
+    return (bioV ? BIO_TABS : STAT_TABS).map(function (t) {
+      var ps = [].slice.call(page.querySelectorAll("section.panel.g-" + t[0]));
+      if (bioV && t[0] === "kp") { var lp = document.getElementById("bio-los"); if (lp) ps.unshift(lp); }
+      if (!ps.length) return "";
+      return '<h4 class="ls-h' + (t[0] === cur ? " on" : "") + '">' + esc(t[1]) + "</h4>" + ps.map(function (p, i) {
+        var h = p.querySelector("header h2"), n = h ? (h.firstChild && h.firstChild.nodeType === 3 ? h.firstChild.textContent : h.textContent) : "";
+        return '<button type="button" class="ls-it' + (t[0] === cur && i === 0 ? " on" : "") + '" data-cf="go" data-v="' + t[0] + "|" + p.id + '">' + esc(n.trim()) + "</button>";
+      }).join("");
+    }).join("");
   }
   function xBtns(cls, what) {
     return '<span class="' + cls + '"><button type="button" class="xb" data-x="copy" title="표 복사" aria-label="' + what + ' 표 복사">' + COPY_ICON + "</button>" +
@@ -2204,6 +2264,7 @@
   }
   function periodRange(ys) {
     var last = +ys[0], first = +ys[ys.length - 1], p = state.sPeriod;
+    if (p === "10y") return [Math.max(first, last - 9), last];
     if (p === "5y") return [Math.max(first, last - 4), last];
     if (p === "3y") return [Math.max(first, last - 2), last];
     if (/^\d{4}$/.test(p)) return [+p, +p];
@@ -2497,7 +2558,8 @@
     var c = app.querySelector(".stat-page");
     if (!c) return;
     state.sTab = t; c.dataset.st = t; persist();
-    c.querySelectorAll(".stabs button").forEach(function (x) {
+    plabelSet(c, (STAT_TABS.filter(function (x) { return x[0] === t; })[0] || ["", ""])[1], t === "kp");
+    c.querySelectorAll(".stabs button[data-st]").forEach(function (x) {
       var on = x.dataset.st === t;
       x.setAttribute("aria-selected", on ? "true" : "false");
       if (on && x.scrollIntoView && window.innerWidth <= 719) x.scrollIntoView({ block: "nearest", inline: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -2970,8 +3032,9 @@
     var head = '<div class="sfilters glass" role="group" aria-label="통계 조건">' +
       (custom ? '<button type="button" class="wchip" id="s-win-reset" title="확대 해제">' + esc(winText(win[0], win[1])) + '<span aria-hidden="true">×</span><span class="sr">전체 기간으로</span></button>' : "") +
       '<label class="flabel"><span class="fl-t">기간</span><select class="sel" id="s-period" aria-label="기간" data-def="5y">' + (custom ? '<option value="custom" selected hidden data-s="' + esc(winText(win[0], win[1]).replace(/(^|~)20(\d\d)/g, "$1$2")) + '">' + esc(winText(win[0], win[1])) + "</option>" : "") +
-      '<optgroup label="빠른 선택">' + opt("all", "전체 기간", custom ? "" : state.sPeriod) + opt("5y", "최근 5년", custom ? "" : state.sPeriod) + opt("3y", "최근 3년", custom ? "" : state.sPeriod) + "</optgroup>" +
+      '<optgroup label="빠른 선택">' + opt("all", "전체 기간", custom ? "" : state.sPeriod) + opt("10y", "최근 10년", custom ? "" : state.sPeriod) + opt("5y", "최근 5년", custom ? "" : state.sPeriod) + opt("3y", "최근 3년", custom ? "" : state.sPeriod) + "</optgroup>" +
       '<optgroup label="연도별" data-grid="1">' + ys.map(function (y) { return opt(y, y + "년", custom ? "" : state.sPeriod); }).join("") + "</optgroup></select></label>" +
+      (win ? '<b class="fl-rg">' + esc(winText(win[0], win[1])) + "</b>" : "") +
       '<div class="flabel"><span class="fl-t">단위</span>' + segBtns("data-u", [["year", "연"], ["quarter", "분기"], ["month", "월"]], unit) + "</div>" +
       boardSelect("s-board").replace("</select>", '<optgroup label="스팩"><option value="__spac" data-m="1" data-on="' + (state.spac ? 1 : 0) + '">스팩 포함</option></optgroup></select>')
         .replace(/(<option value=""[^>]*>)전체 시장</, "$1" + (state.spac ? "전체 시장+스팩" : "전체 시장") + "<") +
@@ -3176,7 +3239,12 @@
     var stab = STAT_TABS.some(function (t) { return t[0] === state.sTab; }) ? state.sTab : "kp";
     var stabs = '<div class="stabs" role="tablist" aria-label="통계 분류">' + STAT_TABS.map(function (t) {
       return '<button type="button" role="tab" data-st="' + t[0] + '" aria-selected="' + (t[0] === stab) + '">' + t[1] + "</button>"; }).join("") + "</div>";
-    setStatsHtml('<div class="content stat-page" data-st="' + stab + '">' + top + '<div class="stabs-row"><div class="stabs-w">' + stabs + '</div><button type="button" class="cfbtn" aria-haspopup="dialog" aria-label="' + "통계 조건" + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b class="cfdot" aria-hidden="true"></b></button></div>' + scorePanel() +
+    var sq = state.sWin ? "cust" : ["3y", "5y", "10y", "all"].indexOf(state.sPeriod) >= 0 ? state.sPeriod : "cust";
+    var srg = scoreRanges(), kpTxt = srg.cur ? srg.Y + "년 누적 · 전년 동기 대비" : srg.Y + "년 · " + srg.PY + "년 대비";
+    var perTxt = periodText + (state.board ? " · " + BOARD_SHORT[state.board] : "") + (state.spac ? " · 스팩 포함" : "");
+    var tabName = STAT_TABS.filter(function (t) { return t[0] === stab; })[0][1];
+    setStatsHtml('<div class="content stat-page" data-st="' + stab + '">' + plabelHtml(tabName, perTxt, kpTxt).replace('<span class="pl-per">' + esc(perTxt), '<span class="pl-per">' + esc(stab === "kp" ? kpTxt : perTxt)) + top +
+      '<div class="stabs-row"><div class="stabs-w st-tw">' + stabs + "</div>" + psegHtml([["3y", "3년"], ["5y", "5년"], ["10y", "10년"], ["all", "전체"], ["cust", "연도"]], sq, "통계") + lsBtnHtml("통계") + "</div>" + scorePanel() +
       '<section class="panel sg g-ov wide" id="st-trend"><header><div><h2>' + (unit === "year" ? "연도별" : unit === "quarter" ? "분기별" : "월별") + " 상장 추이</h2>" + "</div>" +
       segBtns("data-m", [["count", "건수"], ["amount", "공모액"]], isAmt ? "amount" : "count") + '</header><div class="pbody chart zoomable">' + legend1 + svg1 +
       '<details class="tv"><summary>표로 보기</summary>' + tbl1 + "</details></div></section>" +
@@ -3238,8 +3306,16 @@
       b.addEventListener("click", function () { state.metric = b.dataset.m; persist(); renderStats(); });
     });
     // 탭, 핵심 지표 행, 표본 칩(제스처 중에도 새로 그려지므로 매번 묶음)
-    var cfb = app.querySelector(".cfbtn"); if (cfb) { cfb.addEventListener("click", cfShow); cfMark(); }
-    app.querySelectorAll(".stabs button").forEach(function (b) {
+    app.querySelectorAll(".pseg [data-sq]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var q = b.dataset.sq;
+        if (q === "cust") { cfShow(); return; }
+        state.sWin = null; state.sPeriod = q; state.sUnit = autoUnit(q); persist(); renderStats();
+      });
+    });
+    var lsb = app.querySelector(".lsbtn");
+    if (lsb) lsb.addEventListener("click", function () { if (statPartial) statFill(); cfShow(true); });
+    app.querySelectorAll(".stabs button[data-st]").forEach(function (b) {
       b.addEventListener("click", function () { setStatTab(b.dataset.st); stabsJump(app.querySelector(".stat-page"), 90); });
     });
     var onAct = function (el, fn) {
@@ -4037,7 +4113,8 @@
     var c = app.querySelector(".bio-page");
     if (!c) return;
     bioState.tab = t; c.dataset.st = t;
-    c.querySelectorAll(".stabs button").forEach(function (x) {
+    plabelSet(c, (BIO_TABS.filter(function (x) { return x[0] === t; })[0] || ["", ""])[1]);
+    c.querySelectorAll(".stabs button[data-st]").forEach(function (x) {
       var on = x.dataset.st === t;
       x.setAttribute("aria-selected", on ? "true" : "false");
       if (on && x.scrollIntoView && window.innerWidth <= 719) x.scrollIntoView({ block: "nearest", inline: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -4476,9 +4553,12 @@
 
     var stabs = '<div class="stabs" role="tablist" aria-label="바이오 통계 분류">' + BIO_TABS.map(function (t) {
       return '<button type="button" role="tab" data-st="' + t[0] + '" class="t-' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + t[1] + "</button>"; }).join("") + "</div>";
-    var bfilt = '<div class="sfilters glass bfilt" role="group" aria-label="바이오 기간"><span class="fl-t">기간</span>' + bioLosCtl(bioLosRange(), bioLosYears()) + "</div>";
-    app.innerHTML = '<div class="content bio-page" data-st="' + tab + '">' + bfilt +
-      '<div class="bio-cols"><div class="bio-r">' + bioLosPanel() + '<div class="stabs-row"><div class="stabs-w">' + stabs + '</div><button type="button" class="cfbtn" aria-haspopup="dialog" aria-label="' + "바이오 기간" + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><b class="cfdot" aria-hidden="true"></b></button></div>' + bioScorePanel() +
+    var bR = bioLosRange(), bYS = bioLosYears(), bTxt = bR[0] === bR[1] ? bR[0] + "년" : bR[0] + "~" + bR[1] + "년";
+    var bfilt = '<div class="sfilters glass bfilt" role="group" aria-label="바이오 기간"><span class="fl-t">기간</span>' + bioLosCtl(bR, bYS) + '<b class="fl-rg">' + bTxt + "</b></div>";
+    var bTabName = BIO_TABS.filter(function (t) { return t[0] === tab; })[0][1];
+    app.innerHTML = '<div class="content bio-page" data-st="' + tab + '">' + plabelHtml(bTabName, bTxt) + bfilt +
+      '<div class="bio-cols"><div class="bio-r">' + bioLosPanel() + '<div class="stabs-row"><div class="stabs-w st-tw">' + stabs + "</div>" +
+      psegHtml(BIO_LOS_Q.map(function (q) { return [q[0], q[0] === "cust" ? "연도" : q[1]]; }), bioLosQ(bR, bYS), "바이오") + lsBtnHtml("바이오") + "</div>" + bioScorePanel() +
       '<section class="panel sg g-rv wide" id="bio-res"><header><div><h2>예심 결과와 심사기간</h2><p class="psub">기준: 청구 연도, ' + bioLosText(BR) + ". 청구 " + A.length + "건" +
       (rvv === "res" ? ", 연도별 결과와 통과율" : ", 청구부터 결과까지 일수의 연도별 중앙값(연도별 표본이 적어 흔들림에 주의)") + "</p></div>" +
       segBtns("data-brv", [["res", "결과"], ["days", "심사기간"]], rvv) + "</header>" +
@@ -4658,7 +4738,13 @@
     if (bfOpen && !bfOpen.mobile && !e.target.closest(".fp-panel") && !e.target.closest("[data-bf]")) bfClose(false);
   }, true);
   function bindBio() {
-    var cfb = app.querySelector(".cfbtn"); if (cfb) { cfb.addEventListener("click", cfShow); cfMark(); }
+    app.querySelectorAll(".pseg [data-sq]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (b.dataset.sq === "cust") { cfShow(); return; }
+        var nb = app.querySelector('.bfilt [data-losq="' + b.dataset.sq + '"]'); if (nb) nb.click();
+      });
+    });
+    var lsb = app.querySelector(".lsbtn"); if (lsb) lsb.addEventListener("click", function () { cfShow(true); });
     [["data-brv", "rvv"], ["data-bcv", "cv"], ["data-bvv", "vv"]].forEach(function (x) {
       app.querySelectorAll("[" + x[0] + "]").forEach(function (b) { b.addEventListener("click", function () { bioState[x[1]] = b.getAttribute(x[0]); var y = window.scrollY; renderBio(); window.scrollTo(0, y); }); });
     });
@@ -4686,7 +4772,7 @@
     var bqc = app.querySelector("[data-bqc]");
     if (bqc) bqc.addEventListener("click", function () { bioState.q = ""; bfRerender(); });
     bindBioLos();
-    app.querySelectorAll(".bio-page .stabs button").forEach(function (b) {
+    app.querySelectorAll(".bio-page .stabs button[data-st]").forEach(function (b) {
       b.addEventListener("click", function () { bioSetTab(b.dataset.st); stabsJump(app.querySelector(".bio-page"), 90); });
     });
     app.querySelectorAll(".bio-page tr[data-go]").forEach(function (tr) {

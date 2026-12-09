@@ -132,6 +132,7 @@ CHECK_JS = r"""
         const t = document.elementFromPoint(x, y);
         if (t && (t === e || e.contains(t))) continue;
         const f = t && fx(t); if (f && f !== fx(e)) continue;
+        if (t && t.closest('.plabel')) continue;   // 맨 위에 붙어 다니는 분야·기간 표시(2026-12-10)가 잠시 덮는 자리는 제외
         if (t && t.closest('button, a, input, select, summary, [role=tab], [role=button]')) continue;   // 이웃 컨트롤 자체의 영역은 그 컨트롤 몫
         bad++;
       }
@@ -140,13 +141,13 @@ CHECK_JS = r"""
   }
   // 11) 치수 표준(2026-12-06 확정): 원형 버튼 지름 44 또는 32, 막대 높이 44 또는 32
   document.querySelectorAll('.fbtn, .cfbtn, .xa .xb, .sh-acts .xbtn, .cnav .xbtn, .bfbtn, .xh .xb, .pinfo.sinfo').forEach(e => {
-    if (!vis(e) || e.closest('.sbox, .cf-panel')) return;
+    if (!vis(e) || e.closest('.sbox, .cf-panel') || e.matches('.lsbtn')) return;   // 「목록」 알약은 아래 막대 높이(44)로 점검
     const r = e.getBoundingClientRect(), d = [44, 32];
     if (!(d.some(x => Math.abs(r.width - x) <= 1) && Math.abs(r.width - r.height) <= 1)) out.push(['size-scale', label(e) + ' 원형 버튼 ' + (e.className || e.tagName).toString().slice(0, 20) + ' ' + r.width.toFixed(1) + '×' + r.height.toFixed(1) + '(44 또는 32여야 함)']);
   });
-  document.querySelectorAll('.lseg, .stabs-w, header.top nav.tabs, nav.pager, .seg, header.top .tgl:not(.one)').forEach(e => {
+  document.querySelectorAll('.lseg, .stabs-w, .lsbtn, header.top nav.tabs, nav.pager, .seg, header.top .tgl:not(.one)').forEach(e => {
     if (!vis(e) || e.closest('.cf-panel, .cfchips')) return;
-    const h = e.getBoundingClientRect().height, big = e.matches('.stabs-w, header.top nav.tabs, nav.pager')   // .lseg는 2026-12-10부터 카드 머리의 .seg와 같은 32px;
+    const h = e.getBoundingClientRect().height, big = e.matches('.stabs-w, .lsbtn, header.top nav.tabs, nav.pager')   // .lseg는 2026-12-10부터 카드 머리의 .seg와 같은 32px;
     if (Math.abs(h - (big ? 44 : 32)) > 1) out.push(['size-scale', label(e) + ' 막대 ' + (e.className || e.tagName).toString().slice(0, 20) + ' 높이 ' + h.toFixed(1) + '(' + (big ? 44 : 32) + '이어야 함)']);
   });
   // 컨트롤 높이(2026-12-06): 선택 상자, 필터 선택지, 조건 시트 칩·막대, 하단 버튼은 44 또는 32
@@ -289,10 +290,29 @@ async def run(widths, dark_widths, report):
                         await check("%s %s" % (name, k))
                         n = await pg.evaluate("()=>{let n=0; document.querySelectorAll('details.tv, details.sec').forEach(d=>{ if(d.offsetParent && !d.open){ d.open=true; n++; } }); return n}")
                         if n: await check("%s %s 펼침" % (name, k))
+                async def tab_keys():   # 통계, 바이오 하위 탭. 휴대폰은 탭 막대 대신 「목록」 시트(2026-12-10)로 이동
+                    if w >= 720: return await pg.evaluate("()=>[...document.querySelectorAll('.stabs button[data-st]')].filter(b=>b.offsetParent).map(b=>b.dataset.st)")
+                    try:
+                        await pg.click(".lsbtn", timeout=1500); await pg.wait_for_timeout(400)
+                        ks = await pg.evaluate("()=>[...new Set([...document.querySelectorAll('.ls-it')].map(b=>b.dataset.v.split('|')[0]))]")
+                        await pg.keyboard.press("Escape"); await pg.wait_for_timeout(300)
+                        return ks
+                    except Exception: return []
+                async def go_tab(st):
+                    if w >= 720: await pg.click('.stabs button[data-st="%s"]' % st, timeout=1500); return
+                    await pg.click(".lsbtn", timeout=1500); await pg.wait_for_timeout(400)
+                    await pg.click('.ls-it[data-v^="%s|"]' % st, timeout=1500); await pg.wait_for_timeout(700)
+                async def mtabs(name):
+                    for k in await tab_keys():
+                        try: await go_tab(k)
+                        except Exception: report[("js-error", "%s 목록에서 %s(으)로 갈 수 없음" % (name, k))].add(where(name)); continue
+                        await check("%s %s" % (name, k))
+                        n = await pg.evaluate("()=>{let n=0; document.querySelectorAll('details.tv, details.sec').forEach(d=>{ if(d.offsetParent && !d.open){ d.open=true; n++; } }); return n}")
+                        if n: await check("%s %s 펼침" % (name, k))
                 async def views(name, attrs):   # 통계, 바이오 카드 안 보기 전환(2026-12-05 개편)
-                    sts = await pg.evaluate("()=>[...document.querySelectorAll('.stabs button')].filter(b=>b.offsetParent).map(b=>b.dataset.st)")
+                    sts = await tab_keys()
                     for st in sts:
-                        try: await pg.click('.stabs button[data-st="%s"]' % st, timeout=1500)
+                        try: await go_tab(st)
                         except Exception: continue
                         for at in attrs:
                             vs = await pg.evaluate("(a)=>[...document.querySelectorAll('['+a+']')].filter(b=>b.offsetParent).map(b=>b.getAttribute(a))", at)
@@ -337,12 +357,19 @@ async def run(widths, dark_widths, report):
                             await pg.click(".calm .grab", timeout=1500); await pg.wait_for_timeout(500); await check("일정 공모 캘린더 펼침")
                             await pg.click(".calm .grab", timeout=1500); await pg.wait_for_timeout(500)
                         except Exception: pass
-                    if name in ("통계", "바이오") and w < 720:   # 휴대폰 조건 시트(하위 탭 막대 오른쪽 조건 버튼)
-                        try:
-                            await pg.click(".cfbtn", timeout=1500); await pg.wait_for_timeout(450); await check(name + " 조건")
-                            await pg.keyboard.press("Escape"); await pg.wait_for_timeout(300)
-                        except Exception: report[("js-error", name + " 조건 버튼을 누를 수 없음")].add(where(name))
-                    if name in ("통계", "바이오"): await tabs(".stabs button", name)
+                    if name in ("통계", "바이오") and w < 720:   # 휴대폰 아래 막대: 「목록」 시트, 기간 세그먼트의 「연도」 시트(2026-12-10)
+                        for sel, nm in ((".lsbtn", "목록"), ('.pseg [data-sq="cust"]', "연도·조건")):
+                            try:
+                                await pg.click(sel, timeout=1500); await pg.wait_for_timeout(450); await check(name + " " + nm)
+                                await pg.keyboard.press("Escape"); await pg.wait_for_timeout(300)
+                                if await pg.locator(".cf-layer:not(.closing)").count(): report[("js-error", name + " " + nm + " 시트가 Escape로 닫히지 않음")].add(where(name))
+                            except Exception: report[("js-error", name + " " + nm + " 버튼을 누를 수 없음")].add(where(name))
+                        for q in (["10y", "3y", "5y"] if name == "통계" else ["3", "all", "10"]):
+                            try: await pg.click('.pseg [data-sq="%s"]' % q, timeout=1500); await pg.wait_for_timeout(500); await check("%s 기간 %s" % (name, q))
+                            except Exception: report[("js-error", "%s 기간 %s 버튼을 누를 수 없음" % (name, q))].add(where(name))
+                    if name in ("통계", "바이오"):
+                        if w >= 720: await tabs(".stabs button", name)
+                        else: await mtabs(name)
                     if name == "통계": await views(name, ["data-dv", "data-vv", "data-uv", "data-bk", "data-act"])
                     if name == "바이오":
                         await views(name, ["data-brv", "data-bcv", "data-bvv"])
