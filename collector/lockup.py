@@ -12,7 +12,7 @@ import zipfile
 
 from .doctext import _clean, _decode
 
-LOCKUP_VERSION = 7
+LOCKUP_VERSION = 8     # 8: 주주별 내역(holders, 주주명 포함)과 공모 후 지분율 표(owners) 추가
 # 2019년 이전 원문을 공시 뷰어로 받을 때 읽을 목차(투자위험요소·공모 일반사항)
 VIEWER_SECTIONS = ("기타위험", "투자위험요소", "공모가격결정방법", "모집또는매출에관한일반사항", "공모개요", "유통")
 
@@ -339,7 +339,40 @@ def _category(group: str, row_text: str) -> str:
     return "기타 주주"
 
 
-def _holder_groups(text: str) -> tuple[list | None, int | None]:
+_GROUPISH = re.compile(r"^(?:기타|기존\s*주주|공모\s*주주|최대\s*주주(?:등)?|특수\s*관계인|소액\s*주주|기타\s*주주|"
+                       r"\d+\s*%\s*(?:이상|미만)\s*(?:소유\s*)?주주)$")
+_CLSW = re.compile(r"^(?:보통주|우선주|전환\s*우선주|상환\s*전환\s*우선주|종류\s*주식)$")
+
+
+def _holder_row(cs: list, group: str, cat: str, lock: int, period, pairs: list, lock_last: bool,
+                cont: bool, last_name) -> dict:
+    """매각제한 주주 한 행의 주주명·관계·구분·기간을 남깁니다(집계에는 영향 없음)."""
+    pre = []
+    for c in cs:
+        if c in ("-", "") or _n(c) is not None or _IS_PCT.match(c) or _per(c) is not None:
+            break
+        pre.append(c)
+    cls = pre.pop() if pre and _CLSW.match(pre[-1]) else None
+    if pre and ((group and pre[0] == group) or (len(pre) >= 2 and _GROUPISH.match(pre[0]))):
+        pre = pre[1:]          # 구분 칸이 이 행에 있으면 떼어 냅니다
+    name = last_name if cont else (pre[0] if pre else None)
+    rel = pre[1] if (not cont and len(pre) > 1) else None
+    row = {"group": group or None, "category": cat, "name": name, "shares": lock}
+    if rel:
+        row["rel"] = rel
+    if cls:
+        row["cls"] = cls
+    if period:
+        row.update({k: v for k, v in period.items() if v is not None})
+    # 보유주식(A) − 매각제한(B) = 유통가능(A−B)이 맞는 행만 세 값을 함께 남깁니다
+    if not cont and not lock_last and len(pairs) >= 3:
+        a, b, f = pairs[-3], pairs[-2], pairs[-1]
+        if b == lock and a - b == f:
+            row["after"], row["free"] = a, f
+    return row
+
+
+def _holder_groups(text: str, rows_out: list | None = None) -> tuple[list | None, int | None]:
     lines = text.split("\n")
     heads = [i for i, l in enumerate(lines)
              if _HOLDER_HEAD.search(l) and _LOCKW.search(l) and l.count("|") >= 4
@@ -394,6 +427,7 @@ def _holder_groups(text: str) -> tuple[list | None, int | None]:
             break
     notes = _footnote_periods(lines, h)
     group, period, agg, total_row, after_sub, last_cat = "", None, {}, None, False, None
+    last_name = None
     for cs, st in norm:
         joined = " ".join(cs)
         is_total = any(re.fullmatch(r"(?:공모\s*후\s*)?(?:합\s*계|총\s*계|계)", c) for c in cs[:2])
@@ -467,6 +501,10 @@ def _holder_groups(text: str) -> tuple[list | None, int | None]:
         if key not in agg:
             agg[key] = dict({"category": cat}, **{k: v for k, v in period.items() if v is not None}, shares=0)
         agg[key]["shares"] += lock
+        if rows_out is not None:
+            hr = _holder_row(cs, group, cat, lock, period, pairs, lock_last, bool(cont), last_name)
+            last_name = hr["name"] or last_name
+            rows_out.append(hr)
     out = list(agg.values())
     order = ["최대주주등", "우리사주조합", "상장주선인 의무인수", "기관 의무보유확약", "벤처금융·전문투자자", "기타 주주"]
     out.sort(key=lambda r: (order.index(r["category"]), -(r.get("months") or 0), r.get("until") or ""))
@@ -567,7 +605,8 @@ def extract_lockup(text: str) -> dict:
     if f0 and f0.get("listed"):
         listed = f0["listed"]
     sched = _schedule(text, listed)
-    groups, total_lock = _holder_groups(text)
+    hrows: list = []
+    groups, total_lock = _holder_groups(text, hrows)
     commit = _commitment(text)
     if f0 and not listed and f0["pct"]:
         listed = round(f0["shares"] / f0["pct"] * 100)
@@ -585,6 +624,12 @@ def extract_lockup(text: str) -> dict:
     if groups and listed:
         for g in groups:
             g["pct"] = round(g["shares"] / listed * 100, 2)
+    holders = hrows if (groups and hrows and sum(r["shares"] for r in hrows) == sum(g["shares"] for g in groups)) else None
+    if holders and listed:
+        for r in holders:
+            r["pct"] = round(r["shares"] / listed * 100, 2)
+    from .holders import extract_ownership     # 순환 참조를 피해 여기서 불러옵니다
+    owners = extract_ownership(text)
     # 해제 일정이 없으면 검증된 주주별 내역으로 만듭니다
     if not sched and groups and groups_full and f0 and listed and \
             all(g.get("months") is not None and not g.get("until") and not g.get("mixed") for g in groups):
@@ -598,10 +643,11 @@ def extract_lockup(text: str) -> dict:
     ok = any([f0, sched, groups, commit])
     return {"status": "ok" if ok else "not_found", "listed": listed,
             "float0": {k: f0[k] for k in ("shares", "pct", "evidence")} if f0 else None,
-            "schedule": sched, "groups": groups, "groups_full": bool(groups) and groups_full, "commit": commit}
+            "schedule": sched, "groups": groups, "groups_full": bool(groups) and groups_full, "commit": commit,
+            "holders": holders, "owners": owners}
 
 
-_BUNDLE = ("listed", "float0", "schedule", "groups", "groups_full")
+_BUNDLE = ("listed", "float0", "schedule", "groups", "groups_full", "holders")
 
 
 def merge(base: dict, new: dict, rcept_no: str) -> dict:
@@ -616,6 +662,9 @@ def merge(base: dict, new: dict, rcept_no: str) -> dict:
             for k in _BUNDLE:
                 out[k] = new.get(k)
             out["src_float"] = rcept_no
+    if new.get("owners"):          # 공모 후 지분율 표: 표가 있는 가장 최근 원문(정정본이 최종)
+        if not out.get("src_owners") or rcept_no > out["src_owners"]:
+            out["owners"], out["src_owners"] = new["owners"], rcept_no
     if new.get("commit"):
         if not out.get("src_commit") or rcept_no > out["src_commit"]:
             out["commit"], out["src_commit"] = new["commit"], rcept_no

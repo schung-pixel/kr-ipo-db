@@ -134,12 +134,15 @@ def _lockup_view(x: dict) -> dict | None:
     if commit and ((commit.get("total") or 0) and commit["total"] < 100000
                    or commit.get("ratio") == 100 and len(commit.get("by") or []) <= 2):
         commit = None
-    if not (f0 or sched or commit):
+    owners = x.get("owners")
+    if not (f0 or sched or commit or owners):
         return None
     return {"listed": lst,
             "float0": {"shares": f0["shares"], "pct": f0["pct"]} if f0 else None,
             "schedule": sched, "groups": x.get("groups") if f0 or sched else None, "groups_full": x.get("groups_full"),
             "commit": commit,
+            "holders": x.get("holders") if f0 or sched else None,       # 주주별 매각제한 내역(주주명 포함, 검산 통과분만)
+            "owners": owners, "src_owners": x.get("src_owners") if owners else None,   # 공모 후 지분율 표(주주명 포함)
             "src_float": x.get("src_float"), "src_commit": x.get("src_commit")}
 
 
