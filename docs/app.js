@@ -4322,7 +4322,7 @@
     return '<section class="panel sg g-kp score" id="bio-score"><header><div><h2>핵심 지표</h2><p class="psub">' + bioLosText(R) + "과 직전 " + len + "년 비교. 예심은 청구 연도, 해외 L/O와 밸류에이션은 상장 연도 기준</p></div></header>" +
       '<div class="pbody"><div class="scgs bscgs">' + groups + '</div><p class="snote">행을 누르면 해당 통계로 이동합니다. 기간은 위의 기간 칩(3년, 5년, 10년, 전체, 직접입력)으로 바꾸며 바이오 화면의 모든 카드에 적용됩니다. 5건 미만인 값은 비웁니다. 흑자 전환은 증권신고서 추정 손익의 흑자 전환 연도에서 상장 연도를 뺀 값입니다.</p></div></section>';
   }
-  // ---- 상장 당시 개발단계 × 기술이전(점 하나 = 회사 1곳). 상장 연도 기준, 상장 예정 회사는 최근 시기에 넣음
+  // ---- 상장 당시 개발단계 × 기술이전(점은 회사). 상장 연도 기준, 상장 예정 회사는 최근 시기에 넣음
   // 연도 범위: 상장 연도 기준, 상장 예정 회사는 마지막 연도에 넣음
   function bioLosYears() {
     var ys = bio.companies.map(function (c) { return c.list_date ? +c.list_date.slice(0, 4) : 0; }).filter(Boolean);
@@ -4476,7 +4476,7 @@
         }).join("") + '<span class="lg-t r' + i + '">' + rowTot[i] + "</span>";
       }).join("") +
       '<span class="lg-f">계</span>' + colTot.map(function (n) { return '<span class="lg-f">' + n + "</span>"; }).join("") + '<span class="lg-f lg-t"><b>' + (D.cs.length - D.out) + "</b></span></div>";
-    var legend = '<div class="legend"><span><i class="lo-key r0"></i>해외 기술이전</span><span><i class="lo-key r1"></i>국내 기술이전만</span><span><i class="lo-key r2"></i>기술이전 없음</span><span class="dim">점 하나 = 회사 1곳</span></div>';
+    var legend = '<div class="legend"><span><i class="lo-key r0"></i>해외 기술이전</span><span><i class="lo-key r1"></i>국내 기술이전만</span><span><i class="lo-key r2"></i>기술이전 없음</span></div>';
     return legend + body +
       '<p class="snote">상장 연도 기준이며 상장 예정 회사는 마지막 연도에 넣습니다. 개발단계는 증권신고서 기준 선두 파이프라인 단계, 기술이전 상대방은 상장 전 L/O 계약 기준입니다. 점을 누르면 회사 상세로 이동합니다.' + (D.out ? " 단계를 확인하지 못한 " + D.out + "곳은 빠집니다." : "") + "</p>";
   }

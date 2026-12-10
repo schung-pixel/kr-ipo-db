@@ -2469,3 +2469,10 @@ table.mini.hold td:first-child { min-width: 120px; overflow-wrap: anywhere; }
 table.mini.hold td small { display: block; font-size: 11px; color: var(--faint); }
 details.hmore { margin-top: 8px; }
 details.hmore > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent); min-height: 40px; display: flex; align-items: center; }
+
+/* 바이오 개발단계 차트: 기술이전 없음은 회색(2026-12-10) */
+.bio-los { --lo2: #A3ACB8; }
+:root[data-theme="dark"] .bio-los { --lo2: #6E7A88; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bio-los { --lo2: #6E7A88; } }
+.los-grid .lg-r.r2 { color: var(--neutral); }
+.los-grid .lg-c.r2 b { color: var(--neutral); }
