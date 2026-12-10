@@ -4342,7 +4342,7 @@
   var BIO_LOS_ROWS = [["해외 L/O", "해외 기술이전"], ["국내 L/O만", "국내 기술이전만"], ["L/O 없음", "기술이전 없음"]];
   function bioLosData(r) {
     var cs = bio.companies.filter(function (c) { var y = bioLosYearOf(c); return y >= r[0] && y <= r[1]; });
-    var stg = function (c) { return c.top === "탐색·연구" ? "전임상" : c.top; };
+    var stg = function (c) { return c.comm ? "상용화" : c.top === "탐색·연구" ? "전임상" : c.top; };   // comm: 상장 당시 자체 개발 의약품 허가 보유(2026-12-10)
     var M = BIO_LOS_ROWS.map(function (r) {
       return BIO_LOS_STG.map(function (s) {
         return cs.filter(function (c) { return bioLoKey(c) === r[0] && stg(c) === s[0]; }).sort(function (a, b) { return (a.list_date || "9") < (b.list_date || "9") ? -1 : 1; });
@@ -4464,7 +4464,7 @@
   }
   function bioLosBody(D) {
     var M = D.M;
-    var tipOf = function (r, s, xs) { return "<b>" + r[1] + ", " + s[1] + " " + xs.length + "곳</b>" + xs.map(function (c) { return "<div>" + esc(c.n) + ' <span class="dim">' + esc(c.list_date ? c.list_date.slice(0, 7) : "상장 예정") + "</span></div>"; }).join(""); };
+    var tipOf = function (r, s, xs) { return "<b>" + r[1] + ", " + s[1] + " " + xs.length + "곳</b>" + xs.map(function (c) { return "<div>" + esc(c.n) + ' <span class="dim">' + esc(c.list_date ? c.list_date.slice(0, 7) : "상장 예정") + (c.comm ? ", " + c.comm + ", 개발 선두 " + (c.top || "-") : "") + "</span></div>"; }).join(""); };
     var colTot = BIO_LOS_STG.map(function (s, j) { return M[0][j].length + M[1][j].length + M[2][j].length; });
     var rowTot = M.map(function (r) { return r.reduce(function (n, x) { return n + x.length; }, 0); });
     var body = '<div class="los-grid chart"><span class="lg-h"></span>' + BIO_LOS_STG.map(function (s) { return '<span class="lg-h"><span class="lf">' + s[1] + '</span><span class="ls">' + s[1].replace(/^임상 /, "") + "</span></span>"; }).join("") + '<span class="lg-h lg-t">계</span>' +
@@ -4478,7 +4478,7 @@
       '<span class="lg-f">계</span>' + colTot.map(function (n) { return '<span class="lg-f">' + n + "</span>"; }).join("") + '<span class="lg-f lg-t"><b>' + (D.cs.length - D.out) + "</b></span></div>";
     var legend = '<div class="legend"><span><i class="lo-key r0"></i>해외 기술이전</span><span><i class="lo-key r1"></i>국내 기술이전만</span><span><i class="lo-key r2"></i>기술이전 없음</span></div>';
     return legend + body +
-      '<p class="snote">상장 연도 기준이며 상장 예정 회사는 마지막 연도에 넣습니다. 개발단계는 증권신고서 기준 선두 파이프라인 단계, 기술이전 상대방은 상장 전 L/O 계약 기준입니다. 점을 누르면 회사 상세로 이동합니다.' + (D.out ? " 단계를 확인하지 못한 " + D.out + "곳은 빠집니다." : "") + "</p>";
+      '<p class="snote">상장 연도 기준이며 상장 예정 회사는 마지막 연도에 넣습니다. 개발단계는 증권신고서 기준 선두 파이프라인 단계이며, 상장 당시 직접 개발한 의약품의 품목허가(조건부 포함)를 받아 판매하던 회사는 상용화로 분류합니다. 화장품, 시약, 원료, 동물약 판매는 상용화로 보지 않습니다. 기술이전 상대방은 상장 전 L/O 계약 기준입니다. 점을 누르면 회사 상세로 이동합니다.' + (D.out ? " 단계를 확인하지 못한 " + D.out + "곳은 빠집니다." : "") + "</p>";
   }
   function bioLosPanel() {
     var R = bioLosRange(), YS = bioLosYears(), D = bioLosData(R);
