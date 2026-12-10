@@ -54272,6 +54272,7 @@ INSERT INTO "kind_listing" VALUES('인터엑스','인터엑스','2026-12-21','20
 INSERT INTO "kind_listing" VALUES('엔키화이트햇','엔키화이트햇','2026-12-11','2026-12-03T20:51:43+09:00');
 INSERT INTO "kind_listing" VALUES('피지티','피지티','2026-12-29','2026-12-04T16:08:32+09:00');
 INSERT INTO "kind_listing" VALUES('다비오','다비오','2026-12-18','2026-12-10T01:25:53+09:00');
+INSERT INTO "kind_listing" VALUES('엠디에스코리아','엠디에스코리아','2026-12-24','2026-12-10T09:16:07+09:00');
 CREATE TABLE kind_review (
   review_key    TEXT PRIMARY KEY,   -- {name_key}_{청구일}
   name_key      TEXT NOT NULL,
