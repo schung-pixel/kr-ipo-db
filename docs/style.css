@@ -2437,3 +2437,5 @@ nav.pager a[aria-current="true"], .stabs button[aria-selected="true"], header.to
 .ls-it b { flex: none; width: 24px; margin-right: 8px; text-align: right; font: 600 13px var(--f-mono); color: var(--faint); }
 .ls-it.on b { color: var(--accent); }
 .ls-it span { min-width: 0; }
+/* 시트 칩(목록 필터, 통계·바이오 「연도」 시트 등 .cfchips) 컴팩트: 앱 치수 표준 작은 단계(높이 32, 글자 13), 2026-12-10 시안 A */
+.cfchips button, .cfyrow button { height: 32px; padding: 0 12px; font-size: 13px; }

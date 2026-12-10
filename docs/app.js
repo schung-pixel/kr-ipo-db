@@ -1003,8 +1003,8 @@
   }
   // 연도 칩: 처음 누른 해는 그 한 해로 바로 적용, 이어서 다른 해를 누르면 두 해 사이 전체로(최근 3·5·10년, 전체와 같으면 그 이름으로)
   var cfPend = null;
-  function cfYearRow(YS, R) {   // 가로로 미는 연도 칩 한 줄. 처음 열 때는 오른쪽 끝(최근 연도)이 보이게(cfFill)
-    return '<div class="cfchips cfyrow" role="group" aria-label="연도 누르기">' + YS.map(function (y) {
+  function cfYearRow(YS, R) {   // 가로로 미는 연도 칩 한 줄. 왼쪽부터 최근 연도 → 과거(2026-12-10)
+    return '<div class="cfchips cfyrow" role="group" aria-label="연도 누르기">' + YS.slice().sort(function (a, b) { return b - a; }).map(function (y) {
       var on = cfPend != null ? y === cfPend : (y === R[0] || y === R[1]), mid = cfPend == null && y > R[0] && y < R[1];
       return '<button type="button" data-cf="y" data-v="' + y + '" aria-pressed="' + on + '"' + (mid ? ' class="in"' : "") + ">" + y + "</button>";
     }).join("") + "</div>";
@@ -1031,8 +1031,8 @@
     var ae = document.activeElement, fk = ae && cfOpen.wrap.contains(ae) && ae.dataset ? [ae.dataset.cf, ae.dataset.v, ae.dataset.cfu] : null;
     var st = body.scrollTop; body.innerHTML = cfBody(); body.scrollTop = st;
     var yr = body.querySelector(".cfyrow");
-    if (yr) {   // 연도 줄: 처음 열 때는 오른쪽 끝(최근 연도), 다시 그릴 때는 보던 자리 그대로
-      yr.scrollLeft = cfOpen.rowX == null ? yr.scrollWidth : cfOpen.rowX;
+    if (yr) {   // 연도 줄: 처음 열 때는 왼쪽 끝(최근 연도), 다시 그릴 때는 보던 자리 그대로
+      yr.scrollLeft = cfOpen.rowX == null ? 0 : cfOpen.rowX;
       yr.addEventListener("scroll", function () { if (cfOpen) cfOpen.rowX = yr.scrollLeft; }, { passive: true });
     }
     if (fk) {   // 다시 그린 뒤에도 누른 칩에 초점을 두어 Escape 등 키 조작이 시트에 그대로 닿게
