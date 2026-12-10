@@ -142,6 +142,41 @@ class ExportViewTest(unittest.TestCase):
         # 내보낼 값이 하나도 없으면 기존처럼 내보내지 않음
         self.assertIsNone(webexport._lockup_view({"status": "ok", "listed": 1}))
 
+    def test_rejects_partial_and_numeric_tables(self):
+        # 최대주주 등만 담은 표(공모 전 합계가 100%가 아님)와 숫자만 있는 성명 칸은 전체 주주표로 인정하지 않음
+        partial = """구분 | 성명 | 소유주식수 | 공모전 지분율 | 공모후 지분율 |
+최대주주 | 갑 | 600 | 15.00 | 12.00 |
+특수관계인 | 을 | 400 | 10.00 | 8.00 |
+합계 (2인) | 1,000 | 25.00 | 20.00 |
+"""
+        self.assertIsNone(holders.extract_ownership(partial))
+        numeric = """구분 | 성명 | 소유주식수 | 공모전 지분율 | 공모후 지분율 |
+구분 | 108 | 600 | 60.00 | 50.00 |
+구분 | 4,562 | 400 | 40.00 | 33.33 |
+합계 | 1,000 | 100.00 | 83.33 |
+"""
+        self.assertIsNone(holders.extract_ownership(numeric))
+
+    def test_merge_keeps_schedule_and_groups_from_older_doc(self):
+        sched = [{"date": "2025-01-01", "shares": 10}]
+        groups = [{"category": "최대주주등", "shares": 10}]
+        old = {"listed": 100, "float0": {"shares": 30, "pct": 30.0, "evidence": "a"}, "schedule": sched,
+               "groups": groups, "groups_full": True, "holders": [{"name": "갑"}]}
+        newer = {"listed": 100, "float0": {"shares": 30, "pct": 30.0, "evidence": "b"}, "schedule": None,
+                 "groups": None, "groups_full": False, "holders": None}
+        a = lockup.merge(lockup.merge({}, old, "20250101000001"), newer, "20250201000001")
+        self.assertEqual(a["schedule"], sched)
+        self.assertEqual(a["groups"], groups)
+        self.assertEqual(a["float0"]["evidence"], "b")          # 상장일 유통은 최근 원문 값
+        self.assertEqual(a["src_float"], "20250201000001")
+        # 읽는 순서가 반대(최근 원문 먼저)여도 같은 결과
+        b = lockup.merge(lockup.merge({}, newer, "20250201000001"), old, "20250101000001")
+        self.assertEqual((b["schedule"], b["groups"], b["float0"]["evidence"]), (sched, groups, "b"))
+        # 상장주식수가 다르면 이전 원문의 일정을 섞지 않음
+        diff = dict(newer, listed=120)
+        c = lockup.merge(lockup.merge({}, old, "20250101000001"), diff, "20250201000001")
+        self.assertIsNone(c["schedule"])
+
 
 if __name__ == "__main__":
     unittest.main()

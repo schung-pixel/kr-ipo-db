@@ -119,8 +119,18 @@ def _validate(parsed) -> dict | None:
     rows = [p for k, p in parsed if k == "row"]
     subs = [p for k, p in parsed if k == "sub"]
     tot = next((p for k, p in parsed if k == "total"), None)
-    if not rows or not tot:
+    if not rows or not tot or len(rows) < 2:
         return None
+    # 0) 전체 주주표인지 확인: 합계의 공모 전 지분율이 약 100%여야 하고(최대주주 등만 담은 표 제외),
+    #    지분율은 100%를 넘을 수 없으며, 성명 칸이 숫자뿐이면(다른 표를 잘못 읽은 것) 버립니다
+    if not (99.0 <= (tot["pre"] or 0) <= 101.0):
+        return None
+    for r in rows + subs + [tot]:
+        if (r["pre"] or 0) > 100.5 or (r["post"] or 0) > 100.5:
+            return None
+    for r in rows:
+        if not re.search(r"[^\d\s,.%\-()]", r["name"] or ""):
+            return None
     # 1) 소계가 있으면 구분별 행의 합과 같아야 합니다
     by_group: dict[str, int] = {}
     for r in rows:

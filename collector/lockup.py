@@ -12,7 +12,8 @@ import zipfile
 
 from .doctext import _clean, _decode
 
-LOCKUP_VERSION = 8     # 8: 주주별 내역(holders, 주주명 포함)과 공모 후 지분율 표(owners) 추가
+LOCKUP_VERSION = 9     # 8: 주주별 내역(holders, 주주명 포함)과 공모 후 지분율 표(owners) 추가
+#                        9: owners 검산 강화(공모 전 합계 약 100%), 해제 일정·주주별 내역이 비면 다른 원문에서 보충
 # 2019년 이전 원문을 공시 뷰어로 받을 때 읽을 목차(투자위험요소·공모 일반사항)
 VIEWER_SECTIONS = ("기타위험", "투자위험요소", "공모가격결정방법", "모집또는매출에관한일반사항", "공모개요", "유통")
 
@@ -659,9 +660,30 @@ def merge(base: dict, new: dict, rcept_no: str) -> dict:
         out["listed_any"], out["src_listed"] = new["listed"], rcept_no
     if new.get("float0") or new.get("schedule"):
         if not out.get("src_float") or rcept_no > out["src_float"]:
+            keep = {k: out.get(k) for k in _BUNDLE}
+            keep_listed = out.get("listed")
             for k in _BUNDLE:
                 out[k] = new.get(k)
             out["src_float"] = rcept_no
+            # 더 최근 원문이 해제 일정·주주별 내역을 못 읽었으면, 상장주식수가 같은 이전 원문의 값을 그대로 둡니다
+            same = not keep_listed or not out.get("listed") or keep_listed == out["listed"]
+            if same:
+                if not out.get("schedule") and keep.get("schedule"):
+                    out["schedule"] = keep["schedule"]
+                if not out.get("groups") and keep.get("groups"):
+                    for k in ("groups", "groups_full", "holders"):
+                        out[k] = keep.get(k)
+                if not out.get("listed") and keep_listed:
+                    out["listed"] = keep_listed
+        else:
+            # 더 이전 원문이 나중에 읽힌 경우: 최근 원문에 없는 항목만 채웁니다
+            same = not out.get("listed") or not new.get("listed") or out["listed"] == new["listed"]
+            if same:
+                if not out.get("schedule") and new.get("schedule"):
+                    out["schedule"] = new["schedule"]
+                if not out.get("groups") and new.get("groups"):
+                    for k in ("groups", "groups_full", "holders"):
+                        out[k] = new.get(k)
     if new.get("owners"):          # 공모 후 지분율 표: 표가 있는 가장 최근 원문(정정본이 최종)
         if not out.get("src_owners") or rcept_no > out["src_owners"]:
             out["owners"], out["src_owners"] = new["owners"], rcept_no

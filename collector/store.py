@@ -667,13 +667,21 @@ def lockup_plan(conn, min_year: str = "2020") -> list:
             dd = _json.loads(r["data"] or "{}")
             if dd.get("float0") and dd.get("schedule") and dd.get("groups") and dd.get("groups_full"):
                 conn.execute("UPDATE deal_lockup SET parser_version=? WHERE deal_id=?", (LOCKUP_VERSION, r["deal_id"]))
-    # v7 → v8(주주명 포함 주주별 내역·공모 후 지분율 표 추가): 2024년 이후 최초 신고 딜만 새 규칙으로 다시 읽고,
-    # 그 이전 딜과 스팩은 주주명을 쓰지 않으므로 다시 읽지 않고 버전만 올립니다
+    # v7 → v9, v8 → v9(주주명 포함 주주별 내역·공모 후 지분율 표 추가, owners 검산 강화, 일정·주주별 내역 보충):
+    # 2024년 이전 최초 신고 딜과 스팩은 주주명을 쓰지 않으므로 다시 읽지 않고 버전만 올립니다.
+    # v8 행은 상장일 유통·해제 일정·주주별 내역이 모두 있고 공모 후 지분율 표(owners)가 없으면 버전만 올리고,
+    # 그 밖의 행(일정이나 주주별 내역이 비었거나, 새 검산을 거치지 않은 owners가 있는 행)은 다시 읽습니다
     for r in list(done.values()):
-        if (r["parser_version"] or 0) == 7:
-            c = cands.get(r["deal_id"])
-            name = (c["corp_name"] or "") if c else ""
-            if c is None or (c["first_filing_dt"] or "") < "2024" or "기업인수목적" in name or "스팩" in name:
+        pv = r["parser_version"] or 0
+        if pv not in (7, 8):
+            continue
+        c = cands.get(r["deal_id"])
+        name = (c["corp_name"] or "") if c else ""
+        if c is None or (c["first_filing_dt"] or "") < "2024" or "기업인수목적" in name or "스팩" in name:
+            conn.execute("UPDATE deal_lockup SET parser_version=? WHERE deal_id=?", (LOCKUP_VERSION, r["deal_id"]))
+        elif pv == 8:
+            dd = _json.loads(r["data"] or "{}")
+            if dd.get("float0") and dd.get("schedule") and dd.get("groups") and not dd.get("owners"):
                 conn.execute("UPDATE deal_lockup SET parser_version=? WHERE deal_id=?", (LOCKUP_VERSION, r["deal_id"]))
     conn.commit()
     done = {r["deal_id"]: r for r in conn.execute("SELECT deal_id, tried, status, parser_version, data FROM deal_lockup")}
