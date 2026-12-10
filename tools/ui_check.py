@@ -231,6 +231,10 @@ def pick_deals():
     out["상장 완료"] = first(lambda x: x["status"] == "completed" and (x.get("listing_dt") or "") <= last and x.get("structure"))
     out["상장 예정"] = first(lambda x: x["status"] == "completed" and (x.get("listing_dt") or "") > last)
     out["신고서"] = first(lambda x: x["status"] in ("filed", "price_fixed"))
+    # 주주 현황(공모 후 지분율 표)과 주주별 보호예수 표가 모두 있는 딜(2026-12-10): 행이 가장 많은 딜로 넘침, 접힘 점검
+    cand = [x for x in ds if (x.get("lockup") or {}).get("owners") and (x["lockup"].get("holders") or [])]
+    if cand:
+        out["주주 현황"] = max(cand, key=lambda x: len(x["lockup"]["owners"]["rows"]) + len(x["lockup"]["holders"]))["deal_id"]
     out["철회"] = first(lambda x: x["status"] == "withdrawn")
     out["옛 딜"] = first(lambda x: x["status"] == "completed" and (x.get("first_filing_dt") or "9") < "2018")
     try:
@@ -288,7 +292,7 @@ async def run(widths, dark_widths, report):
                         except Exception:
                             continue
                         await check("%s %s" % (name, k))
-                        n = await pg.evaluate("()=>{let n=0; document.querySelectorAll('details.tv, details.sec').forEach(d=>{ if(d.offsetParent && !d.open){ d.open=true; n++; } }); return n}")
+                        n = await pg.evaluate("()=>{let n=0; document.querySelectorAll('details.tv, details.sec, details.og, details.hmore').forEach(d=>{ if(d.offsetParent && !d.open){ d.open=true; n++; } }); return n}")
                         if n: await check("%s %s 펼침" % (name, k))
                 async def tab_keys():   # 2026-12-10부터 통계, 바이오는 탭 없이 한 페이지에 모든 카드
                     return ["all"]

@@ -1759,6 +1759,74 @@
     return '<div class="d1"><div class="d1h">상장 첫날 수익률 <small>공모가 ' + int(d.final_price) + "원 대비 · 38커뮤니케이션</small></div>" +
       '<div class="d1g">' + cell("시초가", d.d1_open) + cell("종가", d.d1_close) + "</div></div>";
   }
+  // 주주 현황(공모 후 지분율 표): 구분별 접기. 지분 막대 + 구분별 아코디언, 주주명은 원문 표기 그대로
+  var OWN_COL = ["var(--accent)", "var(--eosin)", "var(--tag-rt)", "var(--neutral)", "var(--tag-tech)", "var(--tag-spac)"];
+  function nameKey(n) { return String(n || "").replace(/주식회사|\(주\)|㈜|유한회사|\(유\)|\s|[()]/g, "").toLowerCase(); }
+  function holdBadge(h) {
+    if (!h) return "";
+    var t = h.until ? dtShort(h.until) + " 까지" : h.mixed ? (h.label || "") : h.months != null ? periodText(h.months) : "";
+    return t ? '<span class="lkb">보호예수 ' + esc(t) + "</span>" : "";
+  }
+  function ownersBlock(d) {
+    var O = d.lockup && d.lockup.owners;
+    if (!O || !O.rows || !O.rows.length || !O.total) return "";
+    var groups = [], idx = {};
+    O.rows.forEach(function (r) {
+      var g = r.group || "기타";
+      if (!(g in idx)) { idx[g] = groups.length; groups.push({ name: g, rows: [], sub: null }); }
+      groups[idx[g]].rows.push(r);
+    });
+    (O.subs || []).forEach(function (sb) { if (sb.group in idx) groups[idx[sb.group]].sub = sb; });
+    groups.forEach(function (g) {
+      var sum = function (k) { return g.rows.reduce(function (a, r) { return a + (r[k] || 0); }, 0); };
+      g.shares = g.sub ? g.sub.shares : sum("shares");
+      g.post = g.sub ? g.sub.post : Math.round(sum("post") * 100) / 100;
+      g.n = g.sub && g.sub.n != null ? g.sub.n : g.rows.reduce(function (a, r) { return a + (r.n || 1); }, 0);
+    });
+    var T = O.total, rest = Math.round((100 - T.post) * 100) / 100;
+    var hmap = {};
+    ((d.lockup && d.lockup.holders) || []).forEach(function (h) {
+      var k = nameKey(h.name);
+      if (k && (!hmap[k] || (h.months || 0) > (hmap[k].months || 0))) hmap[k] = h;
+    });
+    var seg = groups.map(function (g, i) {
+      return '<i style="width:' + Math.max(0, g.post).toFixed(2) + "%;background:" + OWN_COL[i % OWN_COL.length] + '"></i>';
+    }).join("") + (rest > 0.05 ? '<i class="rest" style="width:' + rest.toFixed(2) + '%"></i>' : "");
+    var leg = groups.map(function (g, i) {
+      return '<span><b style="background:' + OWN_COL[i % OWN_COL.length] + '"></b>' + esc(g.name) + " " + pct2(g.post) + "</span>";
+    }).join("") + (rest > 0.05 ? '<span><b class="rest"></b>공모 신주 등 ' + pct2(rest) + "</span>" : "");
+    var acc = groups.map(function (g, i) {
+      var c = OWN_COL[i % OWN_COL.length];
+      var items = g.rows.map(function (r) {
+        var sub = [int(r.shares) + "주", "공모 전 " + pct2(r.pre, 2)];
+        return '<div class="hr"><div class="l"><div class="n">' + esc(r.name) + holdBadge(hmap[nameKey(r.name)]) + "</div>" +
+          '<div class="s">' + (r.rel ? esc(r.rel) + " · " : "") + sub.join(" · ") + '</div></div><div class="r">' + pct2(r.post, 2) + "</div></div>";
+      }).join("");
+      return '<details class="og" style="--gc:' + c + '"' + (i < 2 ? " open" : "") + '><summary><span class="g-tag">' + esc(g.name) + "</span>" +
+        '<span class="dim gn">' + int(g.n) + '인</span><span class="gs">' + pct2(g.post, 2) + "<small>" + int(g.shares) + "주</small></span></summary>" + items + "</details>";
+    }).join("");
+    var h = '<div class="stk" role="img" aria-label="구분별 공모 후 지분율">' + seg + '</div><div class="leg">' + leg + "</div>" + acc +
+      '<div class="og-tot"><span>합계' + (T.n != null ? " " + int(T.n) + "인" : "") + "</span><span>" + int(T.shares) + "주 · 공모 전 " + pct2(T.pre, 2) + " → 공모 후 " + pct2(T.post, 2) + "</span></div>" +
+      '<p class="snote">증권신고서 「공모 후 지분율」 표를 원문 그대로 옮긴 값입니다(개인 성명도 원문 표기, 일부는 원문에서 가려져 있음). 공모 후 지분율은 신주 공모분을 뺀 표 기준이라 합계가 100%보다 작을 수 있습니다. 구분별 합계와 전체 합계가 맞는 표만 싣습니다.' +
+      (d.lockup.src_owners ? " 출처: " + dartLink(d.lockup.src_owners) : "") + "</p>";
+    return section("주주 현황", h, true, T.n != null ? int(T.n) + "인" : O.rows.length + "행");
+  }
+  // 주주별 보호예수 표(주주명 포함): 유통물량 블록의 구분별 표 아래에 둡니다
+  function holdersTable(d, base) {
+    var H = d.lockup && d.lockup.holders;
+    if (!H || !H.length) return "";
+    var row = function (x) {
+      var per = x.until ? "날짜 지정" : x.mixed ? esc(x.label || "") : x.months != null ? esc(periodText(x.months)) : "-";
+      var dd = x.mixed ? null : lkDate(base, x);
+      return ['<span class="hn">' + esc(x.name || "-") + "</span>" + (x.rel || x.category ? "<small>" + esc([x.category, x.rel].filter(Boolean).join(" · ")) + "</small>" : ""),
+        '<span class="lk-per">' + per + (dd && dd.dt ? "<small>" + lkDateHtml(dd, true) + "</small>" : "") + "</span>",
+        int(x.shares), x.pct != null ? pct1(x.pct) : "-"];
+    };
+    var head = ["주주명", "기간 · 해제일", "주식수", "상장주식 대비"], N = 30;
+    var out = '<div class="lk-sub">주주별 보호예수 <span class="dim">(원문 표기 그대로)</span></div>' + table(head, H.slice(0, N).map(row), [2, 3], "hold");
+    if (H.length > N) out += '<details class="hmore"><summary>나머지 ' + (H.length - N) + "행 보기</summary>" + table(head, H.slice(N).map(row), [2, 3], "hold") + "</details>";
+    return out;
+  }
   function lockupBlock(d) {
     var L = d.lockup;
     if (!L || (!L.float0 && !L.schedule && !L.commit)) return "";
@@ -1785,6 +1853,7 @@
           var dd = g.mixed ? null : lkDate(base, g);
           return [esc(g.category), '<span class="lk-per">' + per + (dd && dd.dt ? "<small>" + lkDateHtml(dd, true) + "</small>" : "") + "</span>", int(g.shares), g.pct != null ? pct1(g.pct) : "-"];
         }), [2, 3]);
+      h += holdersTable(d, base);
       if (L.groups_full === false) h += '<p class="snote">원문 표에 실린 주주 기준입니다. 표 밖의 물량(공모주 배정분 등)은 빠져 있을 수 있습니다.</p>';
     }
     if (c && c.by && c.by.length) {
@@ -2147,7 +2216,7 @@
     html += d1Block(d);
     P.sum = html; html = "";
     P.st = '<div id="bandviz-slot"></div>' + structBlock(d) + condBlock(d) + amendBlock(d);
-    P.fin = finBlock(d) + lockupBlock(d);
+    P.fin = finBlock(d) + ownersBlock(d) + lockupBlock(d);
     if (bc) P.bio = bioDetail(bc, true, !!companyBlock(d));
 
     html += section("일정·기타", '<dl class="kv">' +
