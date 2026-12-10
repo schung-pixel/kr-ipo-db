@@ -2403,3 +2403,37 @@ nav.pager a[aria-current="true"], .stabs button[aria-selected="true"], header.to
 .cfyrow button { flex: none; padding: 0 16px; }
 .cfyrow button.in { background: color-mix(in srgb, var(--nh-blue) 12%, var(--surface)); border-color: transparent; color: var(--nh-blue); font-weight: 600; }
 :root[data-theme="dark"] .cfyrow button.in { background: color-mix(in srgb, #2F7FD0 28%, var(--surface)); color: #CFE3F8; }
+/* 아래 막대 기간 세그먼트: 칸 폭을 똑같이 나누면 글자가 긴 오른쪽 칸일수록 글자 사이가 좁고 「연도」의 꺾쇠가 막대 끝에 붙어 보였음 →
+   글자 폭을 바탕으로 남는 폭을 똑같이 나눠 글자 사이 간격과 양 끝 여백을 고르게(2026-12-10) */
+@media (max-width: 719px) {
+  .pseg { justify-content: space-between; }
+  .pseg button { flex: 1 1 auto; padding: 0 8px; }
+}
+
+/* ===== 통계·바이오 한 페이지 나열(2026-12-10): 탭 없이 중요도 순으로 세로 나열, PC는 왼쪽 번호 목차 + 2열 대시보드(PC 시안 2) ===== */
+.stabs-w.st-tw { display: none !important; }
+.content.stat-page .sg, .content.bio-page .sg { display: grid; }
+.stoc { display: none; }
+.sgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; align-items: start; }
+.sgrid > .panel { margin: 0 !important; grid-column: auto; }
+@media (min-width: 720px) {
+  .content.stat-page, .content.bio-page { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .content.stat-page > *, .content.bio-page > * { grid-column: 2 !important; }
+  .content.stat-page > .stoc, .content.bio-page > .stoc { grid-column: 1 !important; grid-row: 1 / span 12; }
+  .stoc { display: flex; flex-direction: column; gap: 0; position: sticky; top: calc(var(--toph, 58px) + 24px); align-self: start; max-height: calc(100vh - var(--toph, 58px) - 48px); overflow-y: auto; padding: 8px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line2); box-shadow: var(--sh1); }
+  .stoc a { display: flex; align-items: baseline; gap: 8px; min-height: 32px; padding: 8px 12px; box-sizing: border-box; border-radius: 8px; font-size: 13.5px; line-height: 1.35; color: var(--ink); text-decoration: none; }
+  .stoc a b { flex: none; width: 18px; text-align: right; font: 600 12px var(--f-mono); color: var(--faint); }
+  .stoc a:hover { background: var(--surface2); }
+  .stoc a.on { background: color-mix(in srgb, var(--nh-blue) 10%, var(--surface)); color: var(--accent); font-weight: 600; }
+  .stoc a.on b { color: var(--accent); }
+  .sgrid { gap: 16px; }
+}
+@media (min-width: 1300px) {   /* 카드 두 칸이 각 500px 이상일 때만 2열(그 아래는 표가 잘려 1열) */
+  .sgrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .sgrid > .cw { grid-column: 1 / -1; }
+}
+/* 목록 시트: 번호 붙은 한 줄 목록 */
+.ls-list { display: grid; }
+.ls-it b { flex: none; width: 24px; margin-right: 8px; text-align: right; font: 600 13px var(--f-mono); color: var(--faint); }
+.ls-it.on b { color: var(--accent); }
+.ls-it span { min-width: 0; }

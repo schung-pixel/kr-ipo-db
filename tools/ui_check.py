@@ -290,25 +290,23 @@ async def run(widths, dark_widths, report):
                         await check("%s %s" % (name, k))
                         n = await pg.evaluate("()=>{let n=0; document.querySelectorAll('details.tv, details.sec').forEach(d=>{ if(d.offsetParent && !d.open){ d.open=true; n++; } }); return n}")
                         if n: await check("%s %s 펼침" % (name, k))
-                async def tab_keys():   # 통계, 바이오 하위 탭. 휴대폰은 탭 막대 대신 「목록」 시트(2026-12-10)로 이동
-                    if w >= 720: return await pg.evaluate("()=>[...document.querySelectorAll('.stabs button[data-st]')].filter(b=>b.offsetParent).map(b=>b.dataset.st)")
-                    try:
-                        await pg.click(".lsbtn", timeout=1500); await pg.wait_for_timeout(400)
-                        ks = await pg.evaluate("()=>[...new Set([...document.querySelectorAll('.ls-it')].map(b=>b.dataset.v.split('|')[0]))]")
-                        await pg.keyboard.press("Escape"); await pg.wait_for_timeout(300)
-                        return ks
-                    except Exception: return []
+                async def tab_keys():   # 2026-12-10부터 통계, 바이오는 탭 없이 한 페이지에 모든 카드
+                    return ["all"]
                 async def go_tab(st):
-                    if w >= 720: await pg.click('.stabs button[data-st="%s"]' % st, timeout=1500); return
-                    await pg.click(".lsbtn", timeout=1500); await pg.wait_for_timeout(400)
-                    await pg.click('.ls-it[data-v^="%s|"]' % st, timeout=1500); await pg.wait_for_timeout(700)
+                    await pg.evaluate("()=>window.scrollTo(0,0)"); await pg.wait_for_timeout(200)
                 async def mtabs(name):
-                    for k in await tab_keys():
-                        try: await go_tab(k)
-                        except Exception: report[("js-error", "%s 목록에서 %s(으)로 갈 수 없음" % (name, k))].add(where(name)); continue
-                        await check("%s %s" % (name, k))
-                        n = await pg.evaluate("()=>{let n=0; document.querySelectorAll('details.tv, details.sec').forEach(d=>{ if(d.offsetParent && !d.open){ d.open=true; n++; } }); return n}")
-                        if n: await check("%s %s 펼침" % (name, k))
+                    await check("%s 전체" % name)
+                    n = await pg.evaluate("()=>{let n=0; document.querySelectorAll('details.tv, details.sec').forEach(d=>{ if(d.offsetParent && !d.open){ d.open=true; n++; } }); return n}")
+                    if n: await check("%s 펼침" % name)
+                    try:   # 목록(휴대폰 시트, PC 왼쪽 목차)에서 맨 아래 카드로 이동
+                        if w < 720:
+                            await pg.click(".lsbtn", timeout=1500); await pg.wait_for_timeout(400)
+                            await pg.locator(".ls-it").last.click(timeout=1500)
+                        else:
+                            await pg.locator(".stoc a").last.click(timeout=1500)
+                        await pg.wait_for_timeout(1200); await check("%s 목록 이동" % name)
+                        await pg.evaluate("()=>window.scrollTo(0,0)")
+                    except Exception: report[("js-error", "%s 목록에서 카드로 이동할 수 없음" % name)].add(where(name))
                 async def views(name, attrs):   # 통계, 바이오 카드 안 보기 전환(2026-12-05 개편)
                     sts = await tab_keys()
                     for st in sts:
@@ -367,9 +365,7 @@ async def run(widths, dark_widths, report):
                         for q in (["10y", "3y", "5y"] if name == "통계" else ["3", "all", "10"]):
                             try: await pg.click('.pseg [data-sq="%s"]' % q, timeout=1500); await pg.wait_for_timeout(500); await check("%s 기간 %s" % (name, q))
                             except Exception: report[("js-error", "%s 기간 %s 버튼을 누를 수 없음" % (name, q))].add(where(name))
-                    if name in ("통계", "바이오"):
-                        if w >= 720: await tabs(".stabs button", name)
-                        else: await mtabs(name)
+                    if name in ("통계", "바이오"): await mtabs(name)
                     if name == "통계": await views(name, ["data-dv", "data-vv", "data-uv", "data-bk", "data-act"])
                     if name == "바이오":
                         await views(name, ["data-brv", "data-bcv", "data-bvv"])
