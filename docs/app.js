@@ -1798,7 +1798,7 @@
     var acc = groups.map(function (g, i) {
       var c = OWN_COL[i % OWN_COL.length];
       var items = g.rows.map(function (r) {
-        var sub = [int(r.shares) + "주", "공모 전 " + pct2(r.pre, 2)];
+        var sub = [r.shares ? int(r.shares) + "주" : "주식수 -", "공모 전 " + (r.pre ? pct2(r.pre, 2) : "-")];
         return '<div class="hr"><div class="l"><div class="n">' + esc(r.name) + holdBadge(hmap[nameKey(r.name)]) + "</div>" +
           '<div class="s">' + (r.rel ? esc(r.rel) + " · " : "") + sub.join(" · ") + '</div></div><div class="r">' + pct2(r.post, 2) + "</div></div>";
       }).join("");
