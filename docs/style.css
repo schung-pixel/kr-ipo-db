@@ -2476,3 +2476,4 @@ details.hmore > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bio-los { --lo2: #6E7A88; } }
 .los-grid .lg-r.r2 { color: var(--neutral); }
 .los-grid .lg-c.r2 b { color: var(--neutral); }
+.los-grid .lg-r.r2 { font-weight: 400; }
