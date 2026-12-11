@@ -2477,3 +2477,4 @@ details.hmore > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 .los-grid .lg-r.r2 { color: var(--neutral); }
 .los-grid .lg-c.r2 b { color: var(--neutral); }
 .los-grid .lg-r.r2 { font-weight: 400; }
+.los-grid .lg-r.r2 { color: inherit; }
