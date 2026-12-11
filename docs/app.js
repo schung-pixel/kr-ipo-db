@@ -3735,6 +3735,8 @@
     return "";
   }
   function retailNote(d) { return d.retail_src === "38" ? "38커뮤니케이션 집계" : (d.retail_count ? int(d.retail_count) + "건" : ""); }
+  // 일정 화면에는 「예정」을 붙이지 않습니다(2026-12-11). 「예상」(납입일 + N영업일 계산)만 남깁니다
+  function lqShow(q) { return q === "예정" ? "" : q; }
   function lstOf(d) {
     if (d.listing_dt) return { dt: d.listing_dt, q: "" };
     if (d.listing_sched) return { dt: d.listing_sched, q: "예정" };
@@ -3752,7 +3754,7 @@
       var p = kdates(d.payment_raw);
       if (p.length) ev.push({ k: "납입", a: p[0], b: p[0], d: d });
       var lq = lstOf(d);
-      if (lq.dt) ev.push({ k: "상장", a: lq.dt, b: lq.dt, d: d, q: lq.q });
+      if (lq.dt) ev.push({ k: "상장", a: lq.dt, b: lq.dt, d: d, q: lqShow(lq.q) });
     });
     return ev;
   }
@@ -3811,7 +3813,7 @@
   function calDates(d) {
     var sub = kdates(d.subscription_raw), pay = kdates(d.payment_raw);
     var lq = lstOf(d);
-    return { ds: d.demand_start, de: d.demand_end || d.demand_start, ss: sub[0] || null, se: sub.length ? sub[sub.length - 1] : null, pay: pay[0] || null, lst: lq.dt, lq: lq.q };
+    return { ds: d.demand_start, de: d.demand_end || d.demand_start, ss: sub[0] || null, se: sub.length ? sub[sub.length - 1] : null, pay: pay[0] || null, lst: lq.dt, lq: lqShow(lq.q) };
   }
   function rngT(a, b) { return a ? md(a) + (b && b !== a ? "~" + md(b) : "") : "미정"; }
   function pxText(d) {
@@ -4046,7 +4048,7 @@
   }
   function gsearchWhen(d) {
     var l = lstOf(d);
-    if (l.dt) return "상장 " + l.dt.slice(2).replace(/-/g, ".") + (l.q ? " " + l.q : "");
+    if (l.dt) return "상장 " + l.dt.slice(2).replace(/-/g, ".") + (lqShow(l.q) ? " " + lqShow(l.q) : "");
     if (d.demand_start && d.status !== "withdrawn") return "수요예측 " + demandText(d, true);
     return (d.status === "approved" ? "예심 승인 " : d.status === "withdrawn" ? "철회 · 신고 " : "신고 ") + (d.first_filing_dt || "-");
   }
