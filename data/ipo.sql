@@ -54243,6 +54243,9 @@ INSERT INTO "kind_corp" VALUES('신영스팩12호','신영스팩12호','0231Y0',
 INSERT INTO "kind_corp" VALUES('엔키화이트햇','엔키화이트햇','0091L0','코스닥','소프트웨어 개발 및 공급업','OFFen(올인원 오펜시브 보안 제품)','2026-12-11','2026-12-11T02:58:33+09:00');
 INSERT INTO "kind_corp" VALUES('원익에이치앤엑스','원익에이치앤엑스','263700','코스닥','광고업','헬스케어 미디어플랫폼, 헬스케어 디지털마케팅, 헬스케어 솔루션','2018-03-28','2026-12-11T02:58:33+09:00');
 INSERT INTO "kind_corp" VALUES('중앙오션','중앙오션','054180','코스닥','선박 및 보트 건조업','XML/SGML 관련 제품 및 솔루션','2001-10-16','2026-12-11T02:58:33+09:00');
+INSERT INTO "kind_corp" VALUES('미라셀','미라셀','258890','코넥스','의료용 기기 제조업','세포용원심분리장치, 골수·혈액처리용기구','2026-12-14','2026-12-14T02:26:29+09:00');
+INSERT INTO "kind_corp" VALUES('우리투자제1호스팩','우리투자제1호스팩','0227D0','코스닥','금융 지원 서비스업','기타 금융업','2026-12-14','2026-12-14T02:26:29+09:00');
+INSERT INTO "kind_corp" VALUES('해드림에너지','해드림에너지','0159C0','코넥스','전기 및 통신 공사업','태양광발전장치','2026-12-14','2026-12-14T02:26:29+09:00');
 CREATE TABLE kind_listing (
   name_key    TEXT PRIMARY KEY,
   corp_name   TEXT,
@@ -56345,9 +56348,9 @@ CREATE TABLE meta (
   key   TEXT PRIMARY KEY,
   value TEXT
 );
-INSERT INTO "meta" VALUES('last_list_date','2026-12-13');
+INSERT INTO "meta" VALUES('last_list_date','2026-12-14');
 INSERT INTO "meta" VALUES('schema_stage','2');
-INSERT INTO "meta" VALUES('kind_as_of','2026-12-13');
+INSERT INTO "meta" VALUES('kind_as_of','2026-12-14');
 INSERT INTO "meta" VALUES('kind_review_history','2026-11-14');
 CREATE TABLE review (
   deal_id               TEXT PRIMARY KEY,
