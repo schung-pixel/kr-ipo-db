@@ -1,21 +1,25 @@
 {
- "checked_at": "2026-12-16",
- "last_list_date": "2026-12-16",
- "alerts": [],
+ "checked_at": "2026-12-17",
+ "last_list_date": "2026-12-17",
+ "alerts": [
+  "KIND 공모기업 진행현황 화면을 읽지 못했습니다(HTTPError: 403 Client Error: Forbidden for url: https://kind.krx.co.kr/listinvstg/pubofrprogcom.do).",
+  "corp_list_error: HTTPError: 403 Client Error: Forbidden for url: https://kind.krx.co.kr/corpgeneral/corpList.do?method=download&searchType=13",
+  "KIND 예비심사 화면 조회 실패(error)."
+ ],
  "mismatch": [
   "주식회사 유캐스트: 일반청약 경쟁률 DART 0.89 / 38 0.49",
   "빅웨이브로보틱스(주): 일반청약 경쟁률 DART 1,307.78 / 38 1,375.34"
  ],
  "missing_pct_last_year": {
   "final_price": 0.0,
-  "offer_band": 1.6,
+  "offer_band": 1.7,
   "inst_demand_ratio": 0.0,
   "retail_ratio": 0.0,
   "listing_dt": 0.0,
-  "float0": 4.9,
-  "commit": 9.8,
+  "float0": 5.0,
+  "commit": 10.0,
   "fin": 3.3,
   "company_summary": 0.0
  },
- "n_last_year": 61
+ "n_last_year": 60
 }
