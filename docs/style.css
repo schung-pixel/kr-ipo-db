@@ -2202,12 +2202,12 @@ table thead th, table.mini.scg thead th:first-child, .mini.fin thead th:first-ch
 
 /* ---- 휴대폰 하단 화면 탭 표준화(2026-12-06, 치수 44 + 선택 표시 이동) ----
    높이 60 → 44(막대 큰 치수). 아이콘과 글자를 한 줄로 두고, 선택 알약(.pind)이 다른 막대처럼 .45초 곡선으로 미끄러져 이동함 */
-:root { --pg-h: 44px; }
+:root { --pg-h: 56px; }   /* 2026-12-17 탭이 다섯이 되면서 시안 A: 아이콘 위, 글자 아래(44 → 56) */
 .pager .pind { display: none; }
 @media (max-width: 719px) {
-  nav.pager { padding: 0; }
-  nav.pager a { position: relative; z-index: 1; flex-direction: row; gap: 6px; font-size: var(--fs-ctl-sm); transition: color var(--t-fast); }
-  nav.pager a svg { width: 20px; height: 20px; }
+  nav.pager { padding: 0 8px; }   /* 양 끝 탭이 둥근 모서리에 붙어 보이지 않게 */
+  nav.pager a { position: relative; z-index: 1; flex-direction: column; gap: 2px; font-size: 11px; line-height: 14px; transition: color var(--t-fast); }
+  nav.pager a svg { width: 22px; height: 22px; }
   nav.pager .pind { display: block; position: absolute; z-index: 0; left: 0; top: 3px; width: var(--w, 0px); height: calc(100% - 6px); transform: translateX(var(--x, 0px));
     border-radius: 999px; background: var(--nh-blue); pointer-events: none; transition: transform var(--t-spring) var(--spring), width var(--t-spring) var(--spring), opacity var(--t-fast); }
   :root[data-theme="dark"] nav.pager .pind { background: #2F7FD0; }
@@ -2259,7 +2259,6 @@ table thead th, table.mini.scg thead th:first-child, .mini.fin thead th:first-ch
 @media (max-width: 719px) {
   nav.pager { grid-template-columns: repeat(5, auto); justify-content: stretch; }
   nav.pager a { min-width: 0; }
-  nav.pager a[data-tab="bio"] > i { margin-right: -4px; }
 }
 
 /* 핵심 지표 하위 탭(2026-12-07) */
@@ -2532,7 +2531,6 @@ details.hmore > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 .nw-more { display: block; width: 100%; border: 0; background: none; color: var(--accent); }
 #nw-list > .nw:last-child, .nwg > .nw:last-child { border-radius: 0 0 14px 14px; }
 @media (hover: hover) { .nw:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); } .nw:has(.nw-x:hover) { background: none; } .nw-ra:hover span, .nw-co:hover { text-decoration: underline; } }
-@media (max-width: 379px) { nav.pager a { gap: 4px; } nav.pager a svg { width: 18px; height: 18px; } }
 @media (min-width: 1061px) {
   .nw-page { grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; align-items: start; }
   .nw-page > .nw-list { grid-column: 1; grid-row: 1; }

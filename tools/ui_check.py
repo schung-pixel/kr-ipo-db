@@ -17,7 +17,7 @@
   row-height      한 줄에 놓인 컨트롤(검색 줄의 검색창, 필터, 내보내기 버튼 / 하위 탭 줄의 탭 막대, 조건 버튼)의 높이나 세로 중심이 1.5px 넘게 다름
   touch-target    휴대폰에서 ⓘ, 복사, CSV, 테마 토글의 터치 영역이 44px 미만(투명 확장 영역 포함, 맞닿은 이웃 컨트롤 쪽은 제외)
   motion          탭 막대(통계, 바이오 하위 탭, 상세 시트 탭, 목록 전환 버튼)의 선택 표시가 미끄러지지 않고 바로 바뀜(750ms 안에 5프레임 미만)
-  size-scale      원형 버튼 지름이 44, 32가 아니거나 막대(목록 구분, 하위 탭, 화면 탭, 휴대폰 하단 화면 탭 44 / 칩 막대, 토글 32), 컨트롤(선택 상자, 필터 선택지, 조건 시트 칩, 하단 버튼) 높이가 표준과 1px 넘게 다름
+  size-scale      원형 버튼 지름이 44, 32가 아니거나 막대(목록 구분, 하위 탭, 화면 탭 44, 휴대폰 하단 화면 탭 56 / 칩 막대, 토글 32), 컨트롤(선택 상자, 필터 선택지, 조건 시트 칩, 하단 버튼) 높이가 표준과 1px 넘게 다름
   th-scale        표 머리글(thead th)이 11.5px · 보통(500)이 아님(표 머리글 한 종 표준)
   spacing-scale   style.css 간격 기준선 아래에 새로 쓴 gap·padding·margin 값이 4px 배수(4·8·12·16·24…)가 아님(기준선 위의 기존 화면은 대상 아님, 줄 끝에 sp-ok를 적으면 예외)
   color-token     style.css에 #005BAC, #FDBA31을 직접 씀(var(--nh-blue), var(--nh-yellow)로 써야 함)
@@ -147,7 +147,8 @@ CHECK_JS = r"""
   });
   document.querySelectorAll('.lseg, .stabs-w, .lsbtn, header.top nav.tabs, nav.pager, .seg, header.top .tgl:not(.one)').forEach(e => {
     if (!vis(e) || e.closest('.cf-panel, .cfchips')) return;
-    const h = e.getBoundingClientRect().height, big = e.matches('.stabs-w, .lsbtn, header.top nav.tabs, nav.pager')   // .lseg는 2026-12-10부터 카드 머리의 .seg와 같은 32px;
+    const h = e.getBoundingClientRect().height, big = e.matches('.stabs-w, .lsbtn, header.top nav.tabs')   // .lseg는 2026-12-10부터 카드 머리의 .seg와 같은 32px;
+    if (e.matches('nav.pager')) { if (Math.abs(h - 56) > 1) out.push(['size-scale', '휴대폰 하단 화면 탭 높이 ' + h.toFixed(1) + '(56이어야 함)']); return; }   // 2026-12-17 아이콘 위, 글자 아래
     if (Math.abs(h - (big ? 44 : 32)) > 1) out.push(['size-scale', label(e) + ' 막대 ' + (e.className || e.tagName).toString().slice(0, 20) + ' 높이 ' + h.toFixed(1) + '(' + (big ? 44 : 32) + '이어야 함)']);
   });
   // 컨트롤 높이(2026-12-06): 선택 상자, 필터 선택지, 조건 시트 칩·막대, 하단 버튼은 44 또는 32
