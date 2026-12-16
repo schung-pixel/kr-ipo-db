@@ -8,9 +8,9 @@
   // 아티팩트(임베드) 모드: 데이터가 페이지에 들어 있고, 주소 대신 메모리로 화면을 바꿉니다.
   var embedEl = document.getElementById("embedded-data");
   var EMBED = !!embedEl;
-  var memPath = "/cal";
-  // 첫 화면은 일정: 주소에 화면이 없으면 일정으로 엽니다
-  if (!EMBED && (location.hash === "" || location.hash === "#")) { try { history.replaceState(history.state, "", "#/cal"); } catch (e) {} }
+  var memPath = "/news";
+  // 첫 화면은 뉴스(2026-12-17, 그 전에는 일정): 주소에 화면이 없으면 뉴스로 엽니다
+  if (!EMBED && (location.hash === "" || location.hash === "#")) { try { history.replaceState(history.state, "", "#/news"); } catch (e) {} }
   function curPath() { return EMBED ? memPath : (location.hash.replace(/^#/, "") || "/"); }
   // 화면 이동 기록: 휴대폰(갤럭시 등)의 뒤로 가기가 앱을 닫지 않고 앞 화면으로 돌아가게, 이동마다 기록을 쌓습니다.
   // 임베드(아티팩트)에서도 같은 방식(주소는 바꾸지 않고 기록만)으로 동작합니다.
@@ -466,6 +466,7 @@
     var fresh = document.querySelector("#app .srow"), held = slot.querySelector(".srow");
     if (mqDesk.matches) {
       if (fresh && fresh !== held) { slot.innerHTML = ""; slot.appendChild(fresh); }
+      else if (held && !fresh && (view === "stats" || view === "bio")) slot.innerHTML = "";   // 통계, 바이오에는 검색창을 두지 않음: 앞 화면 것이 남지 않게
     } else if (held) {
       var c = document.querySelector("#app .content");
       if (c && !c.querySelector(".srow")) c.insertBefore(held, c.firstChild);
@@ -477,14 +478,18 @@
     if (typeof setNavUp === "function") setNavUp(false);
     var h = curPath();
     var m = h.match(/^\/deal\/(.+)$/), mb = h.match(/^\/bio\/(.+)$/);
-    var tab = h.indexOf("/stats") === 0 ? "stats" : h === "/cal" ? "cal" : mb || h === "/bio" ? "bio" : m ? (view || "list") : "list";
+    var tab = h.indexOf("/stats") === 0 ? "stats" : h === "/news" ? "news" : h === "/cal" ? "cal" : mb || h === "/bio" ? "bio" : m ? (view || "list") : "list";
     setTabs(tab);
     hideTip();
     var switching = !!(view && view !== tab && !m && !mb);
     if (view !== tab && !m) { if (tab === "stats") state.sTab = "kp"; if (tab === "bio") bioState.tab = "kp"; }   // 통계, 바이오에 들어오면 늘 핵심 지표부터
     if (switching) navHold = Date.now() + 900;   // 화면을 바꾸는 동안 스크롤 위치가 잠깐 밀려도 아래 막대를 숨기지 않음
     if (!switching) syncDock(tab);   // 탭을 바꿀 때는 새 화면을 그리는 같은 프레임에서 바꿈(이전 화면이 잠깐 좁아지거나 넓어지는 현상 방지)
-    if (!data) return;
+    if (!data) {   // 뉴스는 딜 자료(큰 파일)를 기다리지 않고 먼저 그림. 그 사이 다른 탭을 누르면 안내를 두고, 자료가 오면 그 화면을 그림
+      if (tab === "news") { if (newsD && view !== "news") renderNews(); }
+      else if (view) { view = null; app.innerHTML = '<p class="hint">불러오는 중…</p>'; }
+      return;
+    }
     if (m) {
       if (!view) renderList();
       openSheet(decodeURIComponent(m[1]));
@@ -501,6 +506,7 @@
       if (tab === "stats") { if (view !== "stats") { statEnter(); window.scrollTo(0, 0); } }
       else if (tab === "bio") { if (view !== "bio") { renderBio(); window.scrollTo(0, 0); } }
       else if (tab === "cal") { if (view !== "cal") { renderCal(); window.scrollTo(0, 0); } }
+      else if (tab === "news") { if (view !== "news") { renderNews(); window.scrollTo(0, 0); } }
       else if (view !== "list") { renderList(); window.scrollTo(0, 0); }
       if (isDock(tab) && !sheetId) openFirstDocked();
     };
@@ -529,9 +535,9 @@
     };
     if (view && view !== tab) requestAnimationFrame(function () { requestAnimationFrame(function () { if (token === routeSeq) vtDraw(); }); });
     else draw();
-    document.title = (tab === "stats" ? "통계" : tab === "bio" ? "기술특례 바이오" : tab === "cal" ? "일정" : "목록") + " · IPO Tracker";
+    document.title = (tab === "stats" ? "통계" : tab === "bio" ? "기술특례 바이오" : tab === "cal" ? "일정" : tab === "news" ? "뉴스" : "목록") + " · IPO Tracker";
   }
-  function baseView() { return view === "stats" ? "/stats" : view === "bio" ? "/bio" : view === "cal" ? "/cal" : "/"; }
+  function baseView() { return view === "stats" ? "/stats" : view === "bio" ? "/bio" : view === "cal" ? "/cal" : view === "news" ? "/news" : "/"; }
 
   // ---------------------------------------------------------------- 목록
   // 예심 청구 건: 청구 후 경과일과 최근 1년 승인 건의 청구→승인 소요일 중앙값(진행 정도 비교용)
@@ -5078,6 +5084,149 @@
   new MutationObserver(paintTheme).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
   paintTheme();
 
+  // ---------------------------------------------------------------- 뉴스(2026-12-17 시안 A: 순위 + 시간순 목록)
+  // data/news.json: tools/news_feed.py가 매체 공개 RSS에서 IPO 기사만 모음(제목, 앞부분 일부, 주소). 딜 자료(deals.json)보다 먼저 그려지고, 딜 자료가 오면 회사 진행 상태를 붙여 다시 그림
+  var newsD = null, newsAt = 0, newsById = {}, newsHot = {}, dealById = null;
+  var nwSt = { cat: "", q: "", n: 40, open: {} };
+  var NW_CATS = [["", "전체"], ["공모", "공모"], ["준비", "상장 준비"], ["제도", "제도"], ["증권사", "증권사"], ["해외", "해외"]];
+  var NW_CLS = { "공모": "deal", "준비": "prep", "제도": "rule", "증권사": "ib", "해외": "ovs" };
+  function setNews(j) {
+    if (!j || !Array.isArray(j.items)) return false;
+    newsD = j; newsAt = Date.now(); newsById = {}; newsHot = {};
+    newsD.items = j.items.filter(function (x) { return x && x.id && x.t && /^https?:\/\//.test(x.url || ""); });
+    newsD.items.forEach(function (x) { newsById[x.id] = x; });
+    newsD.hot = (j.hot || []).map(function (h) { return { n: h.n, ids: (h.ids || []).filter(function (i) { return newsById[i]; }) }; }).filter(function (h) { return h.ids.length > 1; });
+    newsD.hot.forEach(function (h) { h.ids.forEach(function (i) { newsHot[i] = h; }); });
+    return true;
+  }
+  function loadNews() {
+    var el = document.getElementById("embedded-news");
+    if (el) { try { return Promise.resolve(JSON.parse(el.textContent)); } catch (e) { return Promise.resolve(null); } }
+    if (EMBED) return Promise.resolve(null);
+    return fetch("data/news.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  }
+  function newsDeal(id) {
+    if (!data || !id) return null;
+    if (!dealById) { dealById = {}; data.deals.forEach(function (d) { dealById[d.deal_id] = d; }); }
+    return dealById[id] || null;
+  }
+  function newsStage(d) {   // 기사 속 회사의 지금 단계 한마디
+    var today = todayIso(), l = lstOf(d);
+    if (d.status === "withdrawn") return "철회" + (d.withdrawn_dt ? " " + md(d.withdrawn_dt) : "");
+    if (d.listing_dt && d.listing_dt <= today) return "상장 " + md(d.listing_dt);
+    if (d.demand_start && (d.demand_end || d.demand_start) >= today) return "수요예측 " + md(d.demand_start);
+    if (l.dt && l.dt >= today) return "상장 " + (l.q === "예상" ? "예상 " : "예정 ") + md(l.dt);
+    if (d.demand_start) return "수요예측 " + md(d.demand_start);
+    return d.status === "approved" ? "예심 승인" : d.status === "review" ? "예심 중" : "신고";
+  }
+  function newsCo(x) {
+    return (x.co || []).slice(0, 2).map(function (c) {
+      var d = newsDeal(c[1]);
+      if (!d) return "";
+      return '<a class="nw-co" href="#/deal/' + encodeURIComponent(c[1]) + '">' + (focusRole(d) ? '<b class="focus-t">NH</b> ' : "") + esc(c[0]) + " <span>" + esc(newsStage(d)) + "</span></a>";
+    }).join("");
+  }
+  function newsTime(x, withDay) { var t = x.t.length > 10 ? x.t.slice(11, 16) : ""; return withDay ? md(x.t.slice(0, 10)) + (t ? " " + t : "") : t; }
+  function newsLink(x, cls, html) { return '<a class="' + cls + '" href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + html + "</a>"; }
+  // 펼친 칸: 앞부분, 같은 소식을 다룬 매체별 기사, 원문·딜 상세 버튼
+  function newsBody(x, hot) {
+    var h = newsHot[x.id], rel = h ? h.ids.map(function (i) { return newsById[i]; }).filter(function (y) { return hot || y.id !== x.id; }) : [];
+    var cos = (x.co || []).filter(function (c) { return newsDeal(c[1]); }).slice(0, 2);
+    return (x.d ? '<p class="nw-d">' + esc(x.d) + "</p>" : "") +
+      (rel.length ? '<div class="nw-rel">' + (hot ? "" : '<p class="nw-rh">같은 소식을 다룬 기사</p>') + rel.map(function (y) {
+        return newsLink(y, "nw-ra", "<b>" + esc(y.src) + "</b><span>" + esc(y.title) + "</span><time>" + newsTime(y, true) + "</time>");
+      }).join("") + "</div>" : "") +
+      '<p class="nw-acts">' + (hot && rel.length ? "" : newsLink(x, "nw-go", "원문 보기")) + cos.map(function (c) {
+        return '<a class="nw-go sub" href="#/deal/' + encodeURIComponent(c[1]) + '">' + esc(c[0]) + " 딜 상세</a>";
+      }).join("") + "</p>";
+  }
+  function newsRow(x, hot, rank) {
+    var k = (hot ? "h" : "l") + x.id, on = !!nwSt.open[k], h = newsHot[x.id], q = nwSt.q.trim();
+    var srcs = hot ? h.ids.map(function (i) { return newsById[i].src; }).filter(function (s, i, a) { return a.indexOf(s) === i; }) : null;
+    return '<div class="nw' + (on ? " on" : "") + (hot && rank > 4 ? " rest" : "") + '" data-k="' + esc(k) + '">' +
+      (hot ? '<b class="nw-n">' + rank + "</b>" : '<time class="nw-tm">' + newsTime(x) + "</time>") +
+      '<div class="nw-b"><button type="button" class="nw-t" aria-expanded="' + on + '">' + (q && !hot ? highlight(x.title, q) : esc(x.title)) + "</button>" +
+      '<p class="nw-m">' + (hot ? '<b class="nw-c">' + h.n + "개 매체</b><span>" + esc(srcs.join(" · ")) + "</span>"
+        : '<span class="nw-cat c-' + (NW_CLS[x.cat] || "ovs") + '">' + esc(x.cat === "준비" ? "상장 준비" : x.cat) + "</span><span>" + esc(x.src) + "</span>" + newsCo(x)) + "</p>" +
+      '<div class="nw-x"' + (on ? "" : " hidden") + ">" + (on ? newsBody(x, hot) : "") + "</div></div></div>";
+  }
+  function newsHits() {
+    var q = nwSt.q.trim().toLowerCase();
+    return newsD.items.filter(function (x) {
+      if (nwSt.cat && x.cat !== nwSt.cat) return false;
+      return !q || findMatch(x.title, q) !== -1 || findMatch(x.src, q) !== -1 || (x.co || []).some(function (c) { return findMatch(c[0], q) !== -1; }) || (x.d || "").toLowerCase().indexOf(q) >= 0;
+    });
+  }
+  function newsList() {
+    var xs = newsHits(), today = todayIso(), yest = addDays(today, -1), day = "", h = "";
+    if (!xs.length) return '<p class="empty">' + (nwSt.q.trim() ? "검색어에 맞는 기사가 없습니다." : "최근 30일 안에 해당하는 기사가 없습니다.") + "</p>";
+    xs.slice(0, nwSt.n).forEach(function (x) {
+      var dd = x.t.slice(0, 10);
+      if (dd !== day) { day = dd; h += '<h3 class="nw-day">' + (dd === today ? "오늘 <span>" + mdw(dd) + "</span>" : dd === yest ? "어제 <span>" + mdw(dd) + "</span>" : mdw(dd)) + "</h3>"; }
+      h += newsRow(x, false);
+    });
+    if (xs.length > nwSt.n) h += '<div class="more"><button type="button" class="nw-more">이전 기사 더 보기</button></div>';
+    return h;
+  }
+  function newsHotPanel() {
+    var hs = newsD.hot;
+    if (!hs.length) return "";
+    return '<section class="panel nw-hot"' + (nwSt.q.trim() ? " hidden" : "") + '><header><div><h2>많이 다뤄지는 기사</h2><p class="psub">기준: 최근 72시간 안에 두 곳 이상의 매체가 함께 다룬 소식을 매체 수 순으로 보여 드립니다. 누르면 매체별 기사가 펼쳐집니다.</p></div></header>' +
+      '<div class="pbody mgrp nwg">' + hs.map(function (h, i) { return newsRow(newsById[h.ids[0]], true, i + 1); }).join("") + (hs.length > 4 ? moreBtnHtml("div") : "") + "</div>" +
+      '<p class="snote">기사는 매체가 공개한 RSS에서 IPO 관련 제목만 자동으로 골라 최근 30일분을 모읍니다(' + (newsD.sources || []).length + "개 매체). 분류와 회사 연결은 제목의 낱말로 판단하므로 일부 어긋날 수 있습니다.</p>" +
+      '<p class="snote">마지막 새 기사 반영: ' + esc((newsD.updated || "").slice(0, 16).replace(/-/g, ".").replace("T", " ")) + "</p></section>";
+  }
+  function renderNews() {
+    document.title = "뉴스 · IPO Tracker";
+    view = "news";
+    if (!newsD) { app.innerHTML = '<div class="content nw-page"><p class="empty">뉴스를 불러오지 못했습니다. 네트워크 연결을 확인한 뒤 다시 열어 주십시오.</p></div>'; return; }
+    app.innerHTML = '<div class="content nw-page">' +
+      '<div class="srow" role="search"><div class="sbox">' + SEARCH_ICON + '<input class="search" id="nw-q" type="search" autocomplete="off" placeholder="검색어 입력" aria-label="뉴스 제목·회사·매체 검색(초성 가능)" value="' + esc(nwSt.q) + '">' +
+      '<button type="button" class="sclear" id="nw-clear" aria-label="검색어 지우기"' + (nwSt.q ? "" : " hidden") + '><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div></div>' +
+      newsHotPanel() +
+      '<section class="panel nw-list"><div class="nw-bar"><div class="seg" role="group" aria-label="뉴스 분류">' + NW_CATS.map(function (c) {
+        return '<button type="button" data-nc="' + c[0] + '" aria-pressed="' + (c[0] === nwSt.cat) + '">' + c[1] + "</button>";
+      }).join("") + '</div></div><div id="nw-list">' + newsList() + "</div></section></div>";
+    var qi = document.getElementById("nw-q"), qc = document.getElementById("nw-clear"), tm = null;
+    var redraw = function () {
+      var el = document.getElementById("nw-list"), hp = app.querySelector(".nw-hot");
+      if (hp) hp.hidden = !!nwSt.q.trim();
+      nwSt.n = 40; if (el) el.innerHTML = newsList();
+    };
+    qi.addEventListener("input", function () { nwSt.q = qi.value; qc.hidden = !qi.value; clearTimeout(tm); tm = setTimeout(function () { redraw(); window.scrollTo(0, 0); }, 120); });
+    qi.addEventListener("keydown", function (e) { if (e.key === "Enter") qi.blur(); });
+    qc.addEventListener("click", function () { qi.value = nwSt.q = ""; qc.hidden = true; redraw(); qi.focus(); });
+    app.querySelectorAll(".nw-bar [data-nc]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        nwSt.cat = b.dataset.nc;
+        app.querySelectorAll(".nw-bar [data-nc]").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+        segThumb(b.parentElement); redraw();
+      });
+    });
+  }
+  // 줄 누르기: 그 자리에서 펼침. 링크는 링크대로, 글자를 끌어 고르는 중이면 무시
+  app.addEventListener("click", function (e) {
+    if (view !== "news") return;
+    if (e.target.closest(".nw-more")) { nwSt.n += 40; document.getElementById("nw-list").innerHTML = newsList(); return; }
+    if (e.target.closest("a, .nw-x")) return;
+    var r = e.target.closest(".nw"); if (!r) return;
+    var k = r.dataset.k, on = !r.classList.contains("on"), x = newsById[k.slice(1)], bx = r.querySelector(".nw-x");
+    if (on) nwSt.open[k] = 1; else delete nwSt.open[k];
+    if (on) bx.innerHTML = newsBody(x, k.charAt(0) === "h");
+    r.classList.toggle("on", on); bx.hidden = !on; r.querySelector(".nw-t").setAttribute("aria-expanded", on ? "true" : "false");
+  });
+  // 앱을 다시 열었을 때 10분이 지났으면 새 기사를 받아 옴(검색 중이거나 아래로 내려 읽는 중이면 다음에)
+  document.addEventListener("visibilitychange", function () {
+    if (EMBED || document.visibilityState !== "visible" || Date.now() - newsAt < 6e5) return;
+    var was = newsD && newsD.updated;
+    loadNews().then(function (j) {
+      if (!j) return;
+      newsAt = Date.now();
+      if (j.updated === was || (view === "news" && (nwSt.q || window.scrollY > 200))) return;
+      if (setNews(j) && view === "news" && !sheetId) renderNews();
+    });
+  });
+
   // ---------------------------------------------------------------- 시작
   function load() {
     if (EMBED) return Promise.resolve(JSON.parse(embedEl.textContent));
@@ -5093,7 +5242,11 @@
     if (EMBED) return Promise.resolve(null);
     return fetch("data/biotech.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   }
-  Promise.all([load(), loadBio()]).then(function (res) {
+  var newsP = loadNews().then(function (j) {
+    setNews(j);
+    if (!data && curPath() === "/news") { if (newsD) route(); }
+  });
+  Promise.all([load(), loadBio(), newsP]).then(function (res) {
     bio = res[1]; bioIndex();
     return res[0];
   }).then(function (j) {
@@ -5104,6 +5257,7 @@
     var upd = document.getElementById("upd"), ga = (j.generated_at || j.last_list_date || "").slice(0, 10);
     if (upd && ga) { upd.textContent = ga.replace(/-/g, ".") + " 기준"; upd.title = "DART 공시 " + (j.last_list_date || "-") + (j.kind_as_of ? " · KIND " + j.kind_as_of : "") + " 기준"; }
     if (document.getElementById("asof")) document.getElementById("asof").textContent = "DART 기준 " + (j.last_list_date || "-") + (j.kind_as_of ? " · KIND " + j.kind_as_of : "") + " · IPO " + nIpo + "건" + (nAp ? " · 예심 승인 " + nAp + "건" : "");
+    if (view === "news") { var y0 = window.scrollY; renderNews(); window.scrollTo(0, y0); }   // 먼저 그린 뉴스에 회사 진행 상태를 붙임
     route();
   }).catch(function () {
     app.innerHTML = '<p class="err">데이터를 불러오지 못했습니다. 네트워크 연결을 확인한 뒤 새로 고침해 주십시오. 처음 접속한 기기에서는 오프라인 상태로 열 수 없습니다.</p>';

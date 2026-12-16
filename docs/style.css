@@ -924,7 +924,7 @@ header.top { position: relative; top: auto; display: grid; grid-template-columns
   gap: 12px 12px; align-items: center; margin-block: 14px 12px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 header.top .brand { grid-area: brand; }
 header.top .topacts { grid-area: acts; margin-left: 0; }
-header.top nav.tabs { grid-area: tabs; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; height: var(--nav-h); padding: 4px; box-sizing: border-box; border-radius: 999px;
+header.top nav.tabs { grid-area: tabs; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; height: var(--nav-h); padding: 4px; box-sizing: border-box; border-radius: 999px;
   background-color: color-mix(in srgb, var(--glass) var(--sk, 35%), transparent); background-image: linear-gradient(180deg, var(--gloss), transparent 60%);
   -webkit-backdrop-filter: blur(14px) saturate(1.8); backdrop-filter: blur(14px) saturate(1.8);
   border: 1px solid var(--edge); box-shadow: inset 0 1px 0 var(--spec), 0 8px 24px -12px var(--glass-sh); }
@@ -1400,7 +1400,7 @@ header.top nav.tabs, #app .srow .search {
   header.top { position: sticky; top: 0; z-index: var(--z-top); grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "brand tabs srch acts";
     gap: 20px; margin-block: 0 16px; padding-block: 12px; background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
   header.top .brand { flex-direction: row; align-items: baseline; }
-  header.top nav.tabs { grid-template-columns: repeat(4, auto); height: 42px; }
+  header.top nav.tabs { grid-template-columns: repeat(5, auto); height: 42px; }
   header.top nav.tabs .tab { padding: 0 20px; }
   header.top .tsrch { display: block; grid-area: srch; min-width: 0; }
   header.top .tsrch .srow { margin: 0; padding: 0; position: static; }
@@ -2021,7 +2021,7 @@ table.mini.bio-heat.bcond tr.sep td { border-top: 2px solid var(--line); }
   header.top, .nav-up header.top { position: relative; top: auto; transform: none !important; margin-bottom: 2px; }
   header.top nav.tabs { display: none !important; }
   .wrap { padding-bottom: calc(var(--pg-b) + var(--pg-h) + 74px); }
-  nav.pager { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; position: fixed; z-index: var(--z-top); left: 12px; right: 12px; bottom: var(--pg-b); height: var(--pg-h); margin: 0; padding: 5px; box-sizing: border-box;
+  nav.pager { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; position: fixed; z-index: var(--z-top); left: 12px; right: 12px; bottom: var(--pg-b); height: var(--pg-h); margin: 0; padding: 5px; box-sizing: border-box;
     border-radius: 999px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 84%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
     box-shadow: var(--sh-float); transition: transform var(--t-panel) var(--stk-ease); }
   nav.pager a { flex-direction: column; justify-content: center; gap: 2px; height: 100%; padding: 0; border-radius: 999px; font-size: 11px; font-weight: 500; color: var(--muted); -webkit-tap-highlight-color: transparent; }
@@ -2257,7 +2257,7 @@ table thead th, table.mini.scg thead th:first-child, .mini.fin thead th:first-ch
 
 /* 휴대폰 하단 탭: 항목 폭을 내용 + 같은 좌우 여백으로 나눠 양 끝 여백을 맞춤, 바이오 플라스크 아이콘의 빈 오른쪽만큼 글자 간격 보정(2026-12-07) */
 @media (max-width: 719px) {
-  nav.pager { grid-template-columns: repeat(4, auto); justify-content: stretch; }
+  nav.pager { grid-template-columns: repeat(5, auto); justify-content: stretch; }
   nav.pager a { min-width: 0; }
   nav.pager a[data-tab="bio"] > i { margin-right: -4px; }
 }
@@ -2478,3 +2478,67 @@ details.hmore > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 .los-grid .lg-c.r2 b { color: var(--neutral); }
 .los-grid .lg-r.r2 { font-weight: 400; }
 .los-grid .lg-r.r2 { color: inherit; }
+
+/* ===== 뉴스(2026-12-17, 시안 A 순위 + 시간순 목록) =====
+   휴대폰은 「많이 다뤄지는 기사」 아래에 목록, PC(1061px 이상)는 왼쪽 목록 + 오른쪽 순위 카드. 줄을 누르면 그 자리에서 펼쳐짐 */
+.nw { position: relative; display: flex; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line2); cursor: pointer; transition: background-color var(--t-fast); }
+.nw-tm { flex: none; width: 40px; font: 12px/21px var(--f-mono); color: var(--faint); }
+.nw-n { flex: none; width: 16px; font: 700 16px/21px var(--f-mono); color: var(--accent); }
+.nw-b { flex: 1 1 auto; min-width: 0; }
+.nw-t { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; font: 500 14.5px/21px var(--f-body); letter-spacing: -.01em; color: var(--ink); text-align: left; word-break: keep-all; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.nw.on .nw-t { font-weight: 600; }
+.nw p { margin: 0; }
+.nw .nw-m { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; font-size: 12px; line-height: 20px; color: var(--muted); }
+.nw-c { font-weight: 600; color: var(--accent); }
+.nw-cat { --c: var(--neutral); font-size: 11px; font-weight: 600; line-height: 18px; padding: 0 8px; border-radius: 999px; color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); }
+.nw-cat.c-deal { --c: var(--accent); }
+.nw-cat.c-prep { --c: var(--tag-kq); }
+.nw-cat.c-rule { --c: var(--warn); }
+.nw-cat.c-ib { --c: var(--tag-spac); }
+.nw-co { position: relative; font-weight: 600; text-decoration: none; }
+.nw-co::before { content: ""; position: absolute; inset: -12px -4px; }
+.nw-co > span { font-weight: 400; }
+.nw-co::after { content: " ›"; }
+.nw-x { padding-top: 8px; cursor: auto; }
+.nw .nw-d { font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; }
+.nw-rel { margin-top: 4px; }
+.nw .nw-rh { margin-top: 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.nw-ra { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; align-content: center; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--line2); color: var(--ink); text-decoration: none; }
+.nw-ra:first-child, .nw-rh + .nw-ra { border-top: 0; }
+.nw-ra b { font-size: 12px; font-weight: 600; color: var(--accent); }
+.nw-ra time { grid-column: 2; grid-row: 1; font: 11.5px/19px var(--f-mono); color: var(--faint); }
+.nw-ra span { grid-column: 1 / -1; font-size: 13.5px; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+.nw .nw-acts { display: flex; flex-wrap: wrap; gap: 12px 8px; margin-top: 12px; }
+.nw .nw-acts:empty { display: none; }
+.nw-go { position: relative; display: inline-flex; align-items: center; height: var(--c-sm); padding: 0 16px; box-sizing: border-box; border-radius: 999px; font-size: var(--fs-ctl-sm); font-weight: 600; text-decoration: none; white-space: nowrap; color: #fff; background: var(--nh-blue); transition: background-color var(--t-fast); }
+.nw-go::before { content: ""; position: absolute; inset: -6px 0; }
+.nw-go.sub { color: var(--accent); background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, var(--line)); }
+:root[data-theme="dark"] .nw-go:not(.sub) { background: #2F7FD0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nw-go:not(.sub) { background: #2F7FD0; } }
+.nw-bar { padding: 12px 16px; background: var(--head); border-radius: 14px 14px 0 0; border-bottom: 1px solid var(--line2); }
+.nw-bar .seg { display: flex; }
+.nw-bar .seg button { flex: 1 1 auto; min-width: 0; padding: 0 4px; }
+.panel h3.nw-day { margin: 0; padding: 16px 16px 4px; border-top: 1px solid var(--line2); font-size: 13px; font-weight: 700; }
+.panel h3.nw-day:first-child { border-top: 0; }
+.nw-day span { margin-left: 4px; font-weight: 400; color: var(--muted); }
+.nw-day + .nw { border-top: 0; padding-top: 8px; }
+.nw-hot[hidden] { display: none; }
+.panel > .pbody.nwg { display: block; padding: 0; }
+.nwg .nw:first-child { border-top: 0; }
+.nwg .nw.rest { display: none; }
+.nwg.open .nw.rest { display: flex; }
+.nwg > .more, #nw-list > .more { margin: 0; border-top: 1px solid var(--line2); }
+.nwg > .more .rvm, .nw-more { min-height: 44px; font-size: 13px; font-weight: 600; }
+.nw-more { display: block; width: 100%; border: 0; background: none; color: var(--accent); }
+#nw-list > .nw:last-child, .nwg > .nw:last-child { border-radius: 0 0 14px 14px; }
+@media (hover: hover) { .nw:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); } .nw:has(.nw-x:hover) { background: none; } .nw-ra:hover span, .nw-co:hover { text-decoration: underline; } }
+@media (max-width: 379px) { nav.pager a { gap: 4px; } nav.pager a svg { width: 18px; height: 18px; } }
+@media (min-width: 1061px) {
+  .nw-page { grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; align-items: start; }
+  .nw-page > .nw-list { grid-column: 1; grid-row: 1; }
+  .nw-page > .nw-hot { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--toph, 58px) + 16px); max-height: calc(100vh - var(--toph, 58px) - 48px); overflow-y: auto; }
+  .nw-page:not(:has(> .nw-hot:not([hidden]))) { grid-template-columns: minmax(0, 1fr); }
+}
+/* 탭이 다섯 칸이 되면서 좁은 PC 창(720~1060px)은 기준일을 빼고 탭 여백을 줄여 검색창 자리를 남김 */
+@media (min-width: 720px) and (max-width: 1060px) { header.top #upd { display: none; } header.top nav.tabs .tab { padding-left: 12px; padding-right: 12px; } }
+@media (min-width: 720px) and (max-width: 859px) { header.top .tsrch .srow .xa { display: none; } }   /* 아주 좁은 창은 휴대폰처럼 표 복사·CSV를 빼 검색창과 겹치지 않게 */

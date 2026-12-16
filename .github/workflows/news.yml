@@ -1,0 +1,40 @@
+name: news
+
+# 「뉴스」 탭: 매체 공개 RSS에서 IPO 기사 수집(토큰 없음). 새 기사가 있을 때만 커밋합니다.
+on:
+  schedule:
+    - cron: "12,42 * * * *"   # 30분마다(예약 실행은 몇 분 늦을 수 있음)
+  push:
+    branches: [main]
+    paths: ["tools/news_feed.py", ".github/workflows/news.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: news
+  cancel-in-progress: false
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 수집
+        run: python tools/news_feed.py
+      - name: 새 기사 커밋
+        run: |
+          git config user.name "ipo-db-bot"
+          git config user.email "ipo-db-bot@users.noreply.github.com"
+          git add docs/data/news.json
+          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+          git commit -q -m "news: $(TZ=Asia/Seoul date '+%F %H:%M') 기사 반영"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
+          echo "원격과 겹쳐 올리지 못함: 다음 실행에서 다시 수집합니다."

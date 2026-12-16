@@ -345,7 +345,7 @@ async def run(widths, dark_widths, report):
                             if foc and not ok: report[("state", "%s 포커스 링이 2px 파란 링이 아님(outline %s %s)" % (name, foc[2], foc[3]))].add(where(path))
                             await pg.evaluate("()=>document.activeElement&&document.activeElement.blur()")
                 if w == 1500 and scheme == "light": await states()
-                for path, name in (("#/cal", "일정"), ("#/list", "목록"), ("#/stats", "통계"), ("#/bio", "바이오")):
+                for path, name in (("#/news", "뉴스"), ("#/cal", "일정"), ("#/list", "목록"), ("#/stats", "통계"), ("#/bio", "바이오")):
                     await pg.goto(base + path); await pg.wait_for_timeout(1200)
                     await check(name)
                     await dock(name)
@@ -354,6 +354,16 @@ async def run(widths, dark_widths, report):
                         if n is not None and n < 5: report[("motion", "하단 화면 탭 선택 알약이 미끄러지지 않고 바로 바뀜(움직임 %d프레임)" % n)].add(where(name))
                         await pg.wait_for_timeout(300); await pg.goto(base + path); await pg.wait_for_timeout(900)
                     if name == "목록": await tabs(".lseg button", "목록")
+                    if name == "뉴스":   # 분류 칩, 순위 기사와 목록 기사 펼침, 검색(2026-12-17)
+                        try:
+                            for c in ("공모", "준비", "제도", "증권사", "해외", ""):
+                                await pg.click('.nw-bar [data-nc="%s"]' % c, timeout=1500); await pg.wait_for_timeout(500); await check("뉴스 분류 " + (c or "전체"))
+                            for sel, nm in ((".nw-hot .nw-t", "순위 기사 펼침"), (".nw-list .nw:has(.nw-co) .nw-t", "목록 기사 펼침")):
+                                if await pg.locator(sel).count(): await pg.locator(sel).first.click(timeout=1500); await pg.wait_for_timeout(300); await check("뉴스 " + nm)
+                            await pg.fill("#nw-q", "상장"); await pg.wait_for_timeout(400); await check("뉴스 검색")
+                            await pg.fill("#nw-q", "ㅋㅋ없는말"); await pg.wait_for_timeout(400); await check("뉴스 검색 결과 없음")
+                            await pg.fill("#nw-q", "")
+                        except Exception as e: report[("js-error", "뉴스 조작 실패 " + str(e)[:80])].add(where(name))
                     if name == "일정":   # 휴대폰 공모 캘린더: 한 주 보기 → 월 달력 펼침
                         try:
                             await pg.click(".calm .grab", timeout=1500); await pg.wait_for_timeout(500); await check("일정 공모 캘린더 펼침")

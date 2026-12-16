@@ -24,6 +24,11 @@ bio = ""
 if bio_path.exists():
     bio = json.dumps(json.loads(bio_path.read_text(encoding="utf-8")), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
+news_path = docs / "data" / "news.json"
+news = ""
+if news_path.exists():
+    news = json.dumps(json.loads(news_path.read_text(encoding="utf-8")), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
 page = f"""<title>IPO Tracker</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -35,6 +40,7 @@ page = f"""<title>IPO Tracker</title>
 {body}
 <script type="application/json" id="embedded-data">{data}</script>
 {'<script type="application/json" id="embedded-bio">' + bio + '</script>' if bio else ''}
+{'<script type="application/json" id="embedded-news">' + news + '</script>' if news else ''}
 <script>
 {js}
 </script>
