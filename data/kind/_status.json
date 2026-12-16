@@ -1,10 +1,10 @@
 {
- "run_at": "2026-12-16T13:28:49+09:00",
+ "run_at": "2026-12-16T23:12:16+09:00",
  "fetch": "ok",
  "http_status": 200,
- "response_bytes": 195622,
- "rows": 331,
- "saved": 331,
+ "response_bytes": 196237,
+ "rows": 332,
+ "saved": 332,
  "approved": 204,
  "corp_list": 2771,
  "listing_sched": {
