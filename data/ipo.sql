@@ -54300,6 +54300,7 @@ INSERT INTO "kind_corp" VALUES('중앙오션','중앙오션','054180','코스닥
 INSERT INTO "kind_corp" VALUES('미라셀','미라셀','258890','코넥스','의료용 기기 제조업','세포용원심분리장치, 골수·혈액처리용기구','2026-12-14','2026-12-14T02:26:29+09:00');
 INSERT INTO "kind_corp" VALUES('우리투자제1호스팩','우리투자제1호스팩','0227D0','코스닥','금융 지원 서비스업','기타 금융업','2026-12-14','2026-12-14T02:26:29+09:00');
 INSERT INTO "kind_corp" VALUES('해드림에너지','해드림에너지','0159C0','코넥스','전기 및 통신 공사업','태양광발전장치','2026-12-14','2026-12-14T02:26:29+09:00');
+INSERT INTO "kind_corp" VALUES('다비오','다비오','0012G0','코스닥','소프트웨어 개발 및 공급업','다출처 데이터 융합 기반 AI데이터 인텔리전스 플랫폼','2026-12-18','2026-12-18T00:57:04+09:00');
 CREATE TABLE kind_listing (
   name_key    TEXT PRIMARY KEY,
   corp_name   TEXT,
@@ -56404,9 +56405,9 @@ CREATE TABLE meta (
   key   TEXT PRIMARY KEY,
   value TEXT
 );
-INSERT INTO "meta" VALUES('last_list_date','2026-12-17');
+INSERT INTO "meta" VALUES('last_list_date','2026-12-18');
 INSERT INTO "meta" VALUES('schema_stage','2');
-INSERT INTO "meta" VALUES('kind_as_of','2026-12-17');
+INSERT INTO "meta" VALUES('kind_as_of','2026-12-18');
 INSERT INTO "meta" VALUES('kind_review_history','2026-11-14');
 CREATE TABLE review (
   deal_id               TEXT PRIMARY KEY,
