@@ -570,7 +570,11 @@ def build_payload(conn) -> dict:
     for r in conn.execute("SELECT * FROM kind_review ORDER BY filed_dt DESC, corp_name"):
         r = dict(r)
         f = r.get("filed_dt") or ""
-        later = sorted((d for d in by_key.get(r["name_key"], []) if (d.get("first_filing_dt") or "") >= f),
+        # 이름이 글자 그대로 맞지 않으면 영문 약칭 읽기(KTE ↔ 케이티이) 등으로 한 번 더 찾음
+        k = r["name_key"] if r["name_key"] in by_key else kind.find_key(
+            list(by_key), r["corp_name"],
+            accept=lambda k: any((d.get("first_filing_dt") or "") >= f for d in by_key[k]), prefix=False)
+        later = sorted((d for d in by_key.get(k, []) if (d.get("first_filing_dt") or "") >= f),
                        key=lambda d: d.get("first_filing_dt") or "")
         reviews.append({
             "n": r["corp_name"], "f": r.get("filed_dt"), "d": r.get("decided_dt"), "r": r.get("result"),

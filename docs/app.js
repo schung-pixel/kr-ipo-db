@@ -4176,11 +4176,11 @@
     var RV = data.reviews || [];
     var byId = {}; data.deals.forEach(function (d) { byId[d.deal_id] = d; });
 
-    // 승인 후 아직 상장하지 않은 건: 효력 6개월
+    // 승인 후 아직 상장하지 않은 건: 효력 6개월. 상장을 마쳤거나 공모를 철회한 건은 빼고, 상장일이 남은 건은 「예정」으로 둠
     var waiting = RV.filter(function (r) { return r.r === "심사 승인" && r.d && !/스팩|재상장/.test(r.t || ""); }).map(function (r) {
       var exp = addMonths(r.d, 6), d = r.id ? byId[r.id] : null;
       return { r: r, exp: exp, left: daysBetween(today, exp), d: d };
-    }).filter(function (x) { return x.left >= -30; }).sort(function (a, b) { return a.exp < b.exp ? -1 : 1; });
+    }).filter(function (x) { return x.left >= -30 && !(x.d && (x.d.status === "withdrawn" || stKey(x.d) === "completed")); })   // 이미 상장했거나 철회한 건은 제외.sort(function (a, b) { return a.exp < b.exp ? -1 : 1; });
     // T4: 진행 상태는 색 점 + 짧은 글자, 효력 만료 45일 이내는 승인일을 붉게(남은 기간 열 없음)
     var DOT = { filed: ["신고", "filed"], price_fixed: ["확정", "fixed"], completed: ["상장", "done"], upcoming: ["예정", "done"], withdrawn: ["철회", "off"] };
     var waitRows = waiting.map(function (x, wi) {
