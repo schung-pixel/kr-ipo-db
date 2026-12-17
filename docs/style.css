@@ -2540,3 +2540,9 @@ details.hmore > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 /* 탭이 다섯 칸이 되면서 좁은 PC 창(720~1060px)은 기준일을 빼고 탭 여백을 줄여 검색창 자리를 남김 */
 @media (min-width: 720px) and (max-width: 1060px) { header.top #upd { display: none; } header.top nav.tabs .tab { padding-left: 12px; padding-right: 12px; } }
 @media (min-width: 720px) and (max-width: 859px) { header.top .tsrch .srow .xa { display: none; } }   /* 아주 좁은 창은 휴대폰처럼 표 복사·CSV를 빼 검색창과 겹치지 않게 */
+/* 휴대폰 하단 화면 탭 선택 알약 간격(2026-12-17 시안 B): 알약과 막대 테두리 사이를 사방 5px로 같게 해 양 끝 탭을 골랐을 때 막대 곡선과 맞물리게 함(PC 상단 탭과 같은 간격).
+   테두리 1 + placePager의 좌우 4 = 5, 위아래 4 + 테두리 1 = 5. 다섯 칸은 같은 폭 */
+@media (max-width: 719px) {
+  nav.pager { padding: 0; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  nav.pager .pind { top: 4px; height: calc(100% - 8px); }
+}

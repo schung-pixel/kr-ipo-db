@@ -428,7 +428,7 @@
     var first = !ind;
     if (!ind) { ind = document.createElement("i"); ind.className = "pind"; ind.setAttribute("aria-hidden", "true"); nav.insertBefore(ind, nav.firstChild); }
     if (first) nav.classList.add("nt");
-    ind.style.setProperty("--x", (on.offsetLeft + 3) + "px"); ind.style.setProperty("--w", (on.offsetWidth - 6) + "px");
+    ind.style.setProperty("--x", (on.offsetLeft + 4) + "px"); ind.style.setProperty("--w", (on.offsetWidth - 8) + "px");
     ind.style.opacity = ""; nav.classList.add("sl");
     if (first) { void ind.offsetWidth; requestAnimationFrame(function () { nav.classList.remove("nt"); }); }
   }
