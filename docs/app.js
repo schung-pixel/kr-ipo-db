@@ -2486,6 +2486,40 @@
     });
     return svg;
   }
+  // 가로 막대(2026-12-18: 통계의 막대 전용 그래프는 가로형. 선과 섞인 그래프는 세로 유지)
+  // o: { W, labels, rows: [{ segs: [{ v, css | cls }], tip, aria, lbl }], top, fmt, aria }
+  function barPathH(x, y, w, h, r) {
+    r = Math.min(r, h / 2, w);
+    return "M" + x + "," + y + "H" + (x + w - r) + "Q" + (x + w) + "," + y + " " + (x + w) + "," + (y + r) + "V" + (y + h - r) +
+      "Q" + (x + w) + "," + (y + h) + " " + (x + w - r) + "," + (y + h) + "H" + x + "Z";
+  }
+  function hbarSvg(o) {
+    var n = o.rows.length, W = o.W, ticks = o.ticks || 4;
+    var rh = n <= 8 ? 30 : n <= 16 ? 24 : n <= 40 ? 17 : n <= 80 ? 13 : 9, bt = Math.max(5, Math.min(18, Math.round(rh * 0.64)));
+    var step = Math.max(1, Math.ceil(13 / rh)), last = n - 1;
+    var L = Math.max(34, Math.ceil(Math.max.apply(null, o.labels.map(function (s) { return lblW(String(s), 11); }).concat([0]))) + 14);
+    var R = Math.max(12, Math.ceil(Math.max.apply(null, o.rows.map(function (r) { return r.lbl ? lblW(String(r.lbl), 11) : 0; }).concat([0]))) + 12);
+    var T = 6, B = 24, ih = n * rh, H = T + ih + B, iw = W - L - R;
+    var svg = '<svg class="hb" data-w="' + W + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(o.aria) + '">';
+    for (var g = 0; g <= ticks; g++) {
+      var gx = L + (iw * g) / ticks;
+      svg += '<line class="' + (g === 0 ? "axis" : "grid") + '" x1="' + gx + '" x2="' + gx + '" y1="' + T + '" y2="' + (T + ih) + '"/>' +
+        '<text x="' + gx + '" y="' + (H - 8) + '" text-anchor="' + (g === 0 ? "start" : g === ticks ? "end" : "middle") + '">' + o.fmt((o.top * g) / ticks) + "</text>";
+    }
+    o.rows.forEach(function (r, i) {
+      var y = T + rh * i, by = y + (rh - bt) / 2, acc = 0, segs = "", shown = r.segs.filter(function (s) { return s.v > 0; });
+      shown.forEach(function (s, j) {
+        var w = (s.v / o.top) * iw, gap = j > 0 ? 2 : 0, x = L + acc + gap, sw = Math.max(0, w - gap), at = s.css ? ' fill="' + s.css + '"' : "", cl = s.cls || "seg-r";
+        segs += j === shown.length - 1 ? '<path class="' + cl + '"' + at + ' d="' + barPathH(x, by, Math.max(1, sw), bt, Math.min(4, bt / 2)) + '"/>'
+          : '<rect class="' + cl + '"' + at + ' x="' + x + '" y="' + by + '" width="' + sw + '" height="' + bt + '"/>';
+        acc += w;
+      });
+      svg += '<g class="col" data-tip="' + esc(r.tip) + '"><rect class="hit" tabindex="0" x="0" y="' + y + '" width="' + W + '" height="' + rh + '" aria-label="' + esc(r.aria) + '"/>' + segs +
+        (i % step === 0 || i === last ? '<text x="' + (L - 8) + '" y="' + (y + rh / 2 + 4) + '" text-anchor="end">' + o.labels[i] + "</text>" : "") +
+        (r.lbl && rh >= 13 ? '<text class="vlabel' + (rh < 17 ? " sm" : "") + '" x="' + (L + acc + 5) + '" y="' + (y + rh / 2 + 4) + '">' + r.lbl + "</text>" : "") + "</g>";
+    });
+    return svg + "</svg>";
+  }
   function colHit(x, T, w, ih, tipHtml, aria, extra) {
     return '<g class="col"' + (extra || "") + ' data-tip="' + esc(tipHtml) + '"><rect class="hit" tabindex="0" x="' + x + '" y="' + T + '" width="' + w + '" height="' + ih + '" aria-label="' + esc(aria) + '"/>';
   }
@@ -2849,18 +2883,14 @@
       '<p class="snote">기준: 상장일. 공모가 대비 중앙값, 하회는 종가가 공모가보다 낮은 비율입니다. 5건 미만 구간은 비우고 5~9건은 흐리게 표시합니다. 유통은 상장일 유통가능 물량 비율, 구주는 공모주식 중 구주매출 비중입니다.</p></div></section>';
   }
   // ---- 의무보유확약 비율 추이(스팩 제외)
-  function commitSvg(byK, keys, labels, unit, W, H) {
-    var L = 44, R = 10, T = 24, B = 30, ih = H - T - B;
+  function commitSvg(byK, keys, labels, unit, W) {
     var rows = byK.map(function (ds) { var v = ds.filter(function (d) { return !isSpac(d); }).map(commitOf).filter(isNum); return { n: v.length, m: v.length >= MIN_N ? median(v) : null, q3: v.length >= MIN_N ? quant(v, .75) : null }; });
-    var top = Math.max(10, Math.ceil(Math.max.apply(null, rows.map(function (r) { return r.m || 0; }).concat([1])) / 5) * 5);
-    var band = (W - L - R) / keys.length, bw = Math.min(unit === "year" ? 30 : 16, band * 0.6);
-    var svg = '<svg data-w="' + W + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="의무보유확약 비율 중앙값 추이">' + frame(W, H, L, R, T, B, top, labels, function (v) { return Math.round(v) + "%"; });
-    rows.forEach(function (r, i) {
-      var x = L + band * i + (band - bw) / 2, h = r.m != null ? r.m / top * ih : 0;
-      svg += colHit(L + band * i, T, band, ih, "<b>" + unitTitle(keys[i], unit) + "</b>" + tipRow("var(--accent)", "확약 비율 중앙값", r.m != null ? pct1(r.m) : "-") + tipRow("", "상위 25%", r.q3 != null ? pct1(r.q3) : "-") + tipRow("", "확약 자료", r.n + "건"), unitTitle(keys[i], unit)) +
-        (r.m != null ? '<path class="rbar' + (i === rows.length - 1 ? " last" : "") + '" d="' + barPath(x, T + ih - h, bw, Math.max(1, h), 3) + '"/>' + (keys.length <= 14 ? '<text class="vlabel" x="' + (x + bw / 2) + '" y="' + (T + ih - h - 5) + '" text-anchor="middle">' + (Math.round(r.m * 10) / 10) + "</text>" : "") : "") + "</g>";
-    });
-    return svg + "</svg>";
+    var top = Math.max(8, Math.ceil(Math.max.apply(null, rows.map(function (r) { return r.m || 0; }).concat([1])) / 4) * 4);
+    return hbarSvg({ W: W, labels: labels, top: top, aria: "의무보유확약 비율 중앙값 추이", fmt: function (v) { return Math.round(v) + "%"; },
+      rows: rows.map(function (r, i) {
+        return { segs: [{ v: r.m != null ? Math.max(r.m, top / 400) : 0, cls: "rbar" + (i === rows.length - 1 ? " last" : "") }], aria: unitTitle(keys[i], unit), lbl: r.m != null ? String(Math.round(r.m * 10) / 10) : "",
+          tip: "<b>" + unitTitle(keys[i], unit) + "</b>" + tipRow("var(--accent)", "확약 비율 중앙값", r.m != null ? pct1(r.m) : "-") + tipRow("", "상위 25%", r.q3 != null ? pct1(r.q3) : "-") + tipRow("", "확약 자료", r.n + "건") };
+      }) });
   }
   // ---- 공모가 산정 근거: 기준을 바꿔 가며(방법, 시장, 업종, 주관사)
   // 산정 근거 분포(N1, N2): 구간별 건수를 전체와 기술특례로 나눠 봅니다
@@ -3103,8 +3133,8 @@
     var mx = Math.max.apply(null, [1].concat(ks.map(function (k) { return ATAGS.reduce(function (a, t) { return a + (per[k][t] || 0); }, 0); })));
     var bars = '<div class="acbars" role="img" aria-label="기간별 정정 영역 막대">' + ks.map(function (k) {
       var o = per[k];
-      return '<div class="acb" title="' + esc(k) + " 기재정정 " + o.n + '건"><div class="acs">' + ATAGS.map(function (t, i) { return o[t] ? '<i class="t' + i + '" style="height:' + (o[t] / mx * 100) + '%"></i>' : ""; }).join("") +
-        '</div><span class="acl">' + (pu === "month" ? esc(k.slice(2).replace("-", ".")) : esc(k.slice(2, 4)) + "<br>" + esc(k.slice(5).replace("분기", "Q"))) + "</span></div>";
+      return '<div class="acb" title="' + esc(k) + " 기재정정 " + o.n + '건"><span class="acl">' + (pu === "month" ? esc(k.slice(2).replace("-", ".")) : esc(k.slice(2, 4)) + "Q" + esc(k.slice(5).replace("분기", ""))) + '</span><div class="acs">' + ATAGS.map(function (t, i) { return o[t] ? '<i class="t' + i + '" style="width:' + (o[t] / mx * 100) + '%"></i>' : ""; }).join("") +
+        "</div></div>";
     }).join("") + "</div>";
     var tblT = table(["기간", "기재정정"].concat(ATAGS), ks.map(function (k) { return [esc(k), int(per[k].n)].concat(ATAGS.map(function (t) { return per[k][t] ? int(per[k][t]) : '<span class="dim">-</span>'; })); }),
       ATAGS.map(function (_, i) { return i + 2; }).concat([1]));
@@ -3195,28 +3225,15 @@
     });
     var tots = cell.map(function (o) { return series.reduce(function (a, s) { return a + o[s.key]; }, 0); });
     var top1 = isAmt ? niceMax(Math.max.apply(null, tots.concat([1]))) : niceCountMax(Math.max.apply(null, tots.concat([1])));
-    var iw = W - L - R, band = iw / keys.length, bw = Math.min(unit === "year" ? 44 : 26, band * 0.64);
-    var svg1 = '<svg data-w="' + W + '" data-l="' + L + '" data-r="' + R + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + unitTitle(keys[0], unit) + "부터 시장별 상장 " + (isAmt ? "공모액" : "건수") + ' 누적 막대">' +
-      frame(W, H, L, R, T, B, top1, labels, function (v) { return isAmt ? jo(v) : int(Math.round(v)); });
-    var maxI = tots.indexOf(Math.max.apply(null, tots)), lblCand = [];
-    cell.forEach(function (o, i) {
-      var x = L + band * i + (band - bw) / 2, acc = 0, segs = "", shown = series.filter(function (s) { return o[s.key] > 0; });
-      shown.forEach(function (s, j) {
-        var h = (o[s.key] / top1) * ih, y = T + ih - acc - h, gap = j > 0 ? 2 : 0;
-        segs += j === shown.length - 1
-          ? '<path class="seg-r" fill="' + s.css + '" d="' + barPath(x, y, bw, Math.max(0, h - gap), 4) + '"/>'
-          : '<rect class="seg-r" fill="' + s.css + '" x="' + x + '" y="' + y + '" width="' + bw + '" height="' + Math.max(0, h - gap) + '"/>';
-        acc += h;
-      });
-      var tipH = "<b>" + unitTitle(keys[i], unit) + " 상장 " + byK[i].length + "건</b>" +
-        series.slice().reverse().map(function (s) { return tipRow(s.css, s.label, isAmt ? jo(o[s.key]) + "원" : o[s.key] + "건"); }).join("") +
-        (isAmt ? "" : tipRow("", "공모액", jo(byK[i].reduce(function (a, d) { return a + (d.offer_amount || 0); }, 0) / 1e8) + "원"));
-      lblCand.push({ i: i, cx: x + bw / 2, top: T + ih - (tots[i] / top1) * ih, bx: x, full: isAmt ? jo(tots[i]) : int(tots[i]),
-        short: isAmt ? (Math.round(tots[i] / 1000) / 10).toFixed(1) : int(tots[i]), v: tots[i] });
-      svg1 += colHit(L + band * i, T, band, ih, tipH, unitTitle(keys[i], unit) + " " + byK[i].length + "건") + segs + "%%LBL" + i + "%%</g>";
-    });
-    var placed = placeLabels(lblCand, bw, maxI);
-    svg1 = svg1.replace(/%%LBL(\d+)%%/g, function (_, i) { return placed[i] || ""; }) + "</svg>";
+    var hLabels = keys.map(function (k) { return unitLabel(k, unit, false); });
+    var svg1 = hbarSvg({ W: W, labels: hLabels, top: top1, aria: unitTitle(keys[0], unit) + "부터 시장별 상장 " + (isAmt ? "공모액" : "건수") + " 누적 가로 막대",
+      fmt: function (v) { return isAmt ? jo(v) : int(Math.round(v)); },
+      rows: cell.map(function (o, i) {
+        return { segs: series.map(function (s) { return { v: o[s.key], css: s.css }; }), aria: unitTitle(keys[i], unit) + " " + byK[i].length + "건", lbl: tots[i] > 0 ? (isAmt ? jo(tots[i]) : int(tots[i])) : "",
+          tip: "<b>" + unitTitle(keys[i], unit) + " 상장 " + byK[i].length + "건</b>" +
+            series.slice().reverse().map(function (s) { return tipRow(s.css, s.label, isAmt ? jo(o[s.key]) + "원" : o[s.key] + "건"); }).join("") +
+            (isAmt ? "" : tipRow("", "공모액", jo(byK[i].reduce(function (a, d) { return a + (d.offer_amount || 0); }, 0) / 1e8) + "원")) };
+      }) });
     var legend1 = '<div class="legend">' + series.filter(function (s) { return !state.board || cell.some(function (o) { return o[s.key]; }); }).map(function (s) {
       var t = cell.reduce(function (a, o) { return a + o[s.key]; }, 0);
       return '<span><i style="background:' + s.css + '"></i>' + s.label + " " + (isAmt ? jo(t) + "원" : int(t) + "건") + "</span>";
@@ -3270,35 +3287,22 @@
 
     // ---- 3) 밴드 대비 위치 비중 (100% 누적 막대)
     var pc = byK.map(function (ds) { var o = {}; POS.forEach(function (p) { o[p] = 0; }); ds.forEach(function (d) { var p = position(d); if (p) o[p]++; }); return o; });
-    var W3 = W, H3 = H - 10, ih3 = H3 - T - B, band3 = (W3 - L - R) / keys.length, bw3 = Math.min(unit === "year" ? 34 : 20, band3 * 0.64);
-    var svg3 = '<svg data-w="' + W3 + '" data-l="' + L + '" data-r="' + R + '" viewBox="0 0 ' + W3 + " " + H3 + '" role="img" aria-label="밴드 대비 확정가 위치 비중">' +
-      frame(W3, H3, L, R, T, B, 100, labels, function (v) { return Math.round(v) + "%"; });
-    pc.forEach(function (o, i) {
-      var n = POS.reduce(function (a, p) { return a + o[p]; }, 0), x = L + band3 * i + (band3 - bw3) / 2, acc = 0, segs = "";
-      if (n) {
-        var shown = POS.slice().reverse().filter(function (p) { return o[p]; });
-        shown.forEach(function (p, j) {
-          var h = (o[p] / n) * ih3, y = T + ih3 - acc - h, gap = j > 0 ? 2 : 0;
-          segs += j === shown.length - 1
-            ? '<path class="seg-r" fill="var(--pos-' + POS_KEY[p] + ')" d="' + barPath(x, y, bw3, Math.max(0, h - gap), 4) + '"/>'
-            : '<rect class="seg-r" fill="var(--pos-' + POS_KEY[p] + ')" x="' + x + '" y="' + y + '" width="' + bw3 + '" height="' + Math.max(0, h - gap) + '"/>';
-          acc += h;
-        });
-      }
-      var tipH = "<b>" + unitTitle(keys[i], unit) + " 확정 " + n + "건</b>" + (n ? POS.filter(function (p) { return o[p]; }).map(function (p) {
-        return tipRow("var(--pos-" + POS_KEY[p] + ")", p, o[p] + "건 (" + Math.round(o[p] / n * 100) + "%)");
-      }).join("") : "<div>밴드가 있는 확정 건 없음</div>");
-      svg3 += colHit(L + band3 * i, T, band3, ih3, tipH, unitTitle(keys[i], unit) + " 확정 " + n + "건") + segs + "</g>";
-    });
-    svg3 += "</svg>";
+    var svg3 = hbarSvg({ W: W, labels: hLabels, top: 100, aria: "밴드 대비 확정가 위치 비중", fmt: function (v) { return Math.round(v) + "%"; },
+      rows: pc.map(function (o, i) {
+        var n = POS.reduce(function (a, p) { return a + o[p]; }, 0);
+        return { segs: POS.slice().reverse().map(function (p) { return { v: n ? o[p] / n * 100 : 0, css: "var(--pos-" + POS_KEY[p] + ")" }; }), aria: unitTitle(keys[i], unit) + " 확정 " + n + "건",
+          tip: "<b>" + unitTitle(keys[i], unit) + " 확정 " + n + "건</b>" + (n ? POS.filter(function (p) { return o[p]; }).map(function (p) {
+            return tipRow("var(--pos-" + POS_KEY[p] + ")", p, o[p] + "건 (" + Math.round(o[p] / n * 100) + "%)");
+          }).join("") : "<div>밴드가 있는 확정 건 없음</div>") };
+      }) });
     var posTot = {}; POS.forEach(function (p) { posTot[p] = pc.reduce(function (a, o) { return a + o[p]; }, 0); });
     var legend3 = '<div class="legend">' + POS.map(function (p) { return '<span><i style="background:var(--pos-' + POS_KEY[p] + ')"></i>' + p + " " + posTot[p] + "</span>"; }).join("") + "</div>";
 
     var dv = ["comp", "band", "commit"].indexOf(state.dView) >= 0 ? state.dView : "comp";
     var DSUB = { comp: "수요예측·일반청약 경쟁률 중앙값(스팩 제외)", band: "밴드가 있는 확정 건의 확정가 위치 비중", commit: "기관 배정 물량 중 의무보유확약 비율의 중앙값(스팩 제외)" };
     var demandPanel = '<section class="panel sg g-px wide" id="st-demand"><header><div><h2>수요예측 결과 추이</h2><p class="psub">기준: 상장일. ' + DSUB[dv] + "</p></div>" +
-      segBtns("data-dv", [["comp", "경쟁률"], ["band", "밴드 위치"], ["commit", "확약"]], dv) + '</header><div class="pbody chart zoomable">' +
-      (dv === "comp" ? legend2 + svg2 : dv === "band" ? legend3 + svg3 : commitSvg(byK, keys, labels, unit, W, H - 10)) + "</div></section>";
+      segBtns("data-dv", [["comp", "경쟁률"], ["band", "밴드 위치"], ["commit", "확약"]], dv) + '</header><div class="pbody chart' + (dv === "comp" ? " zoomable" : "") + '">' +
+      (dv === "comp" ? legend2 + svg2 : dv === "band" ? legend3 + svg3 : commitSvg(byK, keys, hLabels, unit, W)) + "</div></section>";
     var rest = "";
     if (!statFast) (function () {
     // ---- 기술특례 분석
@@ -3371,7 +3375,7 @@
     setStatsHtml('<div class="content stat-page" data-st="' + stab + '">' + plabelHtml(tabName, perTxt, kpTxt).replace('<span class="pl-per">' + esc(perTxt), '<span class="pl-per">' + esc(stab === "kp" ? kpTxt : perTxt)) + top +
       '<div class="stabs-row"><div class="stabs-w st-tw">' + stabs + "</div>" + psegHtml([["3y", "3년"], ["5y", "5년"], ["10y", "10년"], ["all", "전체"], ["cust", "연도"]], sq, "통계") + lsBtnHtml("통계") + "</div>" + scorePanel() +
       '<section class="panel sg g-ov wide" id="st-trend"><header><div><h2>' + (unit === "year" ? "연도별" : unit === "quarter" ? "분기별" : "월별") + " 상장 추이</h2>" + "</div>" +
-      segBtns("data-m", [["count", "건수"], ["amount", "공모액"]], isAmt ? "amount" : "count") + '</header><div class="pbody chart zoomable">' + legend1 + svg1 +
+      segBtns("data-m", [["count", "건수"], ["amount", "공모액"]], isAmt ? "amount" : "count") + '</header><div class="pbody chart">' + legend1 + svg1 +
       '<details class="tv"><summary>표로 보기</summary>' + tbl1 + "</details></div></section>" +
       demandPanel +
       (statFast ? '<div class="keep"></div>' : rest) + "</div>");

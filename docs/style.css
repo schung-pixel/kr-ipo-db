@@ -2546,3 +2546,12 @@ details.hmore > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
   nav.pager { padding: 0; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   nav.pager .pind { top: 4px; height: calc(100% - 8px); }
 }
+
+/* 통계 가로 막대(2026-12-18): 막대만 있는 그래프는 가로형, 선과 섞인 그래프는 세로 유지 */
+.chart svg.hb text:not(.vlabel) { font-size: 11px; }
+.acbars { display: flex; flex-direction: column; align-items: stretch; gap: 4px; height: auto; max-height: none; padding: 4px 0 0; overflow: visible; }
+.acb { flex: none; display: flex; flex-direction: row; align-items: center; gap: 8px; min-width: 0; height: 18px; }
+.acs { flex: 1; display: flex; flex-direction: row; justify-content: flex-start; height: 12px; min-width: 0; }
+.acs i { display: block; height: 100%; min-height: 0; min-width: 2px; }
+.acs i:last-child { border-radius: 0 4px 4px 0; }
+.acl { flex: none; width: 38px; margin-top: 0; text-align: right; }
