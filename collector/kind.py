@@ -354,11 +354,22 @@ def save_rows(conn, rows: list, source: str, now: str) -> int:
         if not r.get("name_key"):
             continue
         key = f"{r['name_key']}_{r.get('filed_dt') or 'na'}"
+        est = None
+        if is_approved(r) and not r.get("decided_dt"):
+            # KIND가 승인 결과만 먼저 올리고 결과확정일을 비워 두는 경우: 승인 상태를 처음 확인한 날을 추정 승인일로 둠.
+            # 실제 확정일이 올라오면 decided_dt가 채워지고 추정값은 지움.
+            old = conn.execute("SELECT result, decided_est, fetched_at FROM kind_review WHERE review_key=?", (key,)).fetchone()
+            if old and old["decided_est"]:
+                est = old["decided_est"]
+            elif old and is_approved(dict(old)) and old["fetched_at"]:
+                est = old["fetched_at"][:10]   # 이미 승인으로 저장돼 있던 행: 그 행이 바뀐(승인을 처음 받은) 날
+            else:
+                est = now[:10]
         store.upsert(conn, "kind_review", "review_key", {
             "review_key": key, "name_key": r["name_key"], "corp_name": r["corp_name"],
             "filed_dt": r.get("filed_dt"), "decided_dt": r.get("decided_dt"), "result": r.get("result"),
             "market": r.get("market"), "listing_type": r.get("listing_type"), "sponsor": r.get("sponsor"),
-            "industry": r.get("industry"), "source": source, "fetched_at": now,
+            "industry": r.get("industry"), "source": source, "fetched_at": now, "decided_est": est,
         }, volatile=("fetched_at", "source"))
         n += 1
     return n
@@ -388,7 +399,7 @@ def pending_approvals(conn, deals: list, today: date) -> list:
         lt = r.get("listing_type") or ""
         if "스팩" in lt or "재상장" in lt:
             continue   # 스팩 합병·재상장은 공모(증권신고서)가 없는 상장이므로 제외
-        ref = r.get("decided_dt") or r.get("filed_dt")
+        ref = r.get("decided_dt") or r.get("decided_est") or r.get("filed_dt")
         if not ref or (today - date.fromisoformat(ref)).days > APPROVAL_VALID_DAYS:
             continue
         # 승인(또는 청구) 이후 같은 회사의 증권신고서가 있으면 이미 딜 목록에 있으므로 제외
@@ -507,6 +518,11 @@ def save_listing_sched(conn, rows: list, now: str) -> int:
     for r in seen.values():
         store.upsert(conn, "kind_listing", "name_key", {**r, "fetched_at": now}, volatile=("fetched_at",))
     return len(seen)
+
+
+def blank_decided(rows: list) -> list:
+    """승인 결과는 있는데 결과확정일이 빈 행의 회사명."""
+    return [r["corp_name"] for r in rows if is_approved(r) and not r.get("decided_dt")]
 
 
 def dump_debug(html: str, folder: Path) -> Path:

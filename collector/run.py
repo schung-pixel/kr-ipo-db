@@ -68,6 +68,13 @@ def cmd_kind(conn, args) -> None:
                 store.set_meta(conn, "kind_as_of", now[:10])
                 ap = sum(kind.is_approved(r) for r in rows)
                 status.update(fetch="ok", saved=n, approved=ap)
+                blank = kind.blank_decided(rows)
+                if blank:   # 승인인데 결과확정일이 빈 건: 나중에 원문으로 확인할 수 있게 응답을 남김(내용이 같으면 파일도 같음)
+                    p = folder / "_blank_decided.html"
+                    folder.mkdir(parents=True, exist_ok=True)
+                    p.write_text(html, encoding="utf-8")
+                    status.update(blank_decided=blank, blank_dump=str(p))
+                    print(f"주의: KIND 승인 건 중 결과확정일이 빈 건 {blank}. 원문을 {p}에 저장했습니다.")
                 print(f"KIND 예비심사 {n}건 반영 (승인 {ap}건)")
             else:
                 p = kind.dump_debug(html, folder)

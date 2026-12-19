@@ -2179,10 +2179,11 @@
     }
     if (d.status === "approved") {
       var pr = d.prelim || {}, exp = null;
-      if (pr.decided_dt) { var t = new Date(pr.decided_dt + "T00:00:00"); t.setDate(t.getDate() + 183); exp = t.toISOString().slice(0, 10); }
+      var dcd = pr.decided_dt || pr.decided_est;   // 결과확정일이 빈 동안은 추정 승인일
+      if (dcd) { var t = new Date(dcd + "T00:00:00"); t.setDate(t.getDate() + 183); exp = t.toISOString().slice(0, 10); }
       var tm = function (k, v, sub) { return '<div><span class="k">' + k + '</span><span class="v">' + v + "</span>" + (sub ? '<span class="s">' + sub + "</span>" : "") + "</div>"; };
       sbody.innerHTML = '<p class="notice">상장예비심사 승인을 받았고 아직 증권신고서를 내지 않은 회사입니다. 증권신고서가 DART에 제출되면 일반 공모 건으로 바뀝니다.</p>' +
-        '<div class="terms">' + tm("예심 청구일", esc(pr.filed_dt || "-")) + tm("승인일", esc(pr.decided_dt || "-"), "결과 확정일") +
+        '<div class="terms">' + tm("예심 청구일", esc(pr.filed_dt || "-")) + tm("승인일", esc(dcd || "-"), pr.decided_dt ? "결과 확정일" : pr.decided_est ? "추정(KIND 결과확정일 미기재, 승인 확인일)" : "결과 확정일") +
         tm("시장", '<span style="font-family:var(--f-body);font-size:15px">' + esc(pr.market || "-") + "</span>") +
         tm("상장유형", '<span style="font-family:var(--f-body);font-size:15px">' + esc(pr.listing_type || "-") + "</span>") +
         tm("상장주선인", '<span style="font-family:var(--f-body);font-size:15px;font-weight:600">' + esc(pr.sponsor || "-") + "</span>") +
@@ -4181,17 +4182,20 @@
     var byId = {}; data.deals.forEach(function (d) { byId[d.deal_id] = d; });
 
     // 승인 후 아직 상장하지 않은 건: 효력 6개월. 상장을 마쳤거나 공모를 철회한 건은 빼고, 상장일이 남은 건은 「예정」으로 둠
-    var waiting = RV.filter(function (r) { return r.r === "심사 승인" && r.d && !/스팩|재상장/.test(r.t || ""); }).map(function (r) {
+    // KIND는 상장일 직전에 결과를 「상장 승인」으로 바꾸므로, 연결된 딜의 상장일이 아직 오지 않았으면(상장 예정) 함께 넣음
+    var waiting = RV.filter(function (r) { return (r.r === "심사 승인" || (r.r === "상장 승인" && r.id && byId[r.id] && upcoming(byId[r.id]))) && r.d && !/스팩|재상장/.test(r.t || ""); }).map(function (r) {
       var exp = addMonths(r.d, 6), d = r.id ? byId[r.id] : null;
       return { r: r, exp: exp, left: daysBetween(today, exp), d: d };
-    }).filter(function (x) { return x.left >= -30 && !(x.d && (x.d.status === "withdrawn" || stKey(x.d) === "completed")); })   // 이미 상장했거나 철회한 건은 제외.sort(function (a, b) { return a.exp < b.exp ? -1 : 1; });
+    }).filter(function (x) { return x.left >= -30 && !(x.d && (x.d.status === "withdrawn" || stKey(x.d) === "completed")); })   // 이미 상장했거나 철회한 건은 제외
+      .sort(function (a, b) { return a.exp < b.exp ? -1 : 1; });   // 효력 만료가 가까운(승인이 오래된) 순
     // T4: 진행 상태는 색 점 + 짧은 글자, 효력 만료 45일 이내는 승인일을 붉게(남은 기간 열 없음)
     var DOT = { filed: ["신고", "filed"], price_fixed: ["확정", "fixed"], completed: ["상장", "done"], upcoming: ["예정", "done"], withdrawn: ["철회", "off"] };
     var waitRows = waiting.map(function (x, wi) {
       var r = x.r, d = x.d, k = d && d.status !== "approved" ? stKey(d) : null, o = k ? (DOT[k] || DOT.filed) : x.left < 0 ? ["만료", "off"] : ["대기", "off"];
       var tip = (k ? statusLabel(d) : "신고서 제출 전") + " · 효력 만료 " + x.exp + (x.left >= 0 ? " (" + x.left + "일 남음)" : " (만료)");
       var trc = ((r.s || "").indexOf(FOCUS_NAME) >= 0 ? "focus" : "") + (wi >= 5 ? " rest" : "");   // 앞 5건만, 나머지는 더 보기
-      return "<tr" + (trc.trim() ? ' class="' + trc.trim() + '"' : "") + "><td>" + nmLink(r.id, r.n) + '</td><td title="' + esc(r.s || "") + '">' + spTextShort(r.s) + '</td><td class="num mono' + (x.left <= 45 ? " warn" : "") + '" title="' + esc(tip) + '">' + esc(r.d.slice(2).replace(/-/g, ".")) +
+      if (r.de) tip = "추정 승인일(KIND 결과확정일 미기재, 승인 상태를 처음 확인한 날) · " + tip;
+      return "<tr" + (trc.trim() ? ' class="' + trc.trim() + '"' : "") + "><td>" + nmLink(r.id, name({ corp_name: r.n })) + '</td><td title="' + esc(r.s || "") + '">' + spTextShort(r.s) + '</td><td class="num mono' + (x.left <= 45 ? " warn" : "") + '" title="' + esc(tip) + '">' + esc(r.d.slice(2).replace(/-/g, ".")) + (r.de ? '<span class="est">추정</span>' : "") +
         '</td><td><span class="sdot s-' + o[1] + '" title="' + esc(tip) + '"><i></i>' + o[0] + "</span></td></tr>";
     }).join("");
     var waitPanel = '<section class="panel"><header><div><h2>승인 후 상장 대기 <span class="cnt">' + waiting.length + "</span></h2></div></header>" +

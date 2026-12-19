@@ -497,12 +497,12 @@ def build_payload(conn) -> dict:
         approvals.append({
             "deal_id": f"kind_{r['review_key']}", "corp_code": None, "corp_name": r["corp_name"],
             "status": st, "is_ipo_candidate": 1, "doc_signal": None,
-            "first_filing_dt": (r.get("decided_dt") if st == "approved" else None) or r.get("filed_dt"), "first_rcept_no": "",
+            "first_filing_dt": ((r.get("decided_dt") or r.get("decided_est")) if st == "approved" else None) or r.get("filed_dt"), "first_rcept_no": "",
             "lead_underwriters": uw_display(r.get("sponsor")), "market": _KIND_MARKET.get(r.get("market") or "", r.get("market")),
             "board": board(_KIND_MARKET.get(r.get("market") or ""), None), "tech_unknown": True,
             "listing_type": r.get("listing_type"),
             "prelim": {k: (uw_display(r.get(k)) if k == "sponsor" else r.get(k))
-                       for k in ("filed_dt", "decided_dt", "result", "market", "listing_type", "sponsor")},
+                       for k in ("filed_dt", "decided_dt", "result", "market", "listing_type", "sponsor", "decided_est")},
             "filings": [], "underwriters": [], "securities": [], "use_of_proceeds": [], "sellers": [], "sources": [],
         })
 
@@ -576,10 +576,12 @@ def build_payload(conn) -> dict:
             accept=lambda k: any((d.get("first_filing_dt") or "") >= f for d in by_key[k]), prefix=False)
         later = sorted((d for d in by_key.get(k, []) if (d.get("first_filing_dt") or "") >= f),
                        key=lambda d: d.get("first_filing_dt") or "")
+        est = None if r.get("decided_dt") else r.get("decided_est")
         reviews.append({
-            "n": r["corp_name"], "f": r.get("filed_dt"), "d": r.get("decided_dt"), "r": r.get("result"),
+            "n": r["corp_name"], "f": r.get("filed_dt"), "d": r.get("decided_dt") or est, "r": r.get("result"),
             "m": r.get("market"), "t": r.get("listing_type"), "s": uw_display(r.get("sponsor")),
             "id": later[0]["deal_id"] if later else None,
+            **({"de": 1} if est else {}),   # d가 추정 승인일(KIND 결과확정일 빈 칸)
         })
 
     return {

@@ -47,7 +47,8 @@ ADDED_COLUMNS = {"doc_price": [("header_amount", "INTEGER"), ("header_shares", "
                                   ("tech_hints", "TEXT"), ("tech_grades", "TEXT"), ("tech_agencies", "TEXT"),
                                   ("alt_route", "TEXT"), ("biz_text", "TEXT"), ("biz_excerpt", "TEXT"),
                                   ("tech_mode", "TEXT"), ("sub_start", "TEXT"), ("sub_end", "TEXT"),
-                                  ("pay_dt", "TEXT")]}
+                                  ("pay_dt", "TEXT")],
+                 "kind_review": [("decided_est", "TEXT")]}
 
 
 def _ensure_columns(conn) -> None:

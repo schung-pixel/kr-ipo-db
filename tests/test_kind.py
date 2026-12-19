@@ -47,6 +47,19 @@ LIVE = """
 
 
 class KindTests(unittest.TestCase):
+
+    def test_blank_decided_estimate(self):
+        """승인인데 결과확정일이 빈 행: 처음 확인한 날을 추정 승인일로, 실제 날짜가 오면 추정값을 지움."""
+        row = {"corp_name": "바이다", "name_key": "바이다", "filed_dt": "2026-06-23", "decided_dt": None,
+               "result": "심사 승인", "market": "코스닥", "listing_type": "신규상장", "sponsor": "NH투자증권"}
+        self.assertEqual(kind.blank_decided([row]), ["바이다"])
+        kind.save_rows(self.conn, [row], "kind", "2026-12-18T18:00:00+09:00")
+        kind.save_rows(self.conn, [row], "kind", "2026-12-19T18:00:00+09:00")   # 다음 날 다시 받아도 처음 날짜 유지
+        get = lambda: dict(self.conn.execute("SELECT decided_dt, decided_est FROM kind_review").fetchone())
+        self.assertEqual(get(), {"decided_dt": None, "decided_est": "2026-12-18"})
+        self.assertEqual([r["corp_name"] for r in kind.pending_approvals(self.conn, [], date(2026, 12, 19))], ["바이다"])
+        kind.save_rows(self.conn, [{**row, "decided_dt": "2026-12-17"}], "kind", "2026-12-20T18:00:00+09:00")
+        self.assertEqual(get(), {"decided_dt": "2026-12-17", "decided_est": None})
     def test_parse_live_layout(self):
         rows = kind.parse_html(LIVE)
         self.assertEqual(len(rows), 4)

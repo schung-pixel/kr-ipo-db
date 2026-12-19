@@ -284,7 +284,8 @@ CREATE TABLE IF NOT EXISTS kind_review (
   sponsor       TEXT,               -- 상장주선인
   industry      TEXT,
   source        TEXT,               -- kind / manual:파일명
-  fetched_at    TEXT
+  fetched_at    TEXT,
+  decided_est   TEXT                -- KIND가 승인 결과만 먼저 올리고 확정일을 비워 둔 동안의 추정 승인일(승인 상태를 처음 확인한 날)
 );
 CREATE INDEX IF NOT EXISTS idx_kind_review_name ON kind_review (name_key);
 

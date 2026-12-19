@@ -2555,3 +2555,6 @@ details.hmore > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 .acs i { display: block; height: 100%; min-height: 0; min-width: 2px; }
 .acs i:last-child { border-radius: 0 4px 4px 0; }
 .acl { flex: none; width: 38px; margin-top: 0; text-align: right; }
+
+/* 승인 후 상장 대기: KIND 결과확정일이 빈 동안의 추정 승인일 표시(2026-12-19) */
+.mini.rv.wait td .est { display: block; font-family: var(--f-body); font-size: 10px; line-height: 1.1; color: var(--muted); font-weight: 500; }
