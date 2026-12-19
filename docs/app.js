@@ -3927,9 +3927,13 @@
     };
     var head = '<div class="bh"><span>회사</span><span>수요예측</span><span>청약</span><span>상장</span></div>';
     var lg = '<div class="legend cal-lg">' + ["수요예측", "청약", "상장"].map(function (k) { return '<span><i class="k-' + EV_ORDER[k] + '"></i>' + k + "</span>"; }).join("") + "</div>";
-    return '<section class="panel dtable"><header><div><h2>딜별 공모 일정</h2></div></header>' +
-      '<div class="pbody">' + (now.length ? '<div class="dgrp now"><h3 class="dsec">진행 중 <span class="dcnt mono">' + now.length + '</span></h3>' + head + now.map(row).join("") + "</div>" : "") +
-      (next.length ? '<div class="dgrp nx mgrp"><h3 class="dsec">다가오는 일정 <span class="dcnt mono">' + next.length + '</span></h3>' + head +
+    // 헤더(2026-12-19 시안 B): 한 묶음만 있으면 그 이름과 건수를 헤더에 두고 소제목을 뺌, 둘 다 있으면 「진행 중·다가오는 일정」 + 소제목
+    var solo = !!now.length !== !!next.length;
+    var ttl = solo ? (now.length ? "진행 중" : "다가오는 일정") + ' <span class="cnt">' + (now.length || next.length) + "</span>" : now.length ? "진행 중·다가오는 일정" : "공모 일정";
+    var sec = function (t, n) { return solo ? "" : '<h3 class="dsec">' + t + ' <span class="dcnt mono">' + n + "</span></h3>"; };
+    return '<section class="panel dtable"><header><div><h2>' + ttl + "</h2></div></header>" +
+      '<div class="pbody' + (solo ? " solo" : "") + '">' + (now.length ? '<div class="dgrp now">' + sec("진행 중", now.length) + head + now.map(row).join("") + "</div>" : "") +
+      (next.length ? '<div class="dgrp nx mgrp">' + sec("다가오는 일정", next.length) + head +
         next.map(function (r, i) { var h = row(r); return i < 5 ? h : h.replace('<a class="xr', '<a class="xr rest'); }).join("") +   // 가장 빠른 5건만, 나머지는 더 보기
         (next.length > 5 ? moreBtnHtml("div") : "") + "</div>" : "") +
       (!now.length && !next.length ? '<div class="empty">확인된 공모 일정이 없습니다.</div>' : "") + "</div></section>";
