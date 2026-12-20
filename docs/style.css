@@ -2578,3 +2578,29 @@ details.hmore > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 @media (max-width: 719px) { .dtable .dgrp .more .rvm { padding-top: 0; padding-bottom: 0; } .dtable .xr .cc { line-height: 16px; } }
 @media (min-width: 720px) { .dtable .xr .cc { line-height: 18px; } }
 .calm .cdl .empty { padding: 8px 0 4px; text-align: left; font-size: 13px; }
+
+/* 휴대폰 뉴스·일정 공간 정리(2026-12-20 시안 B): 바깥·안쪽 여백 축소, 뉴스 시각을 출처 줄로, 많이 다뤄지는 기사는 매체 수만 3건,
+   오늘 일정이 없으면 위 배너를 한 줄로 하고 캘린더 아래 같은 안내는 뺌 */
+@media (max-width: 719px) {
+  .wrap:has(> #app > .nw-page), .wrap:has(> #app > .cal-page) { padding-left: 8px; padding-right: 8px; }
+  .nw-page, .cal-page { gap: 8px; }
+  .nw-page .panel > header, .cal-page .panel > header { padding-left: 12px; padding-right: 12px; }
+  .cal-page .panel > .pbody { padding-left: 12px; padding-right: 12px; }
+  .nw { padding: 12px; }
+  .panel h3.nw-day { padding: 12px 12px 4px; }
+  .nw-day + .nw { padding-top: 4px; }
+  .nw-bar { padding: 8px 12px; }
+  .nw-list .nw { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; row-gap: 0; }
+  .nw-list .nw-b { display: contents; }
+  .nw-list .nw-t { grid-column: 1 / -1; grid-row: 1; }
+  .nw-list .nw-tm { grid-column: 1; grid-row: 2; width: auto; margin-top: 4px; font-size: 11.5px; line-height: 20px; }
+  .nw-list .nw-m { grid-column: 2; grid-row: 2; }
+  .nw-list .nw-x { grid-column: 1 / -1; }
+  .nwg .nw:not(.on) .nw-m span { display: none; }
+  .brief:has(.emp) { display: block; padding: 8px 12px; }
+  .brief:has(.emp) .dt { display: none; }
+  .brief:has(.emp) .bd { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+  .brief:has(.emp) .nx { margin-top: 0; }
+  .calm .cday:has(+ .cdl > .empty), .calm .cdl:has(> .empty) { display: none; }
+  .calm .pbody:has(.cdl > .empty) { padding-bottom: 4px; }
+}

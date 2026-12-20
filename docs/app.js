@@ -5158,7 +5158,7 @@
   function newsRow(x, hot, rank) {
     var k = (hot ? "h" : "l") + x.id, on = !!nwSt.open[k], h = newsHot[x.id], q = nwSt.q.trim();
     var srcs = hot ? h.ids.map(function (i) { return newsById[i].src; }).filter(function (s, i, a) { return a.indexOf(s) === i; }) : null;
-    return '<div class="nw' + (on ? " on" : "") + (hot && rank > 4 ? " rest" : "") + '" data-k="' + esc(k) + '">' +
+    return '<div class="nw' + (on ? " on" : "") + (hot && rank > 3 ? " rest" : "") + '" data-k="' + esc(k) + '">' +
       (hot ? '<b class="nw-n">' + rank + "</b>" : '<time class="nw-tm">' + newsTime(x) + "</time>") +
       '<div class="nw-b"><button type="button" class="nw-t" aria-expanded="' + on + '">' + (q && !hot ? highlight(x.title, q) : esc(x.title)) + "</button>" +
       '<p class="nw-m">' + (hot ? '<b class="nw-c">' + h.n + "개 매체</b><span>" + esc(srcs.join(" · ")) + "</span>"
@@ -5187,7 +5187,7 @@
     var hs = newsD.hot;
     if (!hs.length) return "";
     return '<section class="panel nw-hot"' + (nwSt.q.trim() ? " hidden" : "") + '><header><div><h2>많이 다뤄지는 기사</h2><p class="psub">기준: 최근 72시간 안에 두 곳 이상의 매체가 함께 다룬 소식을 매체 수 순으로 보여 드립니다. 누르면 매체별 기사가 펼쳐집니다.</p></div></header>' +
-      '<div class="pbody mgrp nwg">' + hs.map(function (h, i) { return newsRow(newsById[h.ids[0]], true, i + 1); }).join("") + (hs.length > 4 ? moreBtnHtml("div") : "") + "</div>" +
+      '<div class="pbody mgrp nwg">' + hs.map(function (h, i) { return newsRow(newsById[h.ids[0]], true, i + 1); }).join("") + (hs.length > 3 ? moreBtnHtml("div") : "") + "</div>" +
       '<p class="snote">기사는 매체가 공개한 RSS에서 IPO 관련 제목만 자동으로 골라 최근 30일분을 모읍니다(' + (newsD.sources || []).length + "개 매체). 분류와 회사 연결은 제목의 낱말로 판단하므로 일부 어긋날 수 있습니다.</p>" +
       '<p class="snote">마지막 새 기사 반영: ' + esc((newsD.updated || "").slice(0, 16).replace(/-/g, ".").replace("T", " ")) + "</p></section>";
   }
