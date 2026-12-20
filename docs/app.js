@@ -1577,7 +1577,7 @@
       };
       var ap = rvGroup.filter(function (d) { return d.status === "approved"; }),
         rv = rvGroup.filter(function (d) { return d.status === "review"; }).sort(function (a, b) { return a.first_filing_dt > b.first_filing_dt ? -1 : 1; });
-      var SHOW = foldN(rv.length);   // 심사 중은 최근 청구 5건만(7건까지는 모두), 나머지는 "더 보기"로
+      var SHOW = foldN(rv.length);   // 심사 중은 최근 청구 5건만(6건까지는 모두), 나머지는 「N개 모두 보기」로
       // 심사 중과 승인(신고서 대기)은 성격이 달라 카드를 나눔: 심사 중 → 승인 순
       var chev = '<svg class="chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>';
       var card = function (t, n, inner) {
@@ -1585,7 +1585,7 @@
           '<div class="rvsec">' + inner + "</div></details>";
       };
       var apCard = ap.length ? card("예심 승인 · 신고서 대기", ap.length, "<ul>" + ap.map(row).join("") + "</ul>") : "";
-      var moreBtn = rv.length > SHOW ? moreBtnHtml("li") : "";
+      var moreBtn = rv.length > SHOW ? moreBtnHtml("li", rv.length) : "";
       var rvCard = rv.length ? card("예심 심사 중", rv.length,
         '<ul class="rvl mgrp">' + rv.map(function (d, i) { return i < SHOW ? row(d) : row(d).replace('<li class="', '<li class="rest '); }).join("") + moreBtn + "</ul>") : "";
       grp = rvCard + rvEndCard() + apCard;
@@ -2345,12 +2345,12 @@
     return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
   }
   // "더 보기 / 접기" 버튼(예심 심사 중 카드, 딜별 공모 일정 공용): 묶음(.mgrp)에 open 클래스를 토글
-  // 더 보기 기준(2026-12-20): 7건까지는 모두 보이고, 8건부터 앞 5건 + 더 보기(더 보기 줄이 두 줄 남짓 차지하므로 6, 7건은 접어도 공간 이득이 거의 없음)
-  var FOLD_MAX = 7, FOLD_SHOW = 5;
+  // 접는 기준(2026-12-20 재실측, 휴대폰 390px): 표 한 줄 25px, 「N개 모두 보기」 줄 32px. 6건(150px)은 5건+버튼(157px)보다 짧아 모두 보이고, 7건부터 앞 5건 + 버튼
+  var FOLD_MAX = 6, FOLD_SHOW = 5;   // 6건까지 모두, 7건부터 앞 5건 + 「N개 모두 보기」(2026-12-20 실측)
   function foldN(n) { return n > FOLD_MAX ? FOLD_SHOW : n; }
-  function moreBtnHtml(tag) {
-    var chv = '<svg class="mchev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>';
-    return "<" + tag + ' class="more"><button type="button" class="rvm" aria-expanded="false"><span class="o">더 보기' + chv + '</span><span class="c">접기' + chv + "</span></button></" + tag + ">";
+  // 접힌 목록 버튼(2026-12-20, 신약 딜북 통계 카드 방식): 「N개 모두 보기」 / 「접기」 글자 한 줄
+  function moreBtnHtml(tag, n) {
+    return "<" + tag + ' class="more"><button type="button" class="rvm" aria-expanded="false"><span class="o">' + (n ? n + "개 모두 보기" : "모두 보기") + '</span><span class="c">접기</span></button></' + tag + ">";
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest(".rvm");
@@ -3937,8 +3937,8 @@
     return '<section class="panel dtable"><header><div><h2>' + ttl + "</h2></div></header>" +
       '<div class="pbody' + (solo ? " solo" : "") + '">' + (now.length ? '<div class="dgrp now">' + sec("진행 중", now.length) + head + now.map(row).join("") + "</div>" : "") +
       (next.length ? '<div class="dgrp nx mgrp">' + sec("다가오는 일정", next.length) + head +
-        next.map(function (r, i) { var h = row(r); return i < foldN(next.length) ? h : h.replace('<a class="xr', '<a class="xr rest'); }).join("") +   // 가장 빠른 5건만(7건까지는 모두), 나머지는 더 보기
-        (next.length > FOLD_MAX ? moreBtnHtml("div") : "") + "</div>" : "") +
+        next.map(function (r, i) { var h = row(r); return i < foldN(next.length) ? h : h.replace('<a class="xr', '<a class="xr rest'); }).join("") +   // 가장 빠른 5건만(6건까지는 모두), 나머지는 모두 보기
+        (next.length > FOLD_MAX ? moreBtnHtml("div", next.length) : "") + "</div>" : "") +
       (!now.length && !next.length ? '<div class="empty">확인된 공모 일정이 없습니다.</div>' : "") + "</div></section>";
   }
   function bindCal() {
@@ -4200,13 +4200,13 @@
     var waitRows = waiting.map(function (x, wi) {
       var r = x.r, d = x.d, k = d && d.status !== "approved" ? stKey(d) : null, o = k ? (DOT[k] || DOT.filed) : x.left < 0 ? ["만료", "off"] : ["대기", "off"];
       var tip = (k ? statusLabel(d) : "신고서 제출 전") + " · 효력 만료 " + x.exp + (x.left >= 0 ? " (" + x.left + "일 남음)" : " (만료)");
-      var trc = ((r.s || "").indexOf(FOCUS_NAME) >= 0 ? "focus" : "") + (wi >= foldN(waiting.length) ? " rest" : "");   // 앞 5건만(7건까지는 모두), 나머지는 더 보기
+      var trc = ((r.s || "").indexOf(FOCUS_NAME) >= 0 ? "focus" : "") + (wi >= foldN(waiting.length) ? " rest" : "");   // 앞 5건만(6건까지는 모두), 나머지는 더 보기
       if (r.de) tip = "추정 승인일(KIND 결과확정일 미기재, 승인 상태를 처음 확인한 날) · " + tip;
       return "<tr" + (trc.trim() ? ' class="' + trc.trim() + '"' : "") + "><td>" + nmLink(r.id, name({ corp_name: r.n })) + '</td><td title="' + esc(r.s || "") + '">' + spTextShort(r.s) + '</td><td class="num mono' + (x.left <= 45 ? " warn" : "") + '" title="' + esc(tip) + '">' + esc(r.d.slice(2).replace(/-/g, ".")) + (r.de ? '<span class="est">추정</span>' : "") +
         '</td><td><span class="sdot s-' + o[1] + '" title="' + esc(tip) + '"><i></i>' + o[0] + "</span></td></tr>";
     }).join("");
     var waitPanel = '<section class="panel"><header><div><h2>승인 후 상장 대기 <span class="cnt">' + waiting.length + "</span></h2></div></header>" +
-      '<div class="pbody mgrp wgrp"><div class="scroll"><table class="mini rv wait"><colgroup><col class="w-n"><col class="w-u"><col class="w-d"><col class="w-s"></colgroup><thead><tr><th>회사</th><th>주관사</th><th class="num">승인일</th><th>진행</th></tr></thead><tbody>' + waitRows + "</tbody></table></div>" + (waiting.length > FOLD_MAX ? moreBtnHtml("div") : "") + "</div></section>";
+      '<div class="pbody mgrp wgrp"><div class="scroll"><table class="mini rv wait"><colgroup><col class="w-n"><col class="w-u"><col class="w-d"><col class="w-s"></colgroup><thead><tr><th>회사</th><th>주관사</th><th class="num">승인일</th><th>진행</th></tr></thead><tbody>' + waitRows + "</tbody></table></div>" + (waiting.length > FOLD_MAX ? moreBtnHtml("div", waiting.length) : "") + "</div></section>";
 
     // 최근 1개월 공모 철회(철회신고서 제출일 기준, 최신순). 표는 승인 후 상장 대기와 같은 형식
     var wfrom = addDays(today, -30);
@@ -4218,7 +4218,7 @@
         '</td><td class="num mono" title="철회신고서 제출 ' + esc(d.withdrawn_dt) + '">' + md(d.withdrawn_dt) + "</td></tr>";
     }).join("");
     var wdPanel = '<section class="panel"><header><div><h2>최근 1개월 공모 철회 <span class="cnt">' + wds.length + "</span></h2></div></header>" +
-      (wds.length ? '<div class="pbody mgrp wgrp"><div class="scroll"><table class="mini rv wait wdt"><colgroup><col class="w-n"><col class="w-u"><col class="w-d"></colgroup><thead><tr><th>회사</th><th>주관사</th><th class="num">철회일</th></tr></thead><tbody>' + wdRows + "</tbody></table></div>" + (wds.length > FOLD_MAX ? moreBtnHtml("div") : "") + "</div>"
+      (wds.length ? '<div class="pbody mgrp wgrp"><div class="scroll"><table class="mini rv wait wdt"><colgroup><col class="w-n"><col class="w-u"><col class="w-d"></colgroup><thead><tr><th>회사</th><th>주관사</th><th class="num">철회일</th></tr></thead><tbody>' + wdRows + "</tbody></table></div>" + (wds.length > FOLD_MAX ? moreBtnHtml("div", wds.length) : "") + "</div>"
         : '<div class="pbody"><div class="empty">최근 1개월 안에 공모를 철회한 회사가 없습니다.</div></div>') + "</section>";
 
     app.innerHTML = '<div class="content cal-page">' + gsearchBox() + briefing(today) + monthPanel(today) + dealTable(today) +
@@ -5187,7 +5187,7 @@
     var hs = newsD.hot;
     if (!hs.length) return "";
     return '<section class="panel nw-hot"' + (nwSt.q.trim() ? " hidden" : "") + '><header><div><h2>많이 다뤄지는 기사</h2><p class="psub">기준: 최근 72시간 안에 두 곳 이상의 매체가 함께 다룬 소식을 매체 수 순으로 보여 드립니다. 누르면 매체별 기사가 펼쳐집니다.</p></div></header>' +
-      '<div class="pbody mgrp nwg">' + hs.map(function (h, i) { return newsRow(newsById[h.ids[0]], true, i + 1); }).join("") + (hs.length > 3 ? moreBtnHtml("div") : "") + "</div>" +
+      '<div class="pbody mgrp nwg">' + hs.map(function (h, i) { return newsRow(newsById[h.ids[0]], true, i + 1); }).join("") + (hs.length > 3 ? moreBtnHtml("div", hs.length) : "") + "</div>" +
       '<p class="snote">기사는 매체가 공개한 RSS에서 IPO 관련 제목만 자동으로 골라 최근 30일분을 모읍니다(' + (newsD.sources || []).length + "개 매체). 분류와 회사 연결은 제목의 낱말로 판단하므로 일부 어긋날 수 있습니다.</p>" +
       '<p class="snote">마지막 새 기사 반영: ' + esc((newsD.updated || "").slice(0, 16).replace(/-/g, ".").replace("T", " ")) + "</p></section>";
   }

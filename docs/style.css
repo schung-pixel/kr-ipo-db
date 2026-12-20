@@ -2604,3 +2604,10 @@ details.hmore > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
   .calm .cday:has(+ .cdl > .empty), .calm .cdl:has(> .empty) { display: none; }
   .calm .pbody:has(.cdl > .empty) { padding-bottom: 4px; }
 }
+
+/* 접힌 목록 버튼(2026-12-20, 신약 딜북 통계 카드 방식): 구분선 없는 「N개 모두 보기」 글자 한 줄, 높이 32(터치는 위아래 투명 확장) */
+.mgrp > .more, .rvgrp li.more, .dtable .dgrp .more, .nwg > .more, .wgrp > .more { border-top: 0; margin: 0; }
+.rvm, .wgrp > .more .rvm, .rvgrp li.more .rvm, .dtable .dgrp .more .rvm, .nwg > .more .rvm { position: relative; min-height: 32px; padding: 0; font-size: 13px; font-weight: 600; }
+.rvm::before { content: ""; position: absolute; inset: -8px 0 -4px; }
+.wgrp > .more { margin-top: -8px; }   /* 표 묶음(grid gap 10)과 줄 묶음의 버튼 위 간격을 맞춤 */
+.dtable .dgrp .more { margin-top: 4px; }
