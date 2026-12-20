@@ -5134,12 +5134,27 @@
     if (d.demand_start) return "수요예측 " + md(d.demand_start);
     return d.status === "approved" ? "예심 승인" : d.status === "review" ? "예심 중" : "신고";
   }
-  function newsCo(x) {
-    return (x.co || []).slice(0, 2).map(function (c) {
-      var d = newsDeal(c[1]);
-      if (!d) return "";
-      return '<a class="nw-co" href="#/deal/' + encodeURIComponent(c[1]) + '">' + (focusRole(d) ? '<b class="focus-t">NH</b> ' : "") + esc(c[0]) + " <span>" + esc(newsStage(d)) + "</span></a>";
-    }).join("");
+  // 제목 속 회사 이름을 딜 상세 링크로(2026-12-20 사용자 요청: 줄 끝 딜 링크 대신). 검색 중이면 링크 없는 부분에 강조
+  function newsTitle(x, q) {
+    var t = x.title, cut = [];
+    (x.co || []).forEach(function (c) {
+      var d = newsDeal(c[1]), i = d ? t.indexOf(c[0]) : -1;
+      if (i < 0 || cut.some(function (u) { return i < u[1] && i + c[0].length > u[0]; })) return;
+      cut.push([i, i + c[0].length, c[1], focusRole(d)]);
+    });
+    cut.sort(function (a, b) { return a[0] - b[0]; });
+    var plain = function (str) { return q ? highlight(str, q) : esc(str); }, h = "", at = 0;
+    cut.forEach(function (u) {
+      h += plain(t.slice(at, u[0])) + '<a class="nw-tco' + (u[3] ? " focus" : "") + '" href="#/deal/' + encodeURIComponent(u[2]) + '">' + esc(t.slice(u[0], u[1])) + "</a>";
+      at = u[1];
+    });
+    return h + plain(t.slice(at));
+  }
+  // 오늘 기사는 「n분 전」「n시간 전」, 그 밖은 시각
+  function newsAgo(x) {
+    var ms = Date.now() - new Date(x.t.length > 10 ? x.t : x.t + "T00:00:00").getTime();
+    if (x.t.length > 10 && ms >= 0 && ms < 864e5 && x.t.slice(0, 10) === todayIso()) return ms < 36e5 ? Math.max(1, Math.floor(ms / 6e4)) + "분 전" : Math.floor(ms / 36e5) + "시간 전";
+    return newsTime(x);
   }
   function newsTime(x, withDay) { var t = x.t.length > 10 ? x.t.slice(11, 16) : ""; return withDay ? md(x.t.slice(0, 10)) + (t ? " " + t : "") : t; }
   function newsLink(x, cls, html) { return '<a class="' + cls + '" href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + html + "</a>"; }
@@ -5159,10 +5174,10 @@
     var k = (hot ? "h" : "l") + x.id, on = !!nwSt.open[k], h = newsHot[x.id], q = nwSt.q.trim();
     var srcs = hot ? h.ids.map(function (i) { return newsById[i].src; }).filter(function (s, i, a) { return a.indexOf(s) === i; }) : null;
     return '<div class="nw' + (on ? " on" : "") + (hot && rank > 3 ? " rest" : "") + '" data-k="' + esc(k) + '">' +
-      (hot ? '<b class="nw-n">' + rank + "</b>" : '<time class="nw-tm">' + newsTime(x) + "</time>") +
-      '<div class="nw-b"><button type="button" class="nw-t" aria-expanded="' + on + '">' + (q && !hot ? highlight(x.title, q) : esc(x.title)) + "</button>" +
-      '<p class="nw-m">' + (hot ? '<b class="nw-c">' + h.n + "개 매체</b><span>" + esc(srcs.join(" · ")) + "</span>"
-        : '<span class="nw-cat c-' + (NW_CLS[x.cat] || "ovs") + '">' + esc(x.cat === "준비" ? "상장 준비" : x.cat) + "</span><span>" + esc(x.src) + "</span>" + newsCo(x)) + "</p>" +
+      (hot ? '<b class="nw-n">' + rank + "</b>" : "") +
+      '<div class="nw-b"><p class="nw-t" role="button" tabindex="0" aria-expanded="' + on + '">' + newsTitle(x, hot ? "" : q) + "</p>" +
+      '<p class="nw-m">' + (hot ? '<b class="nw-c">' + h.n + "개 매체</b><span class=\"nw-ss\">" + esc(srcs.join(" · ")) + "</span>"
+        : '<span class="nw-cat c-' + (NW_CLS[x.cat] || "ovs") + '">' + esc(x.cat === "준비" ? "상장 준비" : x.cat) + '</span><span class="nw-src">' + esc(x.src) + '</span><time class="nw-tm">' + newsAgo(x) + "</time>") + "</p>" +
       '<div class="nw-x"' + (on ? "" : " hidden") + ">" + (on ? newsBody(x, hot) : "") + "</div></div></div>";
   }
   function newsHits() {
@@ -5172,15 +5187,22 @@
       return !q || findMatch(x.title, q) !== -1 || findMatch(x.src, q) !== -1 || (x.co || []).some(function (c) { return findMatch(c[0], q) !== -1; }) || (x.d || "").toLowerCase().indexOf(q) >= 0;
     });
   }
+  // 날짜 묶음마다 카드 하나, 머리는 카드 밖 「오늘 12월 20일 … n건」(2026-12-20, 신약 딜북 뉴스 방식)
   function newsList() {
-    var xs = newsHits(), today = todayIso(), yest = addDays(today, -1), day = "", h = "";
-    if (!xs.length) return '<p class="empty">' + (nwSt.q.trim() ? "검색어에 맞는 기사가 없습니다." : "최근 30일 안에 해당하는 기사가 없습니다.") + "</p>";
+    var xs = newsHits(), today = todayIso(), yest = addDays(today, -1), cnt = {}, h = "", day = "";
+    if (!xs.length) return '<section class="panel nw-dg"><p class="empty">' + (nwSt.q.trim() ? "검색어에 맞는 기사가 없습니다." : "최근 30일 안에 해당하는 기사가 없습니다.") + "</p></section>";
+    xs.forEach(function (x) { var dd = x.t.slice(0, 10); cnt[dd] = (cnt[dd] || 0) + 1; });
     xs.slice(0, nwSt.n).forEach(function (x) {
-      var dd = x.t.slice(0, 10);
-      if (dd !== day) { day = dd; h += '<h3 class="nw-day">' + (dd === today ? "오늘 <span>" + mdw(dd) + "</span>" : dd === yest ? "어제 <span>" + mdw(dd) + "</span>" : mdw(dd)) + "</h3>"; }
+      var dd = x.t.slice(0, 10), t = dOf(dd);
+      if (dd !== day) {
+        if (day) h += "</div></section>";
+        day = dd;
+        h += '<section class="nw-dg"><h3 class="nw-day"><span>' + (dd === today ? "오늘 " : dd === yest ? "어제 " : "") + (t.getMonth() + 1) + "월 " + t.getDate() + "일 (" + WD[t.getDay()] + ')</span><span class="nw-dn">' + cnt[dd] + '건</span></h3><div class="panel nw-dl">';
+      }
       h += newsRow(x, false);
     });
-    if (xs.length > nwSt.n) h += '<div class="more"><button type="button" class="nw-more">이전 기사 더 보기</button></div>';
+    h += "</div></section>";
+    if (xs.length > nwSt.n) h += '<div class="more nw-mw"><button type="button" class="nw-more">이전 기사 더 보기</button></div>';
     return h;
   }
   function newsHotPanel() {
@@ -5199,7 +5221,7 @@
       '<div class="srow" role="search"><div class="sbox">' + SEARCH_ICON + '<input class="search" id="nw-q" type="search" autocomplete="off" placeholder="검색어 입력" aria-label="뉴스 제목·회사·매체 검색(초성 가능)" value="' + esc(nwSt.q) + '">' +
       '<button type="button" class="sclear" id="nw-clear" aria-label="검색어 지우기"' + (nwSt.q ? "" : " hidden") + '><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div></div>' +
       newsHotPanel() +
-      '<section class="panel nw-list"><div class="nw-bar"><div class="seg" role="group" aria-label="뉴스 분류">' + NW_CATS.map(function (c) {
+      '<section class="nw-list"><div class="nw-bar"><div class="seg" role="group" aria-label="뉴스 분류">' + NW_CATS.map(function (c) {
         return '<button type="button" data-nc="' + c[0] + '" aria-pressed="' + (c[0] === nwSt.cat) + '">' + c[1] + "</button>";
       }).join("") + '</div></div><div id="nw-list">' + newsList() + "</div></section></div>";
     var qi = document.getElementById("nw-q"), qc = document.getElementById("nw-clear"), tm = null;
@@ -5229,6 +5251,9 @@
     if (on) nwSt.open[k] = 1; else delete nwSt.open[k];
     if (on) bx.innerHTML = newsBody(x, k.charAt(0) === "h");
     r.classList.toggle("on", on); bx.hidden = !on; r.querySelector(".nw-t").setAttribute("aria-expanded", on ? "true" : "false");
+  });
+  app.addEventListener("keydown", function (e) {
+    if (view === "news" && (e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("nw-t")) { e.preventDefault(); e.target.click(); }
   });
   // 앱을 다시 열었을 때 10분이 지났으면 새 기사를 받아 옴(검색 중이거나 아래로 내려 읽는 중이면 다음에)
   document.addEventListener("visibilitychange", function () {

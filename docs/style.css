@@ -2587,16 +2587,6 @@ details.hmore > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
   .nw-page .panel > header, .cal-page .panel > header { padding-left: 12px; padding-right: 12px; }
   .cal-page .panel > .pbody { padding-left: 12px; padding-right: 12px; }
   .nw { padding: 12px; }
-  .panel h3.nw-day { padding: 12px 12px 4px; }
-  .nw-day + .nw { padding-top: 4px; }
-  .nw-bar { padding: 8px 12px; }
-  .nw-list .nw { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; row-gap: 0; }
-  .nw-list .nw-b { display: contents; }
-  .nw-list .nw-t { grid-column: 1 / -1; grid-row: 1; }
-  .nw-list .nw-tm { grid-column: 1; grid-row: 2; width: auto; margin-top: 4px; font-size: 11.5px; line-height: 20px; }
-  .nw-list .nw-m { grid-column: 2; grid-row: 2; }
-  .nw-list .nw-x { grid-column: 1 / -1; }
-  .nwg .nw:not(.on) .nw-m span { display: none; }
   .brief:has(.emp) { display: block; padding: 8px 12px; }
   .brief:has(.emp) .dt { display: none; }
   .brief:has(.emp) .bd { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
@@ -2611,3 +2601,26 @@ details.hmore > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 .rvm::before { content: ""; position: absolute; inset: -8px 0 -4px; }
 .wgrp > .more { margin-top: -8px; }   /* 표 묶음(grid gap 10)과 줄 묶음의 버튼 위 간격을 맞춤 */
 .dtable .dgrp .more { margin-top: 4px; }
+
+/* 뉴스(2026-12-20, 신약 딜북 뉴스 화면 참고): 분류 막대는 카드 밖, 날짜마다 카드 하나(머리는 카드 밖 「오늘 12월 20일 · n건」),
+   줄은 제목 + 「분류 · 매체 · 시각」, 제목 속 회사 이름은 파란 밑줄 링크(딜 상세), 많이 다뤄지는 기사는 제목 두 줄·매체 한 줄 */
+.nw-list { display: grid; gap: 8px; align-content: start; }
+.nw-list > .nw-bar { padding: 0; background: none; border: 0; border-radius: 0; }
+.nw-dg { display: grid; gap: 8px; }
+.nw-dg h3.nw-day { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 8px 4px 0; border: 0; font-size: 13px; font-weight: 700; color: var(--ink); }
+.nw-dg h3.nw-day .nw-dn { margin: 0; font-size: 12px; font-weight: 500; color: var(--muted); }
+.nw-dl { overflow: hidden; }
+.nw-dl > .nw:first-child { border-top: 0; }
+.nw-dl > .nw:last-child { border-radius: 0 0 14px 14px; }
+.nw-dl > .nw:first-child { border-radius: 14px 14px 0 0; }
+.nw-dl > .nw:only-child { border-radius: 14px; }
+.nw-t { cursor: pointer; }
+.nw-tco { color: var(--accent); font-weight: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.nw .nw-m .nw-tm { flex: none; width: auto; font: 12px/20px var(--f-body); color: var(--faint); }
+.nw .nw-m .nw-src { color: var(--accent); font-weight: 600; }
+.nwg .nw:not(.on) .nw-t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.nwg .nw-m { flex-wrap: nowrap; }
+.nwg .nw-c { flex: none; padding: 0 8px; border-radius: 999px; line-height: 18px; font-size: 11px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.nwg .nw-ss { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nw-mw { margin: 0; }
+@media (max-width: 719px) { .nw-dl .nw { padding: 12px; } }
