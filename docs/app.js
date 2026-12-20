@@ -1287,7 +1287,7 @@
   }
   // ---- 카드 설명: 제목 아래 회색 설명(header의 p.psub)과 카드 아래 회색 주석(p.snote)을 화면에서 빼고,
   //      제목 줄 오른쪽 ⓘ 버튼을 누르면 말풍선으로 보여 줍니다. 새 카드도 p.psub, p.snote에 쓰면 자동으로 이렇게 됩니다.
-  var INFO_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.2v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg>';
+  var INFO_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1"/><path d="M8 7.2v4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".8" fill="currentColor"/></svg>';
   function infoize(root) {
     root.querySelectorAll("section.panel").forEach(function (sec) {
       var h = sec.querySelector(":scope > header");

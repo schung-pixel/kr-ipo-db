@@ -2624,3 +2624,6 @@ details.hmore > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 .nwg .nw-ss { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nw-mw { margin: 0; }
 @media (max-width: 719px) { .nw-dl .nw { padding: 12px; } }
+
+/* 카드 ⓘ(2026-12-20 시안 F): 가는 선(INFO_ICON 1px·1.2px) + 엷은 회색, 누른 상태는 파랑 */
+.xh .xb.pinfo:not(.on), .pinfo.sinfo:not(.on) { color: var(--faint); }
