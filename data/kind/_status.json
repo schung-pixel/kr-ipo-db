@@ -1,10 +1,10 @@
 {
- "run_at": "2026-12-20T18:15:15+09:00",
+ "run_at": "2026-12-21T04:15:37+09:00",
  "fetch": "ok",
  "http_status": 200,
- "response_bytes": 195097,
- "rows": 330,
- "saved": 330,
+ "response_bytes": 194481,
+ "rows": 329,
+ "saved": 329,
  "approved": 204,
  "blank_decided": [
   "바이다"
@@ -13,9 +13,9 @@
  "corp_list": 2772,
  "listing_sched": {
   "screens": {
-   "pubofrprogcom": 41
+   "pubofrprogcom": 40
   },
-  "saved": 41
+  "saved": 40
  },
  "src38": {
   "screens": {
