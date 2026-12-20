@@ -846,7 +846,7 @@ a.bcard:active { background: var(--surface2); }
 .tag.b-focus { color: #fff; background: #1a6fd1; box-shadow: none; font-weight: 600; }
 :root[data-theme="dark"] .tag.b-focus { background: #3b8cf0; color: #0b1520; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tag.b-focus { background: #3b8cf0; color: #0b1520; } }
-.league tr.focus td { background: color-mix(in srgb, #1a6fd1 10%, transparent); }
+
 .league tr.focus td:nth-child(2) { color: #1a6fd1; font-weight: 700; }
 .stack { display: grid; gap: inherit; }
 .stack > .panels { margin: 0; }
@@ -885,12 +885,12 @@ a.bcard:active { background: var(--surface2); }
 .mini.rv td a.nm:hover { text-decoration: underline; }
 .mini.rv td .nm { font-weight: 600; }
 .mini.rv td.warn { color: var(--bad); font-weight: 600; }
-.mini.rv tr.focus td { background: color-mix(in srgb, #1a6fd1 8%, transparent); }
+/* (2026-12-20) NH 딜 행 하늘색 음영 제거 */
 .focus-t { color: #1a6fd1; font-weight: 700; }
 :root[data-theme="dark"] .focus-t { color: #5aa2f5; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .focus-t { color: #5aa2f5; } }
 /* NH 참여 딜: 칩 대신 옅은 하늘색 바탕 */
-.cards .card.focus, .deals tbody tr.focus td, .ev.focus, .cdl .it.focus, .dtable .xr.focus { background: color-mix(in srgb, #2b8ce6 9%, var(--surface)); }
+/* (2026-12-20) NH 딜 행 하늘색 음영 제거 */
 .mini.rv.q .bar-cell { width: 34%; padding-left: 14px; }
 .cal-page .panel .pbody .scroll { max-height: 520px; overflow: auto; }
 .cal-page .panel .pbody.wgrp .scroll { max-height: none; overflow: visible; }   /* 표 안 스크롤 없음: 더 보기로 펼침 */
@@ -912,7 +912,7 @@ a.bcard:active { background: var(--surface2); }
 .warn-t { color: var(--bad); font-weight: 600; }
 .mini tr.gap td { padding: 4px 0; border-bottom: 1px solid var(--line); }
 .minih { margin: 10px 0 0; font-size: 12.5px; font-weight: 600; color: var(--muted); }
-.mini.uw tr.focus td { background: color-mix(in srgb, #1a6fd1 8%, transparent); }
+
 .mini.uw tr.focus td:first-child { color: #1a6fd1; font-weight: 700; }
 .peers { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 8px 0 0; }
 .peers .k { font-size: 11.5px; color: var(--muted); margin-right: 3px; }
@@ -1424,7 +1424,7 @@ header.top nav.tabs, #app .srow .search {
   html.dock #app .content { margin-right: calc(clamp(460px, 40vw, 720px) + 16px); }
   .deals tbody tr.picked td { background: var(--accent-soft); }
   .deals tbody tr.picked td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-  .cards .card.focus.picked { background: color-mix(in srgb, #2b8ce6 9%, var(--surface)); }
+
   .cards .card.picked { box-shadow: inset 0 0 0 2px var(--accent), var(--sh1); }
 }
 /* 넓은 화면(1400px 이상): 일정 탭 3단 — 브리핑·달력 | 딜별 공모 일정 | 심사 중·승인 후 대기 */
@@ -1438,7 +1438,7 @@ header.top nav.tabs, #app .srow .search {
   html.dock .ledger { background: transparent; border: 0; box-shadow: none; overflow: visible; }
   html.dock .ledger .cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   html.dock .ledger .cards .card { background: var(--surface); border: 1px solid var(--line2); border-radius: 14px; box-shadow: var(--sh1); padding: 12px 14px; }
-  html.dock .ledger .cards .card.focus { background: color-mix(in srgb, #2b8ce6 9%, var(--surface)); }
+
 }
 @media (min-width: 720px) and (max-width: 1799px) { html.dock .ledger .cards .card.picked { box-shadow: inset 0 0 0 2px var(--accent), var(--sh1); } }
 
@@ -1510,7 +1510,8 @@ table.mini.rv.wait th:nth-child(n+3), table.mini.rv.wait td:nth-child(n+3) { tex
 .brief { background: var(--brief-bg); box-shadow: 0 10px 22px -14px var(--brief-sh); }
 .brief .dt b { color: var(--nh-yellow); }
 .wm .hd { stroke: var(--nh-yellow); } .wm .wm-a .s2 { stop-color: var(--nh-yellow); }
-.focus-t, .dtable .xr.focus .nm, .feedl li.focus .nm, .league tr.focus td:nth-child(2), .mini.uw tr.focus td:first-child { color: var(--focus); }
+.focus-t, .dtable .xr.focus .nm, .feedl li.focus .nm, .league tr.focus td:nth-child(2), .mini.uw tr.focus td:first-child,
+.cards .card.focus .nm, .deals tr.focus a.nm, .mini.rv tr.focus .nm, .ev.focus .nm, .cdl .it.focus .nm, .rvx li.focus .nm { color: var(--focus); }   /* NH 딜: 음영 없이 회사 이름 파란 글씨(2026-12-20) */
 :root[data-theme="dark"] .focus-t { color: var(--focus); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .focus-t { color: var(--focus); } }
 
@@ -1578,7 +1579,7 @@ table.mini.rv.wait th:nth-child(n+3), table.mini.rv.wait td:nth-child(n+3) { tex
 .rvx .rk.n { background: var(--danger-soft, #FDECEC); color: var(--danger, #B42318); }
 .rvx .rd { flex: none; margin-left: auto; color: var(--muted); font-size: 12.5px; }
 .rvx .uw { flex: none; width: 76px; text-align: right; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rvx li.focus > a, .rvx li.focus > .rx { background: color-mix(in srgb, #2b8ce6 9%, var(--surface)); }
+
 /* 달력 점: 한 줄에 최대 2개, 두 줄까지(수요예측, 청약 / 상장, 철회). 칸 높이는 두 줄 기준으로 고정 */
 .cd.m1 .mdots { flex-wrap: wrap; justify-content: center; align-content: flex-start; column-gap: 4px; row-gap: 3px; width: 20px; height: 19px; margin-left: auto; margin-right: auto; }
 /* 공모 달력 높이 축소(시안 C): 칸 여백, 점 7px, 날짜 원 28px(PC 31px) */
@@ -2181,18 +2182,18 @@ header.top .tgl button, header.top .tgl button:not([aria-pressed="true"]), heade
 @media (hover: hover) {
   .seg button:not([aria-pressed="true"]):hover, .tgl button:not([aria-pressed="true"]):hover, .stabs button:not([aria-selected="true"]):hover,
   .lseg button:not(.on):hover, header.top nav.tabs .tab:not([aria-current="true"]):hover, .cfchips button:not([aria-pressed="true"]):hover,
-  .fo:not([aria-pressed="true"]):hover, .xb:hover, .xh .xb:hover, .xh .xb.pinfo:hover, .fbtn:not(.on):hover, .sel.dd:not(.on):not(.open):hover, .card:not(.picked):not(.focus):hover, html.dock .ledger .cards .card:not(.picked):not(.focus):hover
+  .fo:not([aria-pressed="true"]):hover, .xb:hover, .xh .xb:hover, .xh .xb.pinfo:hover, .fbtn:not(.on):hover, .sel.dd:not(.on):not(.open):hover, .card:not(.picked):hover, html.dock .ledger .cards .card:not(.picked):hover
   { background-color: var(--st-hov); color: var(--ink); }
-  .cards .card.focus:not(.picked):hover, html.dock .ledger .cards .card.focus:not(.picked):hover { background: color-mix(in srgb, #2b8ce6 16%, var(--surface)); }   /* NH 딜 강조(.focus)는 파란 틴트를 더 진하게 */
+
   .xb:hover, .xh .xb:hover { border-color: var(--line); }
   .xh .xb:hover, .xh .xb.pinfo:hover { border-color: transparent; }
   .sel.dd:not(.on):not(.open):hover { border-color: var(--line); }
 }
 .seg button:not([aria-pressed="true"]):active, .tgl button:not([aria-pressed="true"]):active, .stabs button:not([aria-selected="true"]):active,
 .lseg button:not(.on):active, header.top nav.tabs .tab:not([aria-current="true"]):active, .cfchips button:not([aria-pressed="true"]):active,
-.fo:not([aria-pressed="true"]):active, .xb:active, .xh .xb:active, .fbtn:not(.on):active, .sel.dd:not(.on):not(.open):active, .card:not(.picked):not(.focus):active, html.dock .ledger .cards .card:not(.picked):not(.focus):active
+.fo:not([aria-pressed="true"]):active, .xb:active, .xh .xb:active, .fbtn:not(.on):active, .sel.dd:not(.on):not(.open):active, .card:not(.picked):active, html.dock .ledger .cards .card:not(.picked):active
 { background-color: var(--st-prs); color: var(--ink); }
-.cards .card.focus:not(.picked):active, html.dock .ledger .cards .card.focus:not(.picked):active { background: color-mix(in srgb, #2b8ce6 24%, var(--surface)); }
+
 .sh-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 
 /* ---- 표 머리글 표준(2026-12-06, 18번): 모든 표 머리글 한 종. 11.5px · 보통(500) · 흐린 글자색 · 자간 .02em.
@@ -2567,4 +2568,13 @@ details.hmore > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 .calm > header .cnav .xbtn svg { width: 15px; height: 15px; stroke-width: 2.1; }
 .calm > header .cnav .linkbtn { height: 32px; margin-left: 4px; padding: 0 12px; font-size: 12px; text-decoration: none; color: var(--ink); border: 1px solid var(--edge); border-radius: 999px; }
 @media (hover: hover) { .calm > header .cnav .xbtn:hover { color: var(--ink); } .calm > header .cnav .linkbtn:hover { background: var(--accent-soft); } }
-.dtable .pbody.solo > .dgrp:first-child { margin-top: 4px; }
+
+/* 일정 화면 여백·표 서식 통일(2026-12-20): 다가오는 일정 표를 승인 후 상장 대기 표(.mini.rv)와 같은 머리줄, 줄 높이, 위아래 여백으로. 공모 일정이 없는 날 안내는 한 줄로 */
+.dtable > .pbody { padding-bottom: 4px; }
+.dtable .dgrp .bh { font-size: 11.5px; font-weight: 500; letter-spacing: .02em; color: var(--muted); padding: 4px 4px 8px; line-height: 17px; border-bottom: 1px solid var(--line); }
+.dtable .xr { padding: 0 4px; gap: 4px; }
+.dtable .xr .cc { padding: 4px 0; line-height: 16px; }
+.dtable .dgrp .more .rvm { padding: 8px 0 4px; }
+@media (max-width: 719px) { .dtable .dgrp .more .rvm { padding-top: 0; padding-bottom: 0; } .dtable .xr .cc { line-height: 16px; } }
+@media (min-width: 720px) { .dtable .xr .cc { line-height: 18px; } }
+.calm .cdl .empty { padding: 8px 0 4px; text-align: left; font-size: 13px; }
