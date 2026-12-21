@@ -1,15 +1,11 @@
 {
- "run_at": "2026-12-21T04:15:37+09:00",
+ "run_at": "2026-12-21T19:24:53+09:00",
  "fetch": "ok",
  "http_status": 200,
- "response_bytes": 194481,
+ "response_bytes": 194491,
  "rows": 329,
  "saved": 329,
  "approved": 204,
- "blank_decided": [
-  "바이다"
- ],
- "blank_dump": "data/kind/_blank_decided.html",
  "corp_list": 2772,
  "listing_sched": {
   "screens": {
