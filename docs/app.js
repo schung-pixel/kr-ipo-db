@@ -3868,7 +3868,7 @@
   function weekStartOf(t) { return addDays(t, -dOf(t).getDay()); }
   function defaultWeek(today) { return dOf(today).getDay() === 6 ? addDays(today, 1) : weekStartOf(today); }
   function monthPanel(today) {
-    if (!calWeek) { calWeek = defaultWeek(today); if (!calDay && calWeek > today) calDay = addDays(calWeek, 1); }
+    if (!calWeek || !/^\d{4}-\d{2}-\d{2}$/.test(calWeek)) { calWeek = defaultWeek(today); if (!calDay && calWeek > today) calDay = addDays(calWeek, 1); }
     if (!calDay) calDay = today;
     if (!calMonth) calMonth = today.slice(0, 7);
     var mob = calMobile(), weekMode = mob && !calOpen;
@@ -4005,7 +4005,10 @@
       var to = null;
       sc.addEventListener("scroll", function () {
         clearTimeout(to);
-        to = setTimeout(function () { var i = Math.round(sc.scrollLeft / sc.clientWidth); if (i !== 1) { calWeek = addDays(calWeek, (i - 1) * 7); rr(); } }, 110);
+        to = setTimeout(function () {
+          // 그 사이 화면이 다시 그려져 옛 캘린더가 사라졌으면(폭 0) 계산하지 않음: 0÷0으로 주 시작일이 NaN이 되던 문제(2026-12-21)
+          if (!sc.isConnected || !sc.clientWidth) return;
+          var i = Math.round(sc.scrollLeft / sc.clientWidth); if (isFinite(i) && i !== 1) { calWeek = addDays(calWeek, (i - 1) * 7); rr(); } }, 110);
       }, { passive: true });
     }
     // 손가락을 따라 펼치고 접음: 손잡이에서만(한 주 보기는 아래로, 월 보기는 위로). 놓았을 때 35% 넘게 움직였거나 빠르게 쓸었으면 끝까지, 아니면 되돌림

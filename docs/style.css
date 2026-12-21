@@ -2627,3 +2627,7 @@ details.hmore > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 
 /* 카드 ⓘ(2026-12-20 시안 F): 가는 선(INFO_ICON 1px·1.2px) + 엷은 회색, 누른 상태는 파랑 */
 .xh .xb.pinfo:not(.on), .pinfo.sinfo:not(.on) { color: var(--faint); }
+
+/* 2026-12-21 휴대폰 아래 막대 위치 고정: Android Chrome(edge-to-edge)은 스크롤에 따라 safe-area-inset-bottom 값을 바꿔
+   막대와 검색창이 오르내림. 바뀌지 않는 최댓값(safe-area-max-inset-bottom)을 먼저 쓰고, 없으면 기존 값 */
+:root { --pg-b: calc(10px + env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px))); }
