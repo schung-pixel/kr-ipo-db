@@ -54345,6 +54345,7 @@ INSERT INTO "kind_corp" VALUES('다비오','다비오','0012G0','코스닥','소
 INSERT INTO "kind_corp" VALUES('인터엑스','인터엑스','480200','코스닥','소프트웨어 개발 및 공급업','AX솔루션 및 AX컨설팅','2026-12-21','2026-12-21T19:24:53+09:00');
 INSERT INTO "kind_corp" VALUES('dk센텔리안','DK센텔리안','086450','코스닥','의약품 제조업','인사돌, 복합마데카솔, 파미레이','2007-05-29','2026-12-21T19:24:53+09:00');
 INSERT INTO "kind_corp" VALUES('데스틴파워','데스틴파워','273940','코스닥','전동기, 발전기 및 전기 변환 · 공급 · 제어 장치 제조업','발전용 연료전지 인버터, ESS용 PCS, 수전해 정류기','2026-12-22','2026-12-22T04:17:36+09:00');
+INSERT INTO "kind_corp" VALUES('엠디에스코리아','엠디에스코리아','0159M0','코스닥','기타 식품 제조업','샐러드류, 간편식류, 젤리류','2026-12-23','2026-12-23T05:48:13+09:00');
 CREATE TABLE kind_listing (
   name_key    TEXT PRIMARY KEY,
   corp_name   TEXT,
@@ -56453,7 +56454,7 @@ CREATE TABLE meta (
 );
 INSERT INTO "meta" VALUES('last_list_date','2026-12-23');
 INSERT INTO "meta" VALUES('schema_stage','2');
-INSERT INTO "meta" VALUES('kind_as_of','2026-12-22');
+INSERT INTO "meta" VALUES('kind_as_of','2026-12-23');
 INSERT INTO "meta" VALUES('kind_review_history','2026-11-14');
 CREATE TABLE review (
   deal_id               TEXT PRIMARY KEY,
