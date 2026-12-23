@@ -54367,6 +54367,9 @@ INSERT INTO "kind_corp" VALUES('인터엑스','인터엑스','480200','코스닥
 INSERT INTO "kind_corp" VALUES('dk센텔리안','DK센텔리안','086450','코스닥','의약품 제조업','인사돌, 복합마데카솔, 파미레이','2007-05-29','2026-12-21T19:24:53+09:00');
 INSERT INTO "kind_corp" VALUES('데스틴파워','데스틴파워','273940','코스닥','전동기, 발전기 및 전기 변환 · 공급 · 제어 장치 제조업','발전용 연료전지 인버터, ESS용 PCS, 수전해 정류기','2026-12-22','2026-12-22T04:17:36+09:00');
 INSERT INTO "kind_corp" VALUES('엠디에스코리아','엠디에스코리아','0159M0','코스닥','기타 식품 제조업','샐러드류, 간편식류, 젤리류','2026-12-23','2026-12-23T05:48:13+09:00');
+INSERT INTO "kind_corp" VALUES('제논','제논','0158J0','코스닥','소프트웨어 개발 및 공급업','AI 통합 플랫폼 GenOS, AI 컨설팅','2026-12-24','2026-12-24T01:47:30+09:00');
+INSERT INTO "kind_corp" VALUES('오아투엑스','오아투엑스','342870','코스닥','가전제품 및 정보통신장비 소매업','계절/생활/주방/건강가전 및 헬스/건강식품','2025-09-09','2026-12-24T01:47:30+09:00');
+INSERT INTO "kind_corp" VALUES('우노머티리얼즈','우노머티리얼즈','114630','코스닥','화학섬유 제조업','PVC가발사, 난연고열사','2010-01-15','2026-12-24T01:47:30+09:00');
 CREATE TABLE kind_listing (
   name_key    TEXT PRIMARY KEY,
   corp_name   TEXT,
@@ -54607,7 +54610,7 @@ INSERT INTO "kind_review" VALUES('세레신_2025-06-10','세레신','세레신',
 INSERT INTO "kind_review" VALUES('세미솔루션_2026-10-08','세미솔루션','세미솔루션','2026-10-08',NULL,'청구서 접수','코스닥','신규상장','DB증권',NULL,'kind','2026-10-24T05:28:10+09:00',NULL);
 INSERT INTO "kind_review" VALUES('세미파이브_2025-07-17','세미파이브','세미파이브','2025-07-17','2025-09-30','상장 승인','코스닥','신규상장','삼성증권, 유비에스증권 리미티드 서울지점',NULL,'kind','2026-10-24T05:28:10+09:00',NULL);
 INSERT INTO "kind_review" VALUES('셀렉트스타_2026-09-22','셀렉트스타','셀렉트스타','2026-09-22',NULL,'청구서 접수','코스닥','신규상장','대신증권',NULL,'kind','2026-10-24T05:28:10+09:00',NULL);
-INSERT INTO "kind_review" VALUES('소노인터내셔널_2026-06-26','소노인터내셔널','소노인터내셔널','2026-06-26',NULL,'청구서 접수','유가증권','신규상장','대신증권, 미래에셋증권',NULL,'kind','2026-10-24T05:28:10+09:00',NULL);
+INSERT INTO "kind_review" VALUES('소노인터내셔널_2026-06-26','소노인터내셔널','소노인터내셔널','2026-06-26','2026-12-23','심사 승인','유가증권','신규상장','대신증권, 미래에셋증권',NULL,'kind','2026-12-24T01:47:30+09:00',NULL);
 INSERT INTO "kind_review" VALUES('숨비_2025-01-20','숨비','숨비','2025-01-20','2025-04-18','심사 철회','코스닥','신규상장','키움증권',NULL,'kind','2026-10-24T05:28:10+09:00',NULL);
 INSERT INTO "kind_review" VALUES('스카이랩스_2026-01-30','스카이랩스','스카이랩스','2026-01-30','2026-06-24','상장 승인','코스닥','신규상장','한국투자증권',NULL,'kind','2026-10-24T05:28:10+09:00',NULL);
 INSERT INTO "kind_review" VALUES('스트라드비젼_2025-10-30','스트라드비젼','스트라드비젼','2025-10-30','2026-04-02','상장 승인','코스닥','신규상장','KB증권',NULL,'kind','2026-10-24T05:28:10+09:00',NULL);
@@ -56473,9 +56476,9 @@ CREATE TABLE meta (
   key   TEXT PRIMARY KEY,
   value TEXT
 );
-INSERT INTO "meta" VALUES('last_list_date','2026-12-23');
+INSERT INTO "meta" VALUES('last_list_date','2026-12-24');
 INSERT INTO "meta" VALUES('schema_stage','2');
-INSERT INTO "meta" VALUES('kind_as_of','2026-12-23');
+INSERT INTO "meta" VALUES('kind_as_of','2026-12-24');
 INSERT INTO "meta" VALUES('kind_review_history','2026-11-14');
 CREATE TABLE review (
   deal_id               TEXT PRIMARY KEY,
