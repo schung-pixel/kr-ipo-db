@@ -1,11 +1,11 @@
 {
- "run_at": "2026-12-24T05:35:52+09:00",
+ "run_at": "2026-12-25T01:41:58+09:00",
  "fetch": "ok",
  "http_status": 200,
- "response_bytes": 193930,
- "rows": 328,
- "saved": 328,
- "approved": 203,
+ "response_bytes": 192772,
+ "rows": 326,
+ "saved": 326,
+ "approved": 200,
  "corp_list": 2775,
  "listing_sched": {
   "screens": {

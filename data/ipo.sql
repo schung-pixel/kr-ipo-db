@@ -54738,7 +54738,7 @@ INSERT INTO "kind_review" VALUES('케이뱅크_2025-11-10','케이뱅크','케�
 INSERT INTO "kind_review" VALUES('케이비제34호스팩_2026-06-12','케이비제34호스팩','케이비제34호스팩','2026-06-12','2026-07-29','상장 승인','코스닥','신규상장','KB증권',NULL,'kind','2026-10-24T05:28:10+09:00',NULL);
 INSERT INTO "kind_review" VALUES('케이앤에스아이앤씨_2026-01-16','케이앤에스아이앤씨','케이앤에스아이앤씨','2026-01-16','2026-05-07','상장 승인','코스닥','신규상장','IBK투자증권',NULL,'kind','2026-10-24T05:28:10+09:00',NULL);
 INSERT INTO "kind_review" VALUES('케이엠에프_2026-05-29','케이엠에프','케이엠에프','2026-05-29','2026-09-17','공모 철회','코스닥','신규상장','IBK투자증권',NULL,'kind','2026-11-23T21:16:02+09:00',NULL);
-INSERT INTO "kind_review" VALUES('케이티이_2026-07-31','케이티이','케이티이','2026-07-31','2026-10-08','심사 승인','코스닥','신규상장','엔에이치투자증권',NULL,'kind','2026-10-24T05:28:10+09:00',NULL);
+INSERT INTO "kind_review" VALUES('케이티이_2026-07-31','케이티이','케이티이','2026-07-31','2026-10-08','공모 철회','코스닥','신규상장','엔에이치투자증권',NULL,'kind','2026-12-25T01:41:58+09:00',NULL);
 INSERT INTO "kind_review" VALUES('코드잇_2025-11-06','코드잇','코드잇','2025-11-06','2026-03-16','심사 철회','코스닥','신규상장','미래에셋증권',NULL,'kind','2026-10-24T05:28:10+09:00',NULL);
 INSERT INTO "kind_review" VALUES('코스모로보틱스_2025-09-12','코스모로보틱스','코스모로보틱스','2025-09-12','2025-12-24','상장 승인','코스닥','신규상장','유진투자증권, 엔에이치투자증권',NULL,'kind','2026-10-24T05:28:10+09:00',NULL);
 INSERT INTO "kind_review" VALUES('쿼드메디슨_2025-07-15','쿼드메디슨','쿼드메디슨','2025-07-15','2025-09-26','상장 승인','코스닥','신규상장','엔에이치투자증권',NULL,'kind','2026-10-24T05:28:10+09:00',NULL);
@@ -56483,9 +56483,9 @@ CREATE TABLE meta (
   key   TEXT PRIMARY KEY,
   value TEXT
 );
-INSERT INTO "meta" VALUES('last_list_date','2026-12-24');
+INSERT INTO "meta" VALUES('last_list_date','2026-12-25');
 INSERT INTO "meta" VALUES('schema_stage','2');
-INSERT INTO "meta" VALUES('kind_as_of','2026-12-24');
+INSERT INTO "meta" VALUES('kind_as_of','2026-12-25');
 INSERT INTO "meta" VALUES('kind_review_history','2026-11-14');
 CREATE TABLE review (
   deal_id               TEXT PRIMARY KEY,
@@ -61282,7 +61282,7 @@ CREATE TABLE src38 (
   close_d1     INTEGER,      -- 상장일 종가
   fetched_at   TEXT
 );
-INSERT INTO "src38" VALUES('제논_2026-12-14','제논','제논','2026-12-24','2026-12-14','2026-12-15',123.88,8000,NULL,NULL,'2026-12-16T07:55:36+09:00');
+INSERT INTO "src38" VALUES('제논_2026-12-14','제논','제논','2026-12-24','2026-12-14','2026-12-15',123.88,8000,25300,22850,'2026-12-25T01:41:58+09:00');
 INSERT INTO "src38" VALUES('태석광학_2026-12-14','태석광학','태석광학',NULL,'2026-12-14','2026-12-15',NULL,NULL,NULL,NULL,'2026-11-14T23:20:00+09:00');
 INSERT INTO "src38" VALUES('kte_2026-12-14','kte','KTE',NULL,'2026-12-14','2026-12-15',NULL,NULL,NULL,NULL,'2026-11-14T23:20:00+09:00');
 INSERT INTO "src38" VALUES('데스틴파워_2026-12-14','데스틴파워','데스틴파워',NULL,'2026-12-14','2026-12-15',NULL,NULL,NULL,NULL,'2026-11-14T23:20:00+09:00');
@@ -63173,6 +63173,7 @@ INSERT INTO "src38" VALUES('이나인페이_2027-01-19','이나인페이','이�
 INSERT INTO "src38" VALUES('제이앤티지_2027-01-13','제이앤티지','제이앤티지',NULL,'2027-01-13','2027-01-14',NULL,NULL,NULL,NULL,'2026-12-16T13:28:49+09:00');
 INSERT INTO "src38" VALUES('피지티_2027-01-26','피지티','피지티',NULL,'2027-01-26','2027-01-27',NULL,NULL,NULL,NULL,'2026-12-16T23:12:16+09:00');
 INSERT INTO "src38" VALUES('바이다_2027-02-02','바이다','바이다',NULL,'2027-02-02','2027-02-03',NULL,NULL,NULL,NULL,'2026-12-22T19:03:11+09:00');
+INSERT INTO "src38" VALUES('비앤비코리아_2027-01-21','비앤비코리아','비앤비코리아',NULL,'2027-01-21','2027-01-22',NULL,NULL,NULL,NULL,'2026-12-25T01:41:58+09:00');
 CREATE TABLE tech_eval (
   deal_id       TEXT PRIMARY KEY,
   track         TEXT,

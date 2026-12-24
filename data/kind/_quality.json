@@ -1,6 +1,6 @@
 {
- "checked_at": "2026-12-24",
- "last_list_date": "2026-12-24",
+ "checked_at": "2026-12-25",
+ "last_list_date": "2026-12-25",
  "alerts": [],
  "mismatch": [
   "주식회사 유캐스트: 일반청약 경쟁률 DART 0.89 / 38 0.49",
@@ -12,10 +12,10 @@
   "inst_demand_ratio": 0.0,
   "retail_ratio": 0.0,
   "listing_dt": 0.0,
-  "float0": 4.8,
-  "commit": 6.5,
+  "float0": 4.9,
+  "commit": 6.6,
   "fin": 1.6,
   "company_summary": 0.0
  },
- "n_last_year": 62
+ "n_last_year": 61
 }
