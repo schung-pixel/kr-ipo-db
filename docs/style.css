@@ -2631,3 +2631,11 @@ details.hmore > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 /* 2026-12-21 휴대폰 아래 막대 위치 고정: Android Chrome(edge-to-edge)은 스크롤에 따라 safe-area-inset-bottom 값을 바꿔
    막대와 검색창이 오르내림. 바뀌지 않는 최댓값(safe-area-max-inset-bottom)을 먼저 쓰고, 없으면 기존 값 */
 :root { --pg-b: calc(10px + env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px))); }
+
+/* 2026-12-24 휴대폰 뉴스·일정 화면 가로 넘침 수정: 바깥 여백을 8px로 줄인 화면에서 상단 머리(header.top)는 여전히 -16px로 넓혀
+   화면 오른쪽으로 8px 넘쳤음. 넘친 만큼 화면이 좌우로 밀리거나 축소되어, 고정된 아래 막대·검색창이 옆으로 치우치고 아래가 잘리며
+   스크롤 때 오르내렸음. 머리를 바깥 여백과 같은 8px로 맞추고, 혹시 다른 요소가 넘쳐도 화면이 밀리지 않게 가로를 자름 */
+@media (max-width: 719px) {
+  .wrap:has(> #app > .nw-page) > header.top, .wrap:has(> #app > .cal-page) > header.top { margin-inline: -8px; padding-left: 8px; padding-right: 8px; }
+  html { overflow-x: clip; }
+}

@@ -39,6 +39,9 @@ CHECK_JS = r"""
   const vis = (e) => { if (!e || !e.isConnected) return false; const r = e.getBoundingClientRect(); if (r.width === 0 && r.height === 0) return false; const s = getComputedStyle(e); return s.visibility !== 'hidden' && s.display !== 'none' && e.closest('[hidden]') === null; };
   const label = (e) => { const sec = e.closest('section.panel, #sheet'); const h = sec && sec.querySelector('h2, #sheet-title'); const t = (e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24); return (h ? '[' + h.textContent.trim().replace(/\s+/g, ' ').slice(0, 20) + '] ' : '') + e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + (t ? ' "' + t + '"' : ''); };
   // 1) 페이지 가로 넘침
+  // 휴대폰(isMobile)은 넘치면 innerWidth(배치 화면)까지 함께 넓어지므로 실제 보이는 폭(visualViewport)과도 비교(2026-12-24)
+  const vvw = window.visualViewport ? Math.round(window.visualViewport.width * window.visualViewport.scale) : vw;
+  if (vw > vvw + 1) out.push(['overflow-page', 'layout viewport ' + vw + ' > visible ' + vvw]);
   if (document.documentElement.scrollWidth > vw + 1) out.push(['overflow-page', 'scrollWidth ' + document.documentElement.scrollWidth + ' > ' + vw]);
   // 2) 카드, 상세 시트 밖으로 나가는 요소
   const boxes = [...document.querySelectorAll('section.panel')].filter(vis);
