@@ -189,7 +189,7 @@ async ([sel, indSel]) => {
 STATE_JS = r"""(sel) => { const e = [...document.querySelectorAll(sel)].find(x => x.offsetParent && x.getBoundingClientRect().width > 8); if (!e) return null;
   e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, Math.min(Math.max(r.top + r.height / 2, 8), innerHeight - 8)]; }"""
 STATE_SAMPLES = [("칩(.seg)", ".seg button:not([aria-pressed=true])"), ("하위 탭", ".stabs button:not([aria-selected=true])"), ("목록 구분", ".lseg button:not(.on)"),
-                 ("아이콘 버튼", ".xh .xb:not(.pinfo)"), ("필터 버튼", ".fbtn:not(.on)"), ("선택 상자", ".sel.dd:not(.on)"), ("카드", ".card:not(.picked):not(.focus)"), ("NH 강조 카드", ".card.focus:not(.picked)"), ("상단 탭", "header.top nav.tabs .tab:not([aria-current=true])")]
+                 ("아이콘 버튼", ".xh .xb:not(.pinfo)"), ("필터 버튼", ".fbtn:not(.on)"), ("선택 상자", ".sel.dd:not(.on)"), ("카드", ".card:not(.picked):not(.focus)"), ("NH 강조 카드", ".card.focus:not(.picked)"), ("상단 탭", "header.top nav.tabs .tab:not([aria-current=true])"), ("왼쪽 메뉴", ".side a[data-tab]:not([aria-current=true])")]
 BG_JS = "(sel) => { const e = [...document.querySelectorAll(sel)].find(x => x.offsetParent && x.getBoundingClientRect().width > 8); if (!e) return null; const s = getComputedStyle(e); return [s.backgroundColor, s.color, s.outlineStyle, s.outlineWidth, s.boxShadow]; }"
 
 DOCK_JS = r"""
@@ -311,7 +311,7 @@ async def run(widths, dark_widths, report):
                             await pg.click(".lsbtn", timeout=1500); await pg.wait_for_timeout(400)
                             await pg.locator(".ls-it").last.click(timeout=1500)
                         else:
-                            await pg.locator(".stoc a").last.click(timeout=1500)
+                            await pg.locator(".stoc a:visible, .side-sub a:visible").last.click(timeout=1500)
                         await pg.wait_for_timeout(1200); await check("%s 목록 이동" % name)
                         await pg.evaluate("()=>window.scrollTo(0,0)")
                     except Exception: report[("js-error", "%s 목록에서 카드로 이동할 수 없음" % name)].add(where(name))
@@ -470,7 +470,7 @@ def main():
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--json")
     a = ap.parse_args()
-    widths, dark = ([360, 1500], []) if a.quick else ([360, 390, 1100, 1500], [390, 1500])
+    widths, dark = ([360, 1500], []) if a.quick else ([360, 390, 900, 1100, 1300, 1500], [390, 1500])
     report = defaultdict(set)
     color_token_check(report)
     value_standard_check(report)

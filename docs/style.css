@@ -2639,3 +2639,145 @@ details.hmore > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
   .wrap:has(> #app > .nw-page) > header.top, .wrap:has(> #app > .cal-page) > header.top { margin-inline: -8px; padding-left: 8px; padding-right: 8px; }
   html { overflow-x: clip; }
 }
+
+/* ===== PC 왼쪽 메뉴 + 표(2026-12-25 시안 B) =====
+   860px부터 아이콘 메뉴 76px, 1280px부터 글자 메뉴 208px(통계·바이오 목차 포함). 휴대폰과 720~859px는 이전 배치 그대로 */
+.side { display: none; }
+.evs, .deals .bf { display: none; }
+@media (min-width: 860px) {
+  :root { --sw: 76px; --shw: clamp(360px, 40vw, 480px); }
+  body { padding-left: var(--sw); }
+  .side { position: fixed; z-index: var(--z-top); left: 0; top: 0; bottom: 0; width: var(--sw); box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 16px 8px; overflow-y: auto; overscroll-behavior: contain;
+    background: var(--surface); border-right: 1px solid var(--line2); }
+  .side .wm { display: flex; justify-content: center; align-items: center; flex: none; height: 32px; margin: 0 0 12px; }
+  .side .wm .wm-t { display: none; }
+  .side .wm .wm-a { width: 28px; height: 28px; overflow: visible; }
+  .side a[data-tab] { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 56px; border-radius: 12px; font-size: 12px; font-weight: 500; line-height: 1.2; color: var(--ink); text-decoration: none; transition: background-color var(--t-fast), color var(--t-fast); }
+  .side a[data-tab] i { display: flex; }
+  .side a[data-tab] svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .side a[data-tab]:not([aria-current="true"]):hover { background: var(--surface2); }
+  .side a[data-tab]:not([aria-current="true"]):active { background: var(--accent-soft); }
+  .side a[data-tab][aria-current="true"] { background: var(--nh-blue); color: #fff; font-weight: 600; }
+  .side a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .side-sub { display: none; }
+  .side .tgl.one, .side .tgl.one[data-on] { display: inline-flex; padding: 0; border: 0; background: none; box-shadow: none; }
+  .side .tgl.one::before { display: none; }
+  .side .tgl.one .thb { position: relative; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--accent); }
+  .side .tgl.one .thb:hover { background: var(--surface2); }
+  .side .tgl.one .thb svg { width: 16px; height: 16px; }
+  .side .tgl.one .thb::after { content: ""; position: absolute; inset: -4px; }
+  .side .tgl.one .i-moon, .side .tgl.one[data-on="dark"] .i-sun { display: none; }
+  .side .tgl.one[data-on="dark"] .i-moon { display: block; }
+  .side .topacts { margin: 0; }
+  .side-ft { margin-top: auto; padding-top: 12px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .side-upd { display: none; }
+
+  /* 상단 줄에는 검색창만. 검색창이 없는 통계·바이오는 줄 자체를 없앰 */
+  header.top { grid-template-columns: minmax(0, 1fr); grid-template-areas: "srch"; }
+  header.top .brand, header.top nav.tabs { display: none; }
+  /* 높이 0으로 남겨 두고, 스크롤할 때 조건 막대 뒤로 카드가 비치지 않게 바탕 띠와 흐림만 그림 */
+  html[data-view="stats"] header.top, html[data-view="bio"] header.top { display: block; height: 0; min-height: 0; padding: 0; margin-block: 0; border: 0; z-index: calc(var(--z-bar) - 1); }
+  html[data-view="stats"] header.top > *, html[data-view="bio"] header.top > * { display: none; }
+  html[data-view="stats"] header.top::before, html[data-view="bio"] header.top::before { bottom: auto; height: 70px; }
+  html[data-view="stats"] header.top::after, html[data-view="bio"] header.top::after { top: 70px; height: 24px; }
+  html[data-view="stats"] .wrap, html[data-view="bio"] .wrap { padding-top: 16px; }
+  .content > .sfilters, .stat-page > .sfilters, .bio-page > .sfilters { justify-self: start; top: calc(var(--toph, 0px) + 16px); }
+  .stoc { z-index: var(--z-bar); top: 16px; max-height: calc(100vh - 32px); }
+
+  /* 목록: 상세 폭을 줄여 표 자리를 확보 */
+  html.dock #sheet { width: var(--shw); right: max(24px, calc((100vw - var(--sw) - 1840px) / 2 + 24px)); }
+  html.dock #app .content { margin-right: calc(var(--shw) + 16px); }
+  html.dock header.top::after { right: calc(var(--shw) + 32px); }
+  .ledger { container: ledger / inline-size; }
+  #result { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+  #result > * { flex: 1 0 100%; min-width: 0; margin: 0; box-sizing: border-box; }
+  #result > .rvgrp { flex: 1 1 auto; margin: 0; }
+  #result > .rvgrp[open] { flex-basis: 100%; }
+  #result > .rvgrp summary { padding: 8px 12px; font-size: 13px; white-space: nowrap; }
+
+  /* 뉴스: 넓으면 한 줄(제목 | 분류 · 매체 · 시각), 펼치면 제목 전체와 앞부분 */
+  .nw-list { container: nwlist / inline-size; }
+}
+@media (min-width: 1061px) {   /* 그보다 좁으면 달력 칸에 이름이 들어가지 않아 점 표시와 2열 배치 유지 */
+  /* 일정: 넓은 달력(칸 안에 회사 이름) | 오늘 · 다가오는 일정 · 승인 후 대기 · 철회 */
+  .cal-page { grid-template-columns: minmax(0, 1fr) clamp(380px, 36%, 560px); grid-template-rows: auto auto 1fr; }
+  .cal-page > .brief { grid-column: 2; grid-row: 1; }
+  .cal-page > .calm { grid-column: 1; grid-row: 1 / span 3; }
+  .cal-page > .dtable { grid-column: 2; grid-row: 2; }
+  .cal-page > .panels { grid-column: 2; grid-row: 3; grid-template-columns: minmax(0, 1fr); }
+  .calm .cwrap .cclip { height: auto; }
+  .cgrid > .cd.m1 { min-height: 104px; align-items: stretch; gap: 4px; padding: 4px 4px 8px; border-top: 1px solid var(--line2); border-radius: 0; }
+  .cd.m1 .mdots { display: none; }
+  .cd.m1 .dn { align-self: flex-start; width: 28px; height: 28px; }
+  .evs { display: grid; gap: 4px; min-width: 0; text-align: left; }
+  .evs .en { --c: var(--wd); display: block; box-sizing: border-box; min-width: 0; padding: 0 4px 0 8px; border-radius: 4px; font: 500 11.5px/18px var(--f-body); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    background: color-mix(in srgb, var(--c) 13%, var(--surface)); box-shadow: inset 3px 0 0 var(--c); }
+  .evs .en.k-0 { --c: var(--cal-k0); } .evs .en.k-1 { --c: var(--cal-k1); } .evs .en.k-3 { --c: var(--cal-k3); }
+  .evs .en.focus { color: var(--focus); font-weight: 700; }
+  .evs .em { padding-left: 8px; font-size: 11.5px; line-height: 18px; color: var(--muted); }
+  .calm .cday:has(+ .cdl > .empty), .calm .cdl:has(> .empty) { display: none; }
+  .calm .chead .cw { text-align: left; padding-left: 12px; box-sizing: border-box; }
+}
+@media (min-width: 860px) and (max-width: 1279px) { .nw-page { grid-template-columns: minmax(0, 1fr) 320px; } }
+@media (min-width: 1280px) {
+  :root { --sw: 208px; --shw: clamp(480px, 36vw, 720px); }
+  .side { padding: 20px 12px 16px; }
+  .side .wm { justify-content: flex-start; gap: 4px; height: 24px; margin: 0 0 16px 12px; }
+  .side .wm .wm-t { display: block; width: 128px; height: 15px; flex: none; }
+  .side .wm .wm-a { width: 18px; height: 18px; flex: none; }
+  .side a[data-tab] { flex-direction: row; justify-content: flex-start; gap: 12px; height: 44px; padding: 0 12px; font-size: 14px; }
+  .side-sub:not(:empty) { display: grid; flex: none; margin: 0 0 4px 20px; padding-left: 8px; border-left: 1px solid var(--line2); }
+  .side-sub a { display: block; padding: 4px 8px; border-radius: 8px; font-size: 13px; line-height: 20px; color: var(--muted); text-decoration: none; }
+  .side-sub a b { display: none; }
+  .side-sub a:hover { background: var(--surface2); color: var(--ink); }
+  .side-sub a.on { color: var(--accent); font-weight: 600; }
+  .side-ft { justify-content: space-between; padding-left: 12px; }
+  .side-upd { display: block; font: 12px var(--f-mono); color: var(--muted); white-space: nowrap; }
+  .content.stat-page, .content.bio-page { grid-template-columns: minmax(0, 1fr); }
+  .content.stat-page > *, .content.bio-page > * { grid-column: 1 !important; }
+  .content.stat-page > .stoc, .content.bio-page > .stoc { display: none; }
+}
+/* 목록 칸이 500px 이상이면 표, 그보다 좁으면 이전처럼 카드. 열은 칸 폭과 묶음(상장 전 · 완료 · 철회)에 맞춰 보임 */
+@container ledger (min-width: 500px) {
+  html.dock .ledger .scroll { display: block; background: var(--surface); border: 1px solid var(--line2); border-radius: 14px; box-shadow: var(--sh1); }
+  html.dock .ledger .cards { display: none; }
+  table.deals { min-width: 0; }
+  .deals th { background: color-mix(in srgb, var(--surface2) 45%, var(--surface)); }
+  .deals th .sort { padding: 8px 4px; }
+  .deals td, .deals td.n { padding: 8px 4px; height: 24px; font-size: 13px; }
+  .deals th:first-child .sort, .deals td:first-child { padding-left: 12px; }
+  .deals th:last-child .sort, .deals td.c-amt { padding-right: 12px; }
+  .deals .c-name { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .deals .c-lead { max-width: 100px; }
+  .deals .c-status, .deals .c-final, .deals.s-done .c-band, .deals .c-inst, .deals .c-retail, .deals .c-lead, .deals th.c-amend, .deals td.c-amend, .deals th.c-eff, .deals td.c-eff { display: none; }
+  .deals.s-done .c-final { display: table-cell; }
+  .deals.s-done .c-final .pill { display: none; }
+  .deals .bd { display: none; }
+  .deals .bf { display: inline; }
+  .deals .bf small { font: 11.5px var(--f-body); color: var(--muted); }
+}
+@container ledger (min-width: 620px) {
+  .deals .c-lead { display: table-cell; }
+  .deals.s-done .c-final .pill { display: inline-flex; }
+}
+@container ledger (min-width: 700px) { .deals.s-done .c-inst { display: table-cell; } }
+@container ledger (min-width: 760px) { .deals .c-lead { max-width: 140px; } .deals.s-pre .c-status, .deals.s-all .c-status, .deals.s-done .c-retail { display: table-cell; } }
+@container ledger (min-width: 900px) { .deals .bd { display: inline; } .deals .bf { display: none; } .deals .c-final, .deals.s-done .c-band { display: table-cell; } }
+@container ledger (min-width: 1020px) { .deals.s-done th.c-eff, .deals.s-done td.c-eff { display: table-cell; } }
+@container ledger (min-width: 1080px) { .deals .c-status, .deals th.c-amend, .deals td.c-amend, .deals th.c-eff, .deals td.c-eff { display: table-cell; } }
+@container nwlist (min-width: 600px) {
+  .nw-dl .nw { padding: 8px 16px; }
+  .nw-dl .nw-b { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; }
+  .nw-dl .nw-t:not([aria-expanded="true"]) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nw-dl .nw .nw-m { margin: 0; display: grid; grid-template-columns: 72px 92px 60px; gap: 8px; }
+  .nw-dl .nw-m .nw-cat { justify-self: start; }
+  .nw-dl .nw-m .nw-src { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nw-dl .nw .nw-m .nw-tm { text-align: right; }
+  .nw-dl .nw-x { grid-column: 1 / -1; }
+}
+@media (min-width: 720px) and (max-width: 1060px) { html.dock #sheet .lk-a .terms.t3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1061px) and (max-width: 1599px) { .cal-page .dtable .bh, .cal-page .dtable .xr { grid-template-columns: minmax(0, 1fr) 78px 70px 72px; gap: 8px; justify-content: stretch; } }
+/* 좁은 PC 창: 조건 막대가 카드 폭을 넘으면 줄바꿈 */
+@media (min-width: 720px) and (max-width: 1060px) { .sfilters { flex-wrap: wrap; border-radius: 24px; } }
+/* 고정 상세: 네 칸이면 희망 밴드 숫자가 잘려 두 칸으로(칸이 넉넉한 1800px 이상은 네 칸) */
+@media (min-width: 720px) and (max-width: 1799px) { html.dock #sheet .terms:not(.t3) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
