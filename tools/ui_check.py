@@ -62,6 +62,11 @@ CHECK_JS = r"""
   const even = (els, nm) => { const q = els.filter(vis).map(e => e.getBoundingClientRect()); if (q.length < 2) return; for (const k of ['top', 'bottom']) { const v = q.map(r => r[k]); if (Math.max(...v) - Math.min(...v) > 1.5) out.push(['card-edge', nm + ' ' + (k === 'top' ? '윗선' : '아랫선') + ' ' + v.map(x => Math.round(x)).join(', ')]); } };
   document.querySelectorAll('.mrow').forEach(r => even([...r.children], '카드 줄 ' + label(r.querySelector('h2') || r)));
   if (vw >= 1061) { const cm = document.querySelector('.cal-page > .calm'), cp = document.querySelector('.cal-page > .panels'); if (cm && cp && Math.abs(cm.getBoundingClientRect().bottom - cp.lastElementChild.getBoundingClientRect().bottom) > 1.5) out.push(['card-edge', '일정: 달력과 오른쪽 칸 아랫선이 다름']); }
+  const pick = q => [...document.querySelectorAll(q)];   // 뉴스(1440px~)와 목록(1280px~)의 나란한 칸(2026-12-25, v264)
+  if (pick('.n3').length) { even(pick('.nw-read, .nw-rail'), '뉴스 칸'); const b = [...pick('.n3 #nw-list'), ...pick('.nw-read'), ...pick('.nw-rail > *').filter(vis).slice(-1)].map(e => e.getBoundingClientRect().bottom); if (Math.max(...b) - Math.min(...b) > 1.5) out.push(['card-edge', '뉴스 칸 아랫선 ' + b.map(Math.round).join(', ')]); }
+  if (vw >= 1280) { even(pick('html.dock .content, html.dock #sheet'), '목록 칸'); const L = pick('html.dock .l2')[0], C = pick('html.dock .content')[0]; if (L && Math.abs(L.getBoundingClientRect().bottom - C.getBoundingClientRect().bottom) > 1.5) out.push(['card-edge', '목록 칸 아랫선이 상세와 다름']); }
+  if (vw >= 1600) even(pick('html.dock .lc, html.dock .lr'), '딜 카드·예심 칸');
+  if (vw >= 1440 && pick('.n3, html.dock .l2').length && document.documentElement.scrollHeight > innerHeight + 1) out.push(['card-edge', '뉴스·목록 화면이 창보다 ' + (document.documentElement.scrollHeight - innerHeight) + 'px 김']);
   // 3) 글자 세로 쪼개짐
   const walker = document.createTreeWalker(document.getElementById('app').parentElement, NodeFilter.SHOW_TEXT);
   let tn, split = 0;
@@ -160,7 +165,7 @@ CHECK_JS = r"""
     if (Math.abs(h - (big ? 44 : 32)) > 1) out.push(['size-scale', label(e) + ' 막대 ' + (e.className || e.tagName).toString().slice(0, 20) + ' 높이 ' + h.toFixed(1) + '(' + (big ? 44 : 32) + '이어야 함)']);
   });
   // 컨트롤 높이(2026-12-06): 선택 상자, 필터 선택지, 조건 시트 칩·막대, 하단 버튼은 44 또는 32
-  document.querySelectorAll('.fo, .sel:not(.cd), .af, .switch, .wchip, .linkbtn, .fp-done, .cfchips button, .cf-panel .seg, .cffoot button').forEach(e => {
+  document.querySelectorAll('.fo, .sel:not(.cd), .af, .switch, .wchip, .linkbtn:not(.empty .linkbtn), .fp-done, .cfchips button, .cf-panel .seg, .cffoot button').forEach(e => {
     if (!vis(e) || e.closest('.sbox, .lseg, .stabs-w')) return;
     const h = e.getBoundingClientRect().height;
     if (h < 20) return;
@@ -363,6 +368,15 @@ async def run(widths, dark_widths, report):
                         if n is not None and n < 5: report[("motion", "하단 화면 탭 선택 알약이 미끄러지지 않고 바로 바뀜(움직임 %d프레임)" % n)].add(where(name))
                         await pg.wait_for_timeout(300); await pg.goto(base + path); await pg.wait_for_timeout(900)
                     if name == "목록": await tabs(".lseg button", "목록")
+                    if name == "목록":   # 검색, 결과 없음, 필터 하나(2026-12-25)
+                        try:
+                            await pg.fill("#f-q", "바이오"); await pg.wait_for_timeout(400); await check("목록 검색")
+                            await pg.fill("#f-q", "ㅋㅋ없는말"); await pg.wait_for_timeout(400); await check("목록 검색 결과 없음")
+                            if await pg.locator("#result [data-id]").count(): report[("js-error", "목록 검색이 동작하지 않음")].add(where(name))
+                            await pg.fill("#f-q", ""); await pg.click("#f-menu", timeout=1500); await pg.wait_for_timeout(500); await check("목록 필터 칸")
+                            await pg.locator(".fp-opts .fo").nth(2).click(timeout=1500); await pg.wait_for_timeout(300); await pg.click(".fp-done", timeout=1500); await pg.wait_for_timeout(500); await check("목록 필터 적용")
+                            await pg.click("#f-reset", timeout=1500); await pg.wait_for_timeout(400)
+                        except Exception as e: report[("js-error", "목록 검색·필터 조작 실패 " + str(e)[:80])].add(where(name))
                     if name == "뉴스":   # 분류 칩, 순위 기사와 목록 기사 펼침, 검색(2026-12-17)
                         try:
                             for c in ("공모", "준비", "제도", "증권사", "해외", ""):
@@ -371,6 +385,7 @@ async def run(widths, dark_widths, report):
                                 if await pg.locator(sel).count(): await pg.locator(sel).first.click(timeout=1500); await pg.wait_for_timeout(300); await check("뉴스 " + nm)
                             await pg.fill("#nw-q", "상장"); await pg.wait_for_timeout(400); await check("뉴스 검색")
                             await pg.fill("#nw-q", "ㅋㅋ없는말"); await pg.wait_for_timeout(400); await check("뉴스 검색 결과 없음")
+                            if await pg.locator("#nw-list .nw").count(): report[("js-error", "뉴스 검색이 동작하지 않음")].add(where(name))
                             await pg.fill("#nw-q", "")
                         except Exception as e: report[("js-error", "뉴스 조작 실패 " + str(e)[:80])].add(where(name))
                     if name == "일정":   # 휴대폰 공모 캘린더: 한 주 보기 → 월 달력 펼침
@@ -474,8 +489,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--json")
+    ap.add_argument("--only", help="나눠 돌리기: 쉼표로 폭 지정, 다크 모드는 d를 붙임(예: 360,390,390d)")
     a = ap.parse_args()
     widths, dark = ([360, 1500], []) if a.quick else ([360, 390, 900, 1100, 1300, 1500, 1920], [390, 1500])
+    if a.only: q = a.only.split(","); widths, dark = [int(x) for x in q if x[-1] != "d"], [int(x[:-1]) for x in q if x[-1] == "d"]
     report = defaultdict(set)
     color_token_check(report)
     value_standard_check(report)
