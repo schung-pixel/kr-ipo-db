@@ -18,6 +18,7 @@
   touch-target    휴대폰에서 ⓘ, 복사, CSV, 테마 토글의 터치 영역이 44px 미만(투명 확장 영역 포함, 맞닿은 이웃 컨트롤 쪽은 제외)
   motion          탭 막대(통계, 바이오 하위 탭, 상세 시트 탭, 목록 전환 버튼)의 선택 표시가 미끄러지지 않고 바로 바뀜(750ms 안에 5프레임 미만)
   size-scale      원형 버튼 지름이 44, 32가 아니거나 막대(목록 구분, 하위 탭, 화면 탭 44, 휴대폰 하단 화면 탭 56 / 칩 막대, 토글 32), 컨트롤(선택 상자, 필터 선택지, 조건 시트 칩, 하단 버튼) 높이가 표준과 1px 넘게 다름
+  card-edge       PC에서 나란한 카드의 윗선이나 아랫선이 1.5px 넘게 다름
   th-scale        표 머리글(thead th)이 11.5px · 보통(500)이 아님(표 머리글 한 종 표준)
   spacing-scale   style.css 간격 기준선 아래에 새로 쓴 gap·padding·margin 값이 4px 배수(4·8·12·16·24…)가 아님(기준선 위의 기존 화면은 대상 아님, 줄 끝에 sp-ok를 적으면 예외)
   color-token     style.css에 #005BAC, #FDBA31을 직접 씀(var(--nh-blue), var(--nh-yellow)로 써야 함)
@@ -57,6 +58,10 @@ CHECK_JS = r"""
       if ((r.right > br.right + 1.5 || r.left < br.left - 1.5) && !clipX(e, b)) { out.push(['overflow-box', label(e) + ' ' + Math.round(r.left) + '~' + Math.round(r.right) + ' / 상자 ' + Math.round(br.left) + '~' + Math.round(br.right)]); n++; }
     }
   }
+  // 2-2) PC에서 나란한 카드의 윗선·아랫선(2026-12-25 세 줄 배치)
+  const even = (els, nm) => { const q = els.filter(vis).map(e => e.getBoundingClientRect()); if (q.length < 2) return; for (const k of ['top', 'bottom']) { const v = q.map(r => r[k]); if (Math.max(...v) - Math.min(...v) > 1.5) out.push(['card-edge', nm + ' ' + (k === 'top' ? '윗선' : '아랫선') + ' ' + v.map(x => Math.round(x)).join(', ')]); } };
+  document.querySelectorAll('.mrow').forEach(r => even([...r.children], '카드 줄 ' + label(r.querySelector('h2') || r)));
+  if (vw >= 1061) { const cm = document.querySelector('.cal-page > .calm'), cp = document.querySelector('.cal-page > .panels'); if (cm && cp && Math.abs(cm.getBoundingClientRect().bottom - cp.lastElementChild.getBoundingClientRect().bottom) > 1.5) out.push(['card-edge', '일정: 달력과 오른쪽 칸 아랫선이 다름']); }
   // 3) 글자 세로 쪼개짐
   const walker = document.createTreeWalker(document.getElementById('app').parentElement, NodeFilter.SHOW_TEXT);
   let tn, split = 0;
@@ -470,7 +475,7 @@ def main():
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--json")
     a = ap.parse_args()
-    widths, dark = ([360, 1500], []) if a.quick else ([360, 390, 900, 1100, 1300, 1500], [390, 1500])
+    widths, dark = ([360, 1500], []) if a.quick else ([360, 390, 900, 1100, 1300, 1500, 1920], [390, 1500])
     report = defaultdict(set)
     color_token_check(report)
     value_standard_check(report)

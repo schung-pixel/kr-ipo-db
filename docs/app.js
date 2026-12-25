@@ -1147,16 +1147,25 @@
   var BIO_ORDER = [["bio-score", "핵심 지표"], ["bio-res", "예심 결과와 심사기간"], ["bio-val", "밸류에이션"], ["bio-los", "상장 당시 개발단계와 기술이전"],
     ["bio-grade", "기술평가 등급별 성과"], ["bio-cond", "청구 시점 조건과 통과율"], ["bio-list", "기술특례 신약개발사 명단"], ["bio-fails", "철회·미승인 명단"]];
   var BIO_WIDE = { "bio-score": 1, "bio-res": 1, "bio-grade": 1, "bio-cond": 1, "bio-list": 1, "bio-fails": 1 };   // 밸류에이션과 개발단계만 짝
+  // 넓은 PC(2026-12-25 세 줄 배치): 나란한 카드는 윗선과 아랫선을 맞춤. 배열 안의 배열은 한 칸에 위아래로 쌓음, 「*」는 두 칸
+  var STAT_ROWS = { 3: [["st-trend", "st-demand", "st-val"], ["st-after", "st-tech", "st-uw"], ["st-sector", ["st-bucket", "st-feedist"], "st-cond"], ["st-sched"], ["st-float", "st-amend*"]],
+    2: [["st-trend", "st-demand"], ["st-val", "st-bucket"], ["st-after", "st-tech"], ["st-uw", "st-sector"], ["st-cond", "st-float"], [["st-sched", "st-feedist"], "st-amend"]] };
+  var BIO_ROWS = { 3: [["bio-res", "bio-val", "bio-los"], ["bio-grade", "bio-cond"], ["bio-list", "bio-fails"]],
+    2: [["bio-res", "bio-los"], ["bio-val", "bio-grade"], ["bio-cond", "bio-list"], ["bio-fails"]] };
+  function deskCols() { var w = app.clientWidth; return !mqSideW.matches ? 0 : w >= 1480 ? 3 : w >= 1150 ? 2 : 0; }   // 0: 이전 배치
+  function deskColW(c) { return Math.floor((app.clientWidth - 16 * (c - 1)) / c) - 38; }   // 한 칸 카드 안 그래프 폭
   var curCard = null;
   function cardOrder() { return view === "bio" ? BIO_ORDER : STAT_ORDER; }
   // 렌더한 페이지(page)의 카드를 중요도 순 한 줄(.sgrid)로 모으고, PC용 번호 목차(.stoc)를 붙임. 빈 묶음 상자는 지움
-  function cardsLayout(page, order, wide, what) {
+  function cardsLayout(page, order, wide, what, rows) {
     if (!page) return;
+    var cols = deskCols();
     var g = document.createElement("div"); g.className = "sgrid";
     order.forEach(function (o, i) {
       var e = page.querySelector("#" + o[0]); if (!e) return;
       e.classList.toggle("cw", !!wide[o[0]]); g.appendChild(e);
     });
+    if (cols) order = rowsLayout(g, order, rows[cols], cols);
     var sr = page.querySelector(".stabs-row");
     var toc = document.createElement("nav"); toc.className = "stoc"; toc.setAttribute("aria-label", what + " 목록");
     toc.innerHTML = order.map(function (o, i) { return '<a href="#' + o[0] + '" data-go="' + o[0] + '"><b>' + (i + 1) + "</b><span>" + esc(o[1]) + "</span></a>"; }).join("");
@@ -1164,6 +1173,38 @@
     if (sr) page.appendChild(sr);
     page.appendChild(g);
     [].slice.call(page.querySelectorAll(".stack, .panels, .bio-cols")).forEach(function (x) { if (!x.querySelector("section.panel") && !x.querySelector(".stabs-row")) x.remove(); });
+  }
+  // 카드를 줄(.mrow)로 묶고, 화면에 놓인 순서대로 목차를 돌려줌
+  function rowsLayout(g, order, rows, cols) {
+    var seq = [order[0]], nm = {}, find = function (id) { return g.querySelector("#" + id); };
+    order.forEach(function (o) { nm[o[0]] = o[1]; });
+    g.classList.add("rows", "c" + cols);
+    rows.forEach(function (row) {
+      var w = document.createElement("div"), n = 0; w.className = "mrow";
+      row.forEach(function (x) {
+        var ids = [].concat(x), els = [], two = false;
+        ids.forEach(function (id) { if (/\*$/.test(id)) { two = true; id = id.slice(0, -1); } var e = find(id); seq.push([id, nm[id]]); if (e) els.push(e); });
+        if (!els.length) return;
+        n += two ? 2 : 1;
+        if (els.length > 1) { var k = document.createElement("div"); k.className = "mstack"; els.forEach(function (e) { k.appendChild(e); }); w.appendChild(k); }
+        else { if (two) els[0].classList.add("s2"); w.appendChild(els[0]); }
+      });
+      if (n) { w.style.setProperty("--n", n); g.appendChild(w); }
+    });
+    if (cols === 3) {   // 한 줄을 다 쓰는 카드는 안에서 그래프 | 표 | 분포로 나눔
+      splitBody(find("st-sched"), 3, function (c, i) { return c.matches("h3") ? 2 : c.matches(".scroll") && !i ? 1 : i; });
+      splitBody(find("st-amend"), 2, function (c, i) { return c.matches("h3") ? 1 : i; });
+    }
+    var fk = g.querySelector("#st-float .fctl .seg:last-child"), fh = g.querySelector("#st-float .fgrid > div:last-child > .minih");   // 제목 줄은 한 줄로: 표에만 걸리는 전환은 표 제목 옆으로
+    if (fk && fh) { var fr = document.createElement("div"); fr.className = "mhd"; fh.parentNode.insertBefore(fr, fh); fr.appendChild(fh); fr.appendChild(fk); }
+    return seq;
+  }
+  function splitBody(panel, k, at) {
+    var b = panel && panel.querySelector(".pbody"); if (!b) return;
+    var w = document.createElement("div"), i = 0, j; w.className = "msplit"; w.style.setProperty("--n", k);
+    for (j = 0; j < k; j++) { var d = document.createElement("div"); d.className = "mcol"; w.appendChild(d); }
+    [].slice.call(b.children).forEach(function (c) { i = at(c, i); w.children[i].appendChild(c); });
+    b.appendChild(w);
   }
   function goCard(id) {
     if (view === "stats" && statPartial) statFill();
@@ -1184,11 +1225,11 @@
   function cardSpy() {
     var page = app.querySelector(".stat-page, .bio-page"); if (!page) return;
     var line = window.innerWidth > 719 ? deskTop() + 92 : 72, best = null, bt = -Infinity;
-    page.querySelectorAll(".sgrid > section.panel").forEach(function (p) {
+    page.querySelectorAll(".sgrid section.panel").forEach(function (p) {
       var t = p.getBoundingClientRect().top;
       if (t <= line && t > bt + 1) { best = p; bt = t; }
     });
-    if (!best) best = page.querySelector(".sgrid > section.panel");
+    if (!best) best = page.querySelector(".sgrid section.panel");
     if (best && best.id !== curCard) cardMark(best.id);
   }
   window.addEventListener("scroll", function () { if (spyRaf || (view !== "stats" && view !== "bio")) return; spyRaf = requestAnimationFrame(function () { spyRaf = 0; cardSpy(); }); }, { passive: true });
@@ -3003,10 +3044,11 @@
       });
       L.forEach(function (r, i) { r.rank = i && L[i - 1][lk] === r[lk] ? L[i - 1].rank : i + 1; });
       var mx = L.length ? Math.max(1, L[0][lk]) : 1;
-      head = '<th class="rank">순위</th><th>대표주관</th><th class="num">건수</th><th class="num">기술특례</th><th class="num">바이오</th><th class="num">공모액(억)</th><th class="bar-cell"><span class="sr">막대</span></th>';
+      var bh = function (k) { return k === lk ? '<th class="bar-cell"><span class="sr">막대</span></th>' : ""; };   // 막대는 지금 순위 기준 열 바로 뒤
+      head = '<th class="rank">순위</th><th>대표주관</th><th class="num">건수</th>' + bh("count") + '<th class="num">기술특례</th>' + bh("tech") + '<th class="num">바이오</th>' + bh("bio") + '<th class="num">공모액(억)</th>' + bh("amount");
       rows = L.map(function (r, i) {
-        return '<tr class="go' + (r.name === FOCUS_NAME ? " focus" : "") + '" tabindex="0" data-uw="' + esc(r.name) + '"><td class="rank">' + r.rank + "</td><td>" + esc(r.name) + '</td><td class="num">' + r.count + '</td><td class="num">' + r.tech + '</td><td class="num">' + r.bio + '</td><td class="num">' + eok(r.amount) +
-          '</td><td class="bar-cell"><div class="hbar" style="width:' + (r[lk] / mx * 100).toFixed(1) + '%"></div></td></tr>';
+        var bc = function (k) { return k === lk ? '<td class="bar-cell"><div class="hbar" style="width:' + (r[lk] / mx * 100).toFixed(1) + '%"></div></td>' : ""; };
+        return '<tr class="go' + (r.name === FOCUS_NAME ? " focus" : "") + '" tabindex="0" data-uw="' + esc(r.name) + '"><td class="rank">' + r.rank + "</td><td>" + esc(r.name) + '</td><td class="num">' + r.count + "</td>" + bc("count") + '<td class="num">' + r.tech + "</td>" + bc("tech") + '<td class="num">' + r.bio + "</td>" + bc("bio") + '<td class="num">' + eok(r.amount) + "</td>" + bc("amount") + "</tr>";
       });
       ctl2 = segBtns("data-l", [["count", "건수순"], ["amount", "공모액순"], ["tech", "기술특례순"], ["bio", "바이오순"]], lk);
       note = "기준: 상장일. 공모액은 공동 대표주관이면 나눠서 셉니다. 바이오는 업종이 " + BIO_SECTOR + "인 상장 건입니다. 행을 누르면 해당 주관사의 상장 건 목록으로 이동합니다.";
@@ -3057,7 +3099,7 @@
         note = "대표주관 5건 이상(스팩 제외). 공모가 대비 상장일 수익률 중앙값입니다.";
       }
     }
-    var TOP = 15, more = rows.length > TOP;
+    var TOP = deskCols() ? rows.length : 15, more = rows.length > TOP;
     var tb = function (rs) { return '<div class="scroll"><table class="mini sect uw' + (view0 === "perf" ? "" : " uwx") + '"><thead><tr>' + head + "</tr></thead><tbody>" + rs.join("") + "</tbody></table></div>"; };
     return '<section class="panel sg g-uw wide" id="st-uw"><header><div><h2>주관사</h2></div>' + segBtns("data-uv", [["perf", "실적"], ["terms", "공모 조건"], ["fee", "수수료"], ["review", "예심"], ["after", "상장 후"]], view0) + "</header>" +
       '<div class="pbody">' + (ctl2 ? '<div class="uwctl">' + ctl2 + "</div>" : "") + (rows.length ? tb(rows.slice(0, TOP)) + (more ? '<details class="tv"><summary>나머지 ' + (rows.length - TOP) + "개사 보기</summary>" + tb(rows.slice(TOP)) + "</details>" : "") : '<div class="empty">선택한 조건에 해당하는 주관사가 없습니다.</div>') +
@@ -3240,9 +3282,9 @@
     var periodText = winText(wf, wt);
 
     var CW = app.clientWidth - tocW();   // 카드 영역 폭(PC는 왼쪽 목차 제외)
-    var W = Math.max(300, Math.min(CW - 40, 1760)), H = W < 500 ? 240 : 280;
+    var dc = deskCols(), W = dc ? deskColW(dc) : Math.max(300, Math.min(CW - 40, 1760)), H = W < 500 ? 240 : 280;
     var L = 48, R = 10, T = 24, B = 30, ih = H - T - B;
-    var halfW = window.innerWidth >= 1300 ? Math.round((Math.min(CW, 1792) - 16) / 2) - 38 : W;
+    var halfW = dc === 3 ? W : dc ? Math.floor((W - 24) / 2) : window.innerWidth >= 1300 ? Math.round((Math.min(CW, 1792) - 16) / 2) - 38 : W;
 
     // ---- 1) 시장별 상장 추이 (누적 막대)
     var isAmt = state.metric === "amount";
@@ -3309,7 +3351,7 @@
     });
     LN.forEach(function (s, si) {
       for (var i = keys.length - 1; i >= 0; i--) if (med[si][i] != null) {
-        svg2 += '<text class="vlabel" x="' + Math.min(px(i), W2 - R - 4) + '" y="' + (py(med[si][i]) - 9) + '" text-anchor="end">' + s.label + " " + int(Math.round(med[si][i])) + "</text>";
+        svg2 += '<text class="vlabel" x="' + Math.min(px(i), W2 - R - 4) + '" y="' + (py(med[si][i]) + (dc && med[1 - si][i] != null && med[si][i] < med[1 - si][i] ? 18 : -9)) + '" text-anchor="end">' + s.label + " " + int(Math.round(med[si][i])) + "</text>";
         break;
       }
     });
@@ -3428,7 +3470,7 @@
     var old = app.firstElementChild;
     var t = document.createElement("div");
     t.innerHTML = html;
-    cardsLayout(t.firstElementChild, STAT_ORDER, STAT_WIDE, "통계");
+    cardsLayout(t.firstElementChild, STAT_ORDER, STAT_WIDE, "통계", STAT_ROWS);
     if (statLive && old && old.querySelector(".zoomable")) patchNode(old, t.firstElementChild);
     else { app.innerHTML = ""; app.appendChild(t.firstElementChild); }
   }
@@ -3900,10 +3942,10 @@
     if (!calMonth) calMonth = today.slice(0, 7);
     var mob = calMobile(), weekMode = mob && !calOpen;
     var DE = dayEvents();
-    // PC 월 달력: 칸 안에 회사 이름(색은 일정 종류). NH 딜 먼저, 네 건까지 모두, 다섯 건부터 세 건 + 「외 n건」
+    // PC 월 달력: 칸 안에 회사 이름(색은 일정 종류). NH 딜 먼저, 1280px부터 여덟 건(그 아래는 네 건)까지 모두, 넘으면 「외 n건」
     var names = function (es) {
       if (!es.length) return "";
-      var xs = es.filter(function (e) { return focusRole(e.d); }).concat(es.filter(function (e) { return !focusRole(e.d); })), n = xs.length > 4 ? 3 : xs.length;
+      var xs = es.filter(function (e) { return focusRole(e.d); }).concat(es.filter(function (e) { return !focusRole(e.d); })), m = window.innerWidth >= 1280 ? 8 : 4, n = xs.length > m ? m - 1 : xs.length;
       return '<span class="evs">' + xs.slice(0, n).map(function (e) { return '<span class="en k-' + EV_ORDER[e.k] + (focusRole(e.d) ? " focus" : "") + '" title="' + esc(name(e.d) + " · " + e.k) + '">' + esc(name(e.d)) + "</span>"; }).join("") +
         (xs.length > n ? '<span class="em">외 ' + (xs.length - n) + "건</span>" : "") + "</span>";
     };
@@ -4649,7 +4691,7 @@
     }
     var BR = bioLosRange(), A = bio.attempts.filter(function (a) { return bioInR(a.y, BR); }), years = bioYears().filter(function (y) { return bioInR(y, BR); });
     var wide = window.innerWidth > 1060;
-    var W = Math.max(300, Math.min(app.clientWidth - tocW() - 40, 1220)), H = W < 500 ? 240 : 270;   // 예심 결과·청구 시점 조건 그래프는 두 칸을 다 쓰는 카드
+    var dc = deskCols(), W = dc ? deskColW(dc) : Math.max(300, Math.min(app.clientWidth - tocW() - 40, 1220)), H = dc === 3 ? 360 : W < 500 ? 240 : 270;   // 예심 결과·청구 시점 조건 그래프는 두 칸을 다 쓰는 카드
     var tab = BIO_TABS.some(function (t) { return t[0] === bioState.tab; }) ? bioState.tab : "kp";
     if (wide && (tab === "ls" || tab === "fl")) tab = "rv";
 
@@ -4744,7 +4786,7 @@
       '</div><div class="bio-l">' + listPanel + failPanel + "</div></div>" +
       '<p class="note">' + esc(bio.note) + " 출처: " + esc(bio.sources) + ". 생성 " + esc(bio.generated) + ".</p></div>";
     bindChart();
-    cardsLayout(app.querySelector(".bio-page"), BIO_ORDER, BIO_WIDE, "바이오");
+    cardsLayout(app.querySelector(".bio-page"), BIO_ORDER, BIO_WIDE, "바이오", BIO_ROWS);
     bindBio(); bindBioSearch();
   }
   // ---- 바이오 명단·철회 명단 필터 (딜 목록과 같은 필터 버튼·패널)

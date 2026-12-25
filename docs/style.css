@@ -2781,3 +2781,63 @@ details.hmore > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 @media (min-width: 720px) and (max-width: 1060px) { .sfilters { flex-wrap: wrap; border-radius: 24px; } }
 /* 고정 상세: 네 칸이면 희망 밴드 숫자가 잘려 두 칸으로(칸이 넉넉한 1800px 이상은 네 칸) */
 @media (min-width: 720px) and (max-width: 1799px) { html.dock #sheet .terms:not(.t3) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ===== 넓은 PC 세 줄 배치(2026-12-25): 통계·바이오 카드를 줄(.mrow)로 묶어 나란한 카드의 윗선과 아랫선을 맞춤.
+   본문 1480px부터 세 줄, 1150px부터 두 줄(app.js deskCols). 넘치는 표는 카드 안에서 스크롤 */
+@media (min-width: 720px) {
+  html[data-view="stats"] header.top::after, html[data-view="bio"] header.top::after { height: 12px; }
+  .stat-page .sgrid, .bio-page .sgrid { padding-top: 12px; }
+  .mini td.bar-cell { vertical-align: middle; padding-left: 8px; }
+  .bio-page .sgrid.rows .bscgs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.sgrid.rows { grid-template-columns: minmax(0, 1fr); }
+.mrow { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 16px; align-items: stretch; min-width: 0; }
+.mrow > *, .mstack > * { min-width: 0; }
+.mstack { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.sgrid.rows .mrow .panel { margin: 0 !important; grid-column: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
+.sgrid.rows .mrow .panel.s2 { grid-column: span 2; }
+.sgrid.rows .panel > header { height: 56px; box-sizing: border-box; flex-wrap: nowrap !important; align-items: center !important; padding-top: 0; padding-bottom: 0; }
+.sgrid.rows .panel > header > .xh { top: 12px; }
+.mrow .mini td { vertical-align: middle; }
+.mhd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.mhd .minih { margin: 0; }
+.sgrid.rows .panel > header h2 { white-space: nowrap; }
+.sgrid.rows .mrow .panel > header .seg button { padding-left: 8px; padding-right: 8px; }
+.mrow .panel > .pbody, .mcol { display: flex; flex-direction: column; min-height: 0; min-width: 0; gap: 8px; }
+.mrow .pbody > *, .mcol > * { flex: none; }
+.mrow .pbody > .scroll, .mcol > .scroll { flex: 1 0 auto; display: grid; }
+.mrow .pbody > .scroll > table, .mcol > .scroll > table { height: 100%; }
+.mrow .pbody > details.tv, .mcol > details.tv { margin-top: auto; }
+.mrow .pbody > svg, .mcol > svg { margin-block: auto; }
+.msplit { flex: 1 0 auto !important; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 32px; }
+.mcol > .minih { margin-top: 0; }
+.mrow .fgrid { flex: 1 0 auto; align-items: stretch; }
+.mrow .fgrid > div { display: flex; flex-direction: column; min-width: 0; }
+.mrow #bio-val .fgrid > div > table { flex: 1 0 auto; }
+.mrow .fgrid .fbk { flex: 1 0 auto; }
+.mrow .fgrid .fbk th:nth-child(3) { white-space: normal; }
+.mrow .fgrid .fbk th:not(:nth-child(3)), .mrow .fgrid .fbk td { white-space: nowrap; }
+.sgrid.c2 .fbk .bar-cell { width: 22%; }
+.sgrid.c2 .mhd { flex-wrap: wrap; }
+.mrow .mcol .acbars { flex: 1 0 auto; display: grid; grid-auto-rows: minmax(20px, 1fr); align-items: center; }
+.sgrid.c3 #st-float .fgrid { grid-template-columns: minmax(0, 1fr); }
+.sgrid.rows #st-feedist th, .sgrid.rows #st-feedist td { padding-left: 4px; padding-right: 4px; font-size: 12px; }
+/* 긴 표: 높이는 옆 카드에 맞추고 안에서 스크롤, 머리줄은 고정 */
+.mrow #st-uw .scroll, .c3 .mrow #st-sector .scroll, .mrow #bio-list .scroll, .mrow #bio-fails .scroll { flex: 1 1 0; height: 0; min-height: 320px; max-height: none; overflow: auto; display: block; }
+.mrow #bio-list .scroll, .mrow #bio-fails .scroll { min-height: 480px; }
+.mrow #bio-cond ~ #bio-list .scroll { min-height: 0; }
+.mrow #st-uw .scroll > table, .c3 .mrow #st-sector .scroll > table, .mrow #bio-list .scroll > table, .mrow #bio-fails .scroll > table { height: auto; }
+.mrow #st-uw thead th, .c3 .mrow #st-sector thead th, .mrow #bio-list thead th, .mrow #bio-fails thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+@media (min-width: 1061px) {   /* 일정: 달력과 오른쪽 칸이 같은 아랫선에서 끝나고, 창이 높으면 창 끝까지 채움 */
+  .cal-page { min-height: calc(100vh - 108px); align-items: stretch; margin-bottom: 0; }
+  .cal-page > .calm { display: flex; flex-direction: column; }
+  .calm > .pbody, .calm .cwrap, .calm .cclip { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .calm .cclip > .cgrid { flex: 1 0 auto; align-content: stretch; }
+  .calm .cgrid > .cd.m1 { height: auto; }
+  .cal-page > .panels { align-items: stretch; grid-template-rows: auto; grid-auto-rows: 1fr; }
+  .cal-page > .panels > .panel { height: auto; }
+}
+@media (min-width: 1600px) {
+  .cal-page { grid-template-columns: minmax(0, 1fr) 44%; }
+  .cal-page > .panels { grid-template-columns: 1.25fr 1fr; }
+}
