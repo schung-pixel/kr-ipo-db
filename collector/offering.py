@@ -363,6 +363,9 @@ def extract_structure(full: str, fixed: str | None = None, offered: int | None =
 
 
 # ---------------------------------------------------------------- 인수수수료
+FEE_RATE_MAX = 15.0
+
+
 def extract_fee(full: str, fixed: str | None = None) -> dict:
     src = full or ""
     base = None
@@ -373,7 +376,9 @@ def extract_fee(full: str, fixed: str | None = None) -> dict:
             m = re.search(r"기본\s*(?:인수\s*)?수수료\s*(?:율\s*)?([\d.]+)\s*%", cell) or \
                 re.search(r"(?:총\s*)?공모\s*(?:총?\s*금액|총액)의\s*([\d.]+)\s*%를?\s*[^.]{0,40}기본", cell) or re.search(r"([\d.]+)\s*%", cell)
             if m:
-                base = _f(m.group(1))
+                # 15%를 넘으면 수수료율이 아니라 공동주관사별 인수비율("인수수수료 … × 70%")이므로 표 대신 본문 문장에서 읽습니다.
+                v = _f(m.group(1))
+                base = v if v is not None and v <= FEE_RATE_MAX else None
                 break
     if base is None:
         m = re.search(r"(?:인수\s*수수료|인수\s*대가|기본\s*수수료)[^.%]{0,160}?(?:공모\s*(?:총?\s*금액|총액)|인수\s*금액|조달\s*금액|발행\s*금액)[^.%]{0,60}?의\s*([\d.]+)\s*%", src)
