@@ -54383,6 +54383,8 @@ INSERT INTO "kind_corp" VALUES('엠디에스코리아','엠디에스코리아','
 INSERT INTO "kind_corp" VALUES('제논','제논','0158J0','코스닥','소프트웨어 개발 및 공급업','AI 통합 플랫폼 GenOS, AI 컨설팅','2026-12-24','2026-12-24T01:47:30+09:00');
 INSERT INTO "kind_corp" VALUES('오아투엑스','오아투엑스','342870','코스닥','가전제품 및 정보통신장비 소매업','계절/생활/주방/건강가전 및 헬스/건강식품','2025-09-09','2026-12-24T01:47:30+09:00');
 INSERT INTO "kind_corp" VALUES('우노머티리얼즈','우노머티리얼즈','114630','코스닥','화학섬유 제조업','PVC가발사, 난연고열사','2010-01-15','2026-12-24T01:47:30+09:00');
+INSERT INTO "kind_corp" VALUES('칼선','칼선','0271H0','코넥스','전구 및 조명장치 제조업','항공등화 특수조명, BIPV','2026-12-29','2026-12-29T05:14:53+09:00');
+INSERT INTO "kind_corp" VALUES('부광유니파마','부광유니파마','080720','코스닥','의약품 제조업','항생제, 순환기계, 근골격계, 소화기계류 완제의약품','2018-07-26','2026-12-29T05:14:53+09:00');
 CREATE TABLE kind_listing (
   name_key    TEXT PRIMARY KEY,
   corp_name   TEXT,
@@ -56489,9 +56491,9 @@ CREATE TABLE meta (
   key   TEXT PRIMARY KEY,
   value TEXT
 );
-INSERT INTO "meta" VALUES('last_list_date','2026-12-28');
+INSERT INTO "meta" VALUES('last_list_date','2026-12-29');
 INSERT INTO "meta" VALUES('schema_stage','2');
-INSERT INTO "meta" VALUES('kind_as_of','2026-12-28');
+INSERT INTO "meta" VALUES('kind_as_of','2026-12-29');
 INSERT INTO "meta" VALUES('kind_review_history','2026-11-14');
 CREATE TABLE review (
   deal_id               TEXT PRIMARY KEY,

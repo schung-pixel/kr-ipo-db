@@ -1,12 +1,12 @@
 {
- "run_at": "2026-12-28T20:12:05+09:00",
+ "run_at": "2026-12-29T05:14:53+09:00",
  "fetch": "ok",
  "http_status": 200,
- "response_bytes": 191567,
- "rows": 324,
- "saved": 324,
- "approved": 199,
- "corp_list": 2775,
+ "response_bytes": 190405,
+ "rows": 322,
+ "saved": 322,
+ "approved": 197,
+ "corp_list": 2776,
  "listing_sched": {
   "screens": {
    "pubofrprogcom": 36
