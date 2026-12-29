@@ -54616,7 +54616,7 @@ INSERT INTO "kind_review" VALUES('삼성스팩13호_2025-10-30','삼성스팩13�
 INSERT INTO "kind_review" VALUES('삼양엔씨켐_2024-08-19','삼양엔씨켐','삼양엔씨켐','2024-08-19','2024-11-04','상장 승인','코스닥','신규상장','KB증권',NULL,'kind','2026-10-24T05:28:10+09:00',NULL);
 INSERT INTO "kind_review" VALUES('삼양컴텍_2025-02-14','삼양컴텍','삼양컴텍','2025-02-14','2025-04-15','상장 승인','코스닥','신규상장','신한투자증권, 엔에이치투자증권',NULL,'kind','2026-10-24T05:28:10+09:00',NULL);
 INSERT INTO "kind_review" VALUES('삼진식품_2025-06-26','삼진식품','삼진식품','2025-06-26','2025-10-30','상장 승인','코스닥','신규상장','대신증권',NULL,'kind','2026-10-24T05:28:10+09:00',NULL);
-INSERT INTO "kind_review" VALUES('삼홍아크튜리온_2026-05-28','삼홍아크튜리온','삼홍아크튜리온','2026-05-28',NULL,'청구서 접수','코스닥','신규상장','삼성증권, 미래에셋증권',NULL,'kind','2026-10-24T05:28:10+09:00',NULL);
+INSERT INTO "kind_review" VALUES('삼홍아크튜리온_2026-05-28','삼홍아크튜리온','삼홍아크튜리온','2026-05-28','2026-12-29','심사 철회','코스닥','신규상장','삼성증권, 미래에셋증권',NULL,'kind','2026-12-30T06:48:42+09:00',NULL);
 INSERT INTO "kind_review" VALUES('서북_2026-09-21','서북','서북','2026-09-21',NULL,'청구서 접수','코스닥','신규상장','엔에이치투자증권',NULL,'kind','2026-10-24T05:28:10+09:00',NULL);
 INSERT INTO "kind_review" VALUES('서울로보틱스_2025-07-31','서울로보틱스','서울로보틱스','2025-07-31','2025-12-26','심사 철회','코스닥','신규상장','삼성증권',NULL,'kind','2026-10-24T05:28:10+09:00',NULL);
 INSERT INTO "kind_review" VALUES('서울보증보험_2024-08-13','서울보증보험','서울보증보험','2024-08-13','2024-10-21','상장 승인','유가증권','신규상장','삼성증권, 미래에셋증권',NULL,'kind','2026-10-24T05:28:10+09:00',NULL);
@@ -56493,7 +56493,7 @@ CREATE TABLE meta (
 );
 INSERT INTO "meta" VALUES('last_list_date','2026-12-30');
 INSERT INTO "meta" VALUES('schema_stage','2');
-INSERT INTO "meta" VALUES('kind_as_of','2026-12-29');
+INSERT INTO "meta" VALUES('kind_as_of','2026-12-30');
 INSERT INTO "meta" VALUES('kind_review_history','2026-11-14');
 CREATE TABLE review (
   deal_id               TEXT PRIMARY KEY,
