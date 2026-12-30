@@ -1920,8 +1920,6 @@ details.tv table th, details.tv table td { white-space: nowrap; }   /* 연도 �
 /* 점 행렬 머리: 휴대폰은 "임상"을 빼고 짧게(세로로 세 줄이 되지 않게) */
 .los-grid .lg-h .ls { display: none; }
 @media (max-width: 719px) { .los-grid .lg-h .lf { display: none; } .los-grid .lg-h .ls { display: inline; } }
-/* 시장, 공모규모별 실효요율 표: 시장 이름이 세로로 쪼개지지 않게(넓으면 표 안에서 가로로 밀어 봄) */
-table.mini.acdist td:first-child, table.mini.acdist th:first-child { white-space: nowrap; }
 /* 휴대폰: 버튼 묶음(ⓘ, 복사, CSV)이 있는 카드는 제목 줄을 한 줄 다 쓰고 칩은 다음 줄로(겹침 방지) */
 @media (max-width: 719px) { .panel > header:has(> .xh) > div:first-child { flex: 1 1 100%; } }
 /* 상세 시트 블록 제목, 회사 개요 제목 오른쪽 ⓘ */
@@ -2953,3 +2951,7 @@ details.hmore > summary { cursor: pointer; font-size: 13px; font-weight: 600; co
 }
 /* PC 필터 칸: 아래 고정 줄이 칸 끝에 닿게 해 칩이 그 밑으로 비치지 않게(2026-12-25) */
 @media (min-width: 720px) { .fp-panel .fp-foot { bottom: -6px; padding-bottom: 8px; margin-bottom: -6px; } }  /* sp-ok 칸 안쪽 여백 6px 상쇄 */
+/* 수수료율 비교(2026-12-30, 수치 중심 표): 막대는 카드 폭이 넓을 때만 */
+table.mini.feex td.bar-cell, table.mini.feex th.bar-cell { width: 18%; }
+table.mini.feex td:first-child { white-space: nowrap; }
+table.mini.feex tr.focus td:first-child { color: var(--focus); font-weight: 700; }

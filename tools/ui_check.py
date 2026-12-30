@@ -404,7 +404,7 @@ async def run(widths, dark_widths, report):
                             try: await pg.click('.pseg [data-sq="%s"]' % q, timeout=1500); await pg.wait_for_timeout(500); await check("%s 기간 %s" % (name, q))
                             except Exception: report[("js-error", "%s 기간 %s 버튼을 누를 수 없음" % (name, q))].add(where(name))
                     if name in ("통계", "바이오"): await mtabs(name)
-                    if name == "통계": await views(name, ["data-dv", "data-vv", "data-uv", "data-bk", "data-act"])
+                    if name == "통계": await views(name, ["data-dv", "data-vv", "data-uv", "data-bk", "data-fb", "data-ftk", "data-act"])
                     if name == "바이오":
                         await views(name, ["data-brv", "data-bcv", "data-bvv"])
                         for q in ["3", "all", "10"]:
