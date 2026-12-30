@@ -82,7 +82,7 @@
   var state = Object.assign({}, DEFAULTS, { sYear: "", sPeriod: "5y", sUnit: "year", sWin: null, metric: "count", league: "count", fSeg: "all", fKey: "inst_demand_ratio", listScroll: 0, lSeg: "pre", sF: [], sTab: "ov", bKey: "inst", vBy: "method", uView: "perf" });
   try {
     var saved = JSON.parse(localStorage.getItem("ipo-db-view") || "null");
-    if (saved) ["status", "spac", "year", "board", "sector", "focus", "cond", "amend", "sortKey", "sortDir", "sPeriod", "sUnit", "sWin", "metric", "league", "fSeg", "fKey", "lSeg", "sF", "sTab", "bKey", "vBy", "uView", "dView", "acTag", "vView", "feeBy", "feeTk"].forEach(function (k) {
+    if (saved) ["status", "spac", "year", "board", "sector", "focus", "cond", "amend", "sortKey", "sortDir", "sPeriod", "sUnit", "sWin", "metric", "league", "fSeg", "fKey", "lSeg", "sF", "sTab", "bKey", "vBy", "uView", "dView", "acTag", "vView", "feeBy", "feeTk", "feeSc"].forEach(function (k) {
       if (k in saved) state[k] = saved[k];
     });
     if (saved && !saved.r5) { state.sPeriod = "5y"; state.sWin = null; state.sUnit = "year"; }   // 통계 개편(5번): 기본 기간을 최근 5년으로
@@ -90,7 +90,7 @@
   function persist() {
     try {
       var o = {};
-      ["status", "cand", "spac", "year", "board", "sector", "focus", "cond", "amend", "sortKey", "sortDir", "sPeriod", "sUnit", "sWin", "metric", "league", "fSeg", "fKey", "lSeg", "sF", "sTab", "bKey", "vBy", "uView", "dView", "acTag", "vView", "feeBy", "feeTk"].forEach(function (k) { o[k] = state[k]; });
+      ["status", "cand", "spac", "year", "board", "sector", "focus", "cond", "amend", "sortKey", "sortDir", "sPeriod", "sUnit", "sWin", "metric", "league", "fSeg", "fKey", "lSeg", "sF", "sTab", "bKey", "vBy", "uView", "dView", "acTag", "vView", "feeBy", "feeTk", "feeSc"].forEach(function (k) { o[k] = state[k]; });
       o.r5 = 1;
       localStorage.setItem("ipo-db-view", JSON.stringify(o));
     } catch (e) { /* 무시 */ }
@@ -1264,7 +1264,7 @@
   }
   function tableGrid(t) {   // 막대 칸(bar-cell)은 빼고 머리줄과 본문 행을 글자로
     var skip = [];
-    return Array.prototype.map.call(t.querySelectorAll("tr"), function (tr) {
+    return Array.prototype.map.call(t.querySelectorAll("tr:not(.fxd)"), function (tr) {
       var cs = Array.prototype.slice.call(tr.children);
       if (tr.parentNode.tagName === "THEAD" || !skip.length) cs.forEach(function (c, i) { if (c.classList.contains("bar-cell")) skip[i] = 1; });
       return cs.filter(function (c, i) { return !skip[i]; }).map(cellText);
@@ -3240,19 +3240,43 @@
   }
   var FEE_BK = [["200억 미만", 0, 2e10], ["200~500억", 2e10, 5e10], ["500~1,000억", 5e10, 1e11], ["1,000억 이상", 1e11, Infinity]];
   var FEE_TRK = [["tech", "기술특례"], ["tesla", "이익미실현"], ["kq", "코스닥 일반"], ["ks", "유가증권"], ["spac", "스팩"]];
+  var FEE_SECS = ["신약·바이오", "의료기기", "진단·분석", "IT·SW", "제조·소부장", "우주·모빌리티", "소비재·콘텐츠", "금융·서비스"];
+  // 주관사가 받은 확정 인수대가(공동 주관은 확정 증권신고서의 인수인별 금액). 확인하지 못하면 null
+  function feeShare(d, uw) {
+    var by = d.fee.by, t = d.fee.total_consideration;
+    if (!uw) return t;
+    if (!by) return uwSet(d).length === 1 && (d.underwriters || []).length < 2 ? t : null;
+    var m = by.filter(function (x) { return uwKey(x[0]) === uw; });
+    return m.length ? m.reduce(function (a, x) { return a + x[1]; }, 0) : null;
+  }
+  function feePaid(d) { return d.status !== "withdrawn"; }   // 요율 확정 뒤 철회한 딜은 받은 금액에 넣지 않음
+  function feeAmtSum(ds, uw) { return ds.filter(feePaid).reduce(function (a, d) { return a + (feeShare(d, uw) || 0); }, 0); }
+  // 줄을 누르면 그 아래에 펼치는 딜 목록: 회사별 실효요율과 금액
+  function feeDealsHtml(ds, uw) {
+    var won = function (v) { return v == null ? "미확인" : eok(v) + "억"; };
+    return '<div class="fxl"><p class="fxh"><span>딜 ' + ds.length + "건 · 상장일 · 공모액</span><span>요율</span><span>" + (uw ? "받은 금액" : "총 인수대가") + "</span></p>" +
+      ds.slice().sort(function (a, b) { return (listDate(b) || b.first_filing_dt).localeCompare(listDate(a) || a.first_filing_dt); }).map(function (d) {
+        var dt = listDate(d), n = (d.fee.by || []).length, sh = feeShare(d, uw);
+        var sub = (dt ? dt.replace(/-/g, ".") : feePaid(d) ? "상장 전" : "철회") + " · " + eok(d.offer_amount) + "억";
+        return '<a class="fxi" href="#/deal/' + encodeURIComponent(d.deal_id) + '"><span class="n"><b>' + esc(name(d)) + "</b><small>" + sub + "</small></span>" +
+          '<span class="r">' + pct2(d.fee.effective_rate, 2) + '</span><span class="a"><b>' + (feePaid(d) ? won(sh) : "-") + "</b>" + (uw && n > 1 && sh != null ? "<small>딜 전체 " + won(d.fee.total_consideration) + "</small>" : "") + "</span></a>";
+      }).join("") + "</div>";
+  }
+  var feeRows = {};   // 지금 표의 줄 이름 → [딜 목록, 주관사 이름]
   function feePanel(fx0, scope) {
     var by = ["track", "sec", "uw", "size"].indexOf(state.feeBy) >= 0 ? state.feeBy : "track";
     var canT = by !== "track" && (!state.board || state.board === "KOSDAQ"), tk = canT && ["kq", "tech"].indexOf(state.feeTk) >= 0 ? state.feeTk : "";   // 시장을 하나로 고르면 트랙 버튼을 두지 않음
-    var fx = tk ? fx0.filter(function (d) { return feeTrack(d) === tk; }) : fx0, g = {};
+    var canS = by !== "sec", sc = canS && FEE_SECS.indexOf(state.feeSc) >= 0 ? state.feeSc : "", uwv = by === "uw";
+    var fx = fx0.filter(function (d) { return (!tk || feeTrack(d) === tk) && (!sc || feeSec(d) === sc); }), g = {};
     var add = function (k, d) { (g[k] = g[k] || []).push(d); };
     fx.forEach(function (d) {
       if (by === "track") { var t = feeTrack(d); add(FEE_TRK.filter(function (x) { return x[0] === t; })[0][1], d); }
-      else if (by === "uw") uwSet(d).forEach(function (n) { add(n, d); });
+      else if (uwv) uwSet(d).forEach(function (n) { add(n, d); });
       else if (by === "sec") add(feeSec(d), d);
       else { var b = FEE_BK.filter(function (k) { return d.offer_amount >= k[1] && d.offer_amount < k[2]; })[0]; if (b) add(b[0], d); }
     });
     var ord = by === "track" ? FEE_TRK.map(function (x) { return x[1]; }) : by === "size" ? FEE_BK.map(function (x) { return x[0]; }) : null;
-    var ks = Object.keys(g).filter(function (k) { return ord || g[k].length >= MIN_N; }), cut = Object.keys(g).length - ks.length;
+    var ks = Object.keys(g).filter(function (k) { return ord || sc || g[k].length >= MIN_N; }), cut = Object.keys(g).length - ks.length;   // 업종을 고르면 건수가 적어도 모두 보임(줄을 눌러 딜을 확인)
     ks.sort(function (a, b) { return ord ? ord.indexOf(a) - ord.indexOf(b) : g[b].length - g[a].length || (b === FOCUS_NAME) - (a === FOCUS_NAME) || a.localeCompare(b, "ko"); });
     var stat = function (ds) {
       var v = ds.map(function (d) { return d.fee.effective_rate; });
@@ -3260,19 +3284,25 @@
     };
     var S = ks.map(function (k) { return [k, stat(g[k])]; }).concat(fx.length ? [["전체", stat(fx)]] : []);
     var mx = Math.max.apply(null, [1].concat(S.map(function (r) { return r[1].n >= MIN_N ? r[1].med : 0; })));
+    feeRows = {};
     var rows = S.map(function (r) {
-      var o = r[1], ok = o.n >= MIN_N;
-      return "<tr" + (r[0] === FOCUS_NAME ? ' class="focus"' : "") + "><td>" + esc(r[0]) + '</td><td class="num">' + o.n + '</td><td class="num"><b>' + lowN(o.n, pct2(o.med, 2)) + '</b></td><td class="bar-cell">' + (ok ? '<div class="hbar" style="width:' + (o.med / mx * 100).toFixed(1) + '%"></div>' : "") +
-        '</td><td class="num">' + lowN(o.n, f1(o.q1) + "~" + f1(o.q3, "%")) + '</td><td class="num">' + lowN(o.n, pct2(o.base)) + "</td></tr>";
+      var o = r[1], ok = o.n >= MIN_N, all = r[0] === "전체", ds = all ? fx : g[r[0]];
+      if (!all) feeRows[r[0]] = [ds, uwv ? r[0] : ""];
+      return "<tr class=\"" + (all ? "" : "go") + (r[0] === FOCUS_NAME ? " focus" : "") + '"' + (all ? "" : ' tabindex="0" aria-expanded="false" data-fee="' + esc(r[0]) + '"') + "><td>" + esc(r[0]) + (all ? "" : ' <span class="gchev" aria-hidden="true">›</span>') +
+        '</td><td class="num">' + o.n + '</td><td class="num"><b>' + lowN(o.n, pct2(o.med, 2)) + '</b></td><td class="bar-cell">' + (ok ? '<div class="hbar" style="width:' + (o.med / mx * 100).toFixed(1) + '%"></div>' : "") +
+        '</td><td class="num' + (uwv ? " md" : "") + '">' + lowN(o.n, f1(o.q1) + "~" + f1(o.q3, "%")) + '</td><td class="num">' + lowN(o.n, pct2(o.base)) + "</td>" + (uwv ? '<td class="num">' + eok(feeAmtSum(ds, all ? "" : r[0])) + "억</td>" : "") + "</tr>";
     }).join("");
-    return '<section class="panel sg g-ac" id="st-feedist"><header><div><h2>수수료율 비교</h2><p class="psub">기준: 상장일(미상장은 최초 신고일). 실효요율과 기본수수료율은 중앙값, 중간 50%는 하위 25%~상위 25% 사이의 실효요율</p></div>' +
+    var ctl = (canT ? segBtns("data-ftk", [["", "전체"], ["kq", "코스닥 일반"], ["tech", "기술특례"]], tk) : "") +
+      (canS ? '<select class="sel" id="s-feesc" aria-label="업종" data-def="">' + opt("", "모든 업종", sc) + FEE_SECS.map(function (k) { return opt(k, k, sc); }).join("") + "</select>" : "");
+    return '<section class="panel sg g-ac" id="st-feedist"><header><div><h2>수수료율 비교</h2><p class="psub">기준: 상장일(미상장은 최초 신고일). 실효요율과 기본수수료율은 중앙값, 중간 50%는 하위 25%~상위 25% 사이의 실효요율. 줄을 누르면 회사별 요율과 금액이 나옴</p></div>' +
       segBtns("data-fb", [["track", "트랙"], ["sec", "업종"], ["uw", "주관사"], ["size", "공모규모"]], by) + '</header><div class="pbody">' +
-      (canT ? '<div class="uwctl">' + segBtns("data-ftk", [["", "전체"], ["kq", "코스닥 일반"], ["tech", "기술특례"]], tk) + "</div>" : "") +
-      (fx.length ? '<div class="scroll"><table class="mini sect feex"><thead><tr><th>' + { track: "트랙", sec: "업종", uw: "대표주관", size: "공모규모" }[by] + '</th><th class="num">건수</th><th class="num">실효요율</th><th class="bar-cell"><span class="sr">막대</span></th><th class="num">중간 50%</th><th class="num">기본</th></tr></thead><tbody>' + rows + "</tbody></table></div>"
+      '<div class="uwctl fxc">' + ctl + "</div>" +
+      (fx.length ? '<div class="scroll"><table class="mini sect feex' + (uwv ? " uwv" : "") + '"><thead><tr><th>' + { track: "트랙", sec: "업종", uw: "대표주관", size: "공모규모" }[by] + '</th><th class="num">건수</th><th class="num">실효요율</th><th class="bar-cell"><span class="sr">막대</span></th><th class="num' + (uwv ? " md" : "") + '">중간 50%</th><th class="num">기본</th>' + (uwv ? '<th class="num">받은 금액</th>' : "") + "</tr></thead><tbody>" + rows + "</tbody></table></div>"
         : '<div class="empty">선택한 조건에 수수료를 확인한 딜이 없습니다.</div>') +
-      '<p class="snote">실효요율 = 확정본 총 인수대가 ÷ (확정 공모총액 + 상장규정 의무취득금액 + 인수업무규정 조건부취득금액). 기본은 성과수수료를 뺀 기본수수료율입니다. ' + scope + " 5건 미만은 비우고 10건 미만은 흐리게 표시합니다." +
-        (cut ? " 5건 미만인 " + cut + "개 항목은 표에서 뺐습니다." : "") +
-        (by === "sec" ? " 업종은 주요 제품과 업종코드로 다시 나눈 것이라 「업종별 현황」의 분류와 다릅니다." : by === "uw" ? " 공동 대표주관은 각 주관사에 모두 셉니다." : by === "size" ? " 공모규모는 확정 공모총액입니다." : "") + "</p></div></section>";
+      '<p class="snote">실효요율 = 확정본 총 인수대가 ÷ (확정 공모총액 + 상장규정 의무취득금액 + 인수업무규정 조건부취득금액). 기본은 성과수수료를 뺀 기본수수료율입니다. ' + scope + " 중앙값은 5건 미만이면 비우고 10건 미만이면 흐리게 표시합니다." +
+        (cut ? " 5건 미만인 " + cut + "개 항목은 표에서 뺐으며, " + (canS ? "업종을 고르면 모두 나옵니다." : "딜은 다른 보기에서 확인할 수 있습니다.") : "") +
+        (uwv ? " 받은 금액은 확정 증권신고서의 인수인별 인수대가 합계로, 공동 주관이면 해당 주관사 몫만 셉니다(「전체」는 딜 전체 금액). 인수회사로만 참여한 딜과 확정 이후 재량으로 받은 성과수수료는 들어 있지 않습니다. 건수와 요율은 공동 대표주관이면 각 주관사에 모두 셉니다." : by === "size" ? " 공모규모는 확정 공모총액입니다." : "") +
+        " 업종은 주요 제품과 업종코드로 다시 나눈 것이라 「업종별 현황」의 분류와 다릅니다.</p></div></section>";
   }
   function acPanels(wf, wt, unit) {
     var base = data.deals.filter(function (d) { return d.structure && candOk(d, "ipo") && (state.spac || !isSpac(d)) && boardOk(d, state.board) && sampleOk(d); });
@@ -3619,6 +3649,16 @@
     app.querySelectorAll("[data-dv]").forEach(function (b) { b.addEventListener("click", function () { state.dView = b.dataset.dv; persist(); renderStats(); }); });
     app.querySelectorAll("[data-vv]").forEach(function (b) { b.addEventListener("click", function () { state.vView = b.dataset.vv; persist(); renderStats(); }); });
     app.querySelectorAll("[data-fb]").forEach(function (b) { b.addEventListener("click", function () { state.feeBy = b.dataset.fb; persist(); renderStats(); }); });
+    var fsc = document.getElementById("s-feesc");
+    if (fsc) fsc.addEventListener("change", function () { state.feeSc = fsc.value; persist(); renderStats(); });
+    app.querySelectorAll("tr[data-fee]").forEach(function (tr) {
+      onAct(tr, function () {
+        var nx = tr.nextElementSibling, open = !(nx && nx.classList.contains("fxd")), r = feeRows[tr.dataset.fee];
+        tr.setAttribute("aria-expanded", open ? "true" : "false");
+        if (!open) nx.remove();
+        else if (r) tr.insertAdjacentHTML("afterend", '<tr class="fxd"><td colspan="' + tr.children.length + '">' + feeDealsHtml(r[0], r[1]) + "</td></tr>");
+      });
+    });
     app.querySelectorAll("[data-ftk]").forEach(function (b) { b.addEventListener("click", function () { state.feeTk = b.dataset.ftk; persist(); renderStats(); }); });
     app.querySelectorAll("[data-vb]").forEach(function (b) { b.addEventListener("click", function () { state.vBy = b.dataset.vb; persist(); renderStats(); }); });
     app.querySelectorAll("[data-uv]").forEach(function (b) { b.addEventListener("click", function () { state.uView = b.dataset.uv; persist(); renderStats(); }); });

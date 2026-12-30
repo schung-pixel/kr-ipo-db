@@ -59,6 +59,17 @@ UW_DISPLAY = {
 }
 
 
+def fee_by(rows) -> list | None:
+    """인수인별 확정 인수대가 [[증권사, 원]]: 대표주관사 표기와 같은 이름으로 맞춥니다."""
+    out = []
+    for n, amt in rows or []:
+        n = re.sub(r"\s*(?:㈜|\(주\)|주식회사)\s*", "", str(n or "")).strip()
+        n = {"유진투자증권": "유진증권", "유비에스증권리미티드 서울지점": "UBS", "제이피모간증권회사": "JP모건",
+             "모간스탠리인터내셔날증권회사 서울지점": "모건스탠리"}.get(n, n)
+        out.append([UW_DISPLAY.get(n, n), amt])
+    return out or None
+
+
 def uw_display(s):
     if not s:
         return s
@@ -362,6 +373,7 @@ def _struct_view(conn, deals: list) -> None:
         d["fee"] = {
             "base_rate": fee.get("base_rate"), "incentive_text": (fee.get("incentive_text") or "")[:180] or None, "incentive_rate": fee.get("incentive_rate"),
             "incentive_cond": fee.get("incentive_cond"), "total_consideration": fee.get("total_consideration"),
+            "by": fee_by(fee.get("by")) if eff is not None else None,
             "effective_rate": eff, "basis": "final" if eff is not None else "base",
             "src": src.get("fixed") if eff is not None else src.get("full"),
         }

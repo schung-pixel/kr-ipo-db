@@ -405,6 +405,14 @@ async def run(widths, dark_widths, report):
                             except Exception: report[("js-error", "%s 기간 %s 버튼을 누를 수 없음" % (name, q))].add(where(name))
                     if name in ("통계", "바이오"): await mtabs(name)
                     if name == "통계": await views(name, ["data-dv", "data-vv", "data-uv", "data-bk", "data-fb", "data-ftk", "data-act"])
+                    if name == "통계":   # 수수료율 비교: 업종을 고르고 주관사 줄을 펼친 상태
+                        try:
+                            await pg.evaluate("""() => { const q = (s) => document.querySelector(s); q('[data-fb="uw"]').click(); q('[data-ftk="tech"]').click();
+                              const s = q('#s-feesc'); s.value = '신약·바이오'; s.dispatchEvent(new Event('change', { bubbles: true })); }""")
+                            await pg.wait_for_timeout(300); await pg.evaluate("() => document.querySelectorAll('tr[data-fee]').forEach((t) => t.click())")
+                            if not await pg.locator("tr.fxd .fxi").count(): raise ValueError
+                            await check("통계 수수료율 딜 목록")
+                        except Exception: report[("js-error", "통계 수수료율 딜 목록이 펼쳐지지 않음")].add(where(name))
                     if name == "바이오":
                         await views(name, ["data-brv", "data-bcv", "data-bvv"])
                         for q in ["3", "all", "10"]:

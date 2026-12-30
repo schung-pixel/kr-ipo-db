@@ -405,16 +405,17 @@ def extract_fee(full: str, fixed: str | None = None) -> dict:
         elif re.search(r"지급할\s*수\s*있|범위\s*내|이내에서|이하의\s*범위", inc_text):
             inc_cond = "재량"
         break
-    total = uw_amt = None
+    total = uw_amt = by = None
     if fixed:
         rows = underwriting_table(fixed, last=True)
         if rows and all(r["consideration"] is not None for r in rows):
             total = sum(r["consideration"] for r in rows)
             uw_amt = sum(r["amount"] or 0 for r in rows) or None
+            by = [[r["name"], r["consideration"]] for r in rows]   # 인수인별 확정 인수대가(합계는 total)
     rows0 = underwriting_table(src, last=True)
     base_total = sum(r["consideration"] or 0 for r in rows0) if rows0 else None
     return {"base_rate": base, "incentive_text": inc_text, "incentive_rate": inc_rate, "incentive_cond": inc_cond,
-            "total_consideration": total, "uw_amount": uw_amt, "base_consideration": base_total or None}
+            "total_consideration": total, "by": by, "uw_amount": uw_amt, "base_consideration": base_total or None}
 
 
 def effective_rate(fee: dict, offer_total: int | None, mand_amt: int | None, cont_amt: int | None) -> float | None:
