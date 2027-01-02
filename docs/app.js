@@ -82,7 +82,7 @@
   var state = Object.assign({}, DEFAULTS, { sYear: "", sPeriod: "5y", sUnit: "year", sWin: null, metric: "count", league: "count", fSeg: "all", fKey: "inst_demand_ratio", listScroll: 0, lSeg: "pre", sF: [], sTab: "ov", bKey: "inst", vBy: "method", uView: "perf" });
   try {
     var saved = JSON.parse(localStorage.getItem("ipo-db-view") || "null");
-    if (saved) ["status", "spac", "year", "board", "sector", "focus", "cond", "amend", "sortKey", "sortDir", "sPeriod", "sUnit", "sWin", "metric", "league", "fSeg", "fKey", "lSeg", "sF", "sTab", "bKey", "vBy", "uView", "dView", "acTag", "vView", "feeBy", "feeTk", "feeSc"].forEach(function (k) {
+    if (saved) ["status", "spac", "year", "board", "sector", "focus", "cond", "amend", "sortKey", "sortDir", "sPeriod", "sUnit", "sWin", "metric", "league", "fSeg", "fKey", "lSeg", "sF", "sTab", "bKey", "vBy", "uView", "dView", "acTag", "vView", "feeBy", "shSec", "feeTk", "feeSc"].forEach(function (k) {
       if (k in saved) state[k] = saved[k];
     });
     if (saved && !saved.r5) { state.sPeriod = "5y"; state.sWin = null; state.sUnit = "year"; }   // 통계 개편(5번): 기본 기간을 최근 5년으로
@@ -90,7 +90,7 @@
   function persist() {
     try {
       var o = {};
-      ["status", "cand", "spac", "year", "board", "sector", "focus", "cond", "amend", "sortKey", "sortDir", "sPeriod", "sUnit", "sWin", "metric", "league", "fSeg", "fKey", "lSeg", "sF", "sTab", "bKey", "vBy", "uView", "dView", "acTag", "vView", "feeBy", "feeTk", "feeSc"].forEach(function (k) { o[k] = state[k]; });
+      ["status", "cand", "spac", "year", "board", "sector", "focus", "cond", "amend", "sortKey", "sortDir", "sPeriod", "sUnit", "sWin", "metric", "league", "fSeg", "fKey", "lSeg", "sF", "sTab", "bKey", "vBy", "uView", "dView", "acTag", "vView", "feeBy", "shSec", "feeTk", "feeSc"].forEach(function (k) { o[k] = state[k]; });
       o.r5 = 1;
       localStorage.setItem("ipo-db-view", JSON.stringify(o));
     } catch (e) { /* 무시 */ }
@@ -1147,15 +1147,15 @@
   }
   // ---- 통계·바이오 한 페이지 나열(2026-12-10): 카드는 중요도 순으로 세로(PC는 왼쪽 번호 목차 + 2열 대시보드), 목록 순서와 같음
   var STAT_ORDER = [["st-score", "핵심 지표"], ["st-trend", "연도별 상장 추이"], ["st-demand", "수요예측 결과 추이"], ["st-val", "공모가 산정 근거"], ["st-after", "상장 후 성과"],
-    ["st-tech", "기술특례 분석"], ["st-uw", "주관사"], ["st-sched", "심사와 공모 일정"], ["st-sector", "업종별 현황"], ["st-bucket", "구간별 상장일 성과"],
+    ["st-tech", "기술특례 분석"], ["st-uw", "주관사"], ["st-sched", "심사와 공모 일정"], ["st-sector", "업종별 현황"], ["st-share", "코스닥 섹터별 비중"], ["st-bucket", "구간별 상장일 성과"],
     ["st-float", "상장일 유통물량"], ["st-cond", "공모구조 조건 비율"], ["st-feedist", "수수료율 비교"], ["st-amend", "정정 영역과 항목"]];
-  var STAT_WIDE = { "st-score": 1, "st-trend": 1, "st-demand": 1, "st-val": 1, "st-after": 1, "st-tech": 1, "st-uw": 1, "st-sched": 1 };   // 나머지 6개는 두 개씩 짝(빈칸 없게)   // PC 2열에서 두 칸을 다 쓰는 카드(가로 그래프, 넓은 표)
+  var STAT_WIDE = { "st-score": 1, "st-trend": 1, "st-demand": 1, "st-val": 1, "st-after": 1, "st-tech": 1, "st-uw": 1, "st-sched": 1, "st-share": 1 };   // 나머지 6개는 두 개씩 짝(빈칸 없게)   // PC 2열에서 두 칸을 다 쓰는 카드(가로 그래프, 넓은 표)
   var BIO_ORDER = [["bio-score", "핵심 지표"], ["bio-share", "코스닥 중 바이오 비중"], ["bio-res", "예심 결과와 심사기간"], ["bio-val", "밸류에이션"], ["bio-los", "상장 당시 개발단계와 기술이전"],
     ["bio-grade", "기술평가 등급별 성과"], ["bio-cond", "청구 시점 조건과 통과율"], ["bio-list", "기술특례 신약개발사 명단"], ["bio-fails", "철회·미승인 명단"]];
   var BIO_WIDE = { "bio-score": 1, "bio-share": 1, "bio-res": 1, "bio-grade": 1, "bio-cond": 1, "bio-list": 1, "bio-fails": 1 };   // 밸류에이션과 개발단계만 짝
   // 넓은 PC(2026-12-25 세 줄 배치): 나란한 카드는 윗선과 아랫선을 맞춤. 배열 안의 배열은 한 칸에 위아래로 쌓음, 「*」는 두 칸
-  var STAT_ROWS = { 3: [["st-trend", "st-demand", "st-val"], ["st-after", "st-tech", "st-uw"], ["st-sector", ["st-bucket", "st-feedist"], "st-cond"], ["st-sched"], ["st-float", "st-amend*"]],
-    2: [["st-trend", "st-demand"], ["st-val", "st-bucket"], ["st-after", "st-tech"], ["st-uw", "st-sector"], ["st-cond", "st-float"], [["st-sched", "st-feedist"], "st-amend"]] };
+  var STAT_ROWS = { 3: [["st-trend", "st-demand", "st-val"], ["st-after", "st-tech", "st-uw"], ["st-sector", "st-share", ["st-bucket", "st-feedist"]], ["st-sched"], ["st-float", "st-cond", "st-amend"]],
+    2: [["st-trend", "st-demand"], ["st-val", "st-bucket"], ["st-after", "st-tech"], ["st-uw", "st-sector"], ["st-share", ["st-cond", "st-float"]], [["st-sched", "st-feedist"], "st-amend"]] };
   var BIO_ROWS = { 3: [["bio-share", "bio-res", "bio-val"], ["bio-los", "bio-grade", "bio-cond"], ["bio-list", "bio-fails"]],
     2: [["bio-share", "bio-res"], ["bio-val", "bio-los"], ["bio-grade", "bio-cond"], ["bio-list", "bio-fails"]] };
   function deskCols() { var w = app.clientWidth; return !mqSideW.matches ? 0 : w >= 1480 ? 3 : w >= 1150 ? 2 : 0; }   // 0: 이전 배치
@@ -3547,7 +3547,7 @@
         '<p class="snote">기준: 상장일. 업종을 누르면 그 업종으로 표본을 좁힙니다. 종가는 공모가 대비 상장일 종가 수익률 중앙값입니다. 5건 미만은 비우고 5~9건은 흐리게 표시합니다.</p>'
         : '<div class="empty">선택한 조건에 상장 건이 없습니다.</div>') + "</div></section>";
     var acp = acPanels(wf, wt, unit);
-    rest = '<div class="stack">' + sectorPanel + valPanel(deals) +
+    rest = '<div class="stack">' + sectorPanel + shPanel(wf, wt) + valPanel(deals) +
       afterPanel(byK, keys, labels, unit, W, H) + bucketPanel(deals) + uwPanel(deals, wf, wt) + schedPanel(wf, wt, W, H) + acp.amend + techPanel + floatPanel(deals, periodText, W, halfW, H) + acp.fee + "</div>";
     })();
     if (state.sTab === "fl") state.sTab = "ac";
@@ -3650,6 +3650,7 @@
     app.querySelectorAll("[data-dv]").forEach(function (b) { b.addEventListener("click", function () { state.dView = b.dataset.dv; persist(); renderStats(); }); });
     app.querySelectorAll("[data-vv]").forEach(function (b) { b.addEventListener("click", function () { state.vView = b.dataset.vv; persist(); renderStats(); }); });
     app.querySelectorAll("[data-fb]").forEach(function (b) { b.addEventListener("click", function () { state.feeBy = b.dataset.fb; persist(); renderStats(); }); });
+    shBind(onAct);
     var fsc = document.getElementById("s-feesc");
     if (fsc) fsc.addEventListener("change", function () { state.feeSc = fsc.value; persist(); renderStats(); });
     app.querySelectorAll("tr[data-fee]").forEach(function (tr) {
@@ -4819,6 +4820,85 @@
       [o, T].forEach(function (x) { x.n++; x.a += d.offer_amount; x.f += f || 0; if (f == null) x.miss++; if (b) { x.bn++; x.ba += d.offer_amount; x.bf += f || 0; } });
     });
     return { rows: Object.keys(by).sort().map(function (k) { return by[k]; }), T: T };
+  }
+  // 통계 「코스닥 섹터별 비중」(2027-01-02): 8개 섹터. feeSec의 「제조·소부장」을 주요 제품으로 더 나눔(바이오 세 업종은 하나로)
+  var SH_SECS = ["바이오·의료기기", "반도체·디스플레이", "이차전지·에너지", "기계·로봇·소재", "모빌리티·우주·방산", "IT·SW", "소비재·콘텐츠", "금융·서비스"];
+  var SH_FIX = { "(주)동원파츠": "반도체·디스플레이", "멜콘 주식회사": "반도체·디스플레이", "테라뷰홀딩스": "반도체·디스플레이", "(주)도우인시스": "반도체·디스플레이", "에이치엔에스하이텍(주)": "반도체·디스플레이", "워트 주식회사": "반도체·디스플레이", "(주)아이엠티": "반도체·디스플레이", "(주)티에프이": "반도체·디스플레이", "주식회사 에이치피에스피": "반도체·디스플레이", "레이저쎌 주식회사": "반도체·디스플레이", "미래반도체(주)": "반도체·디스플레이", "오픈엣지테크놀로지 주식회사": "반도체·디스플레이", "코칩(주)": "이차전지·에너지", "엘에스머트리얼즈 주식회사": "이차전지·에너지", "(주)피아이이": "이차전지·에너지", "(주)새빗켐": "이차전지·에너지", "성일하이텍 주식회사": "이차전지·에너지", "(주)제이오": "이차전지·에너지", "(주)알멕": "이차전지·에너지", "(주)위너스일렉": "기계·로봇·소재", "(주)에이치티로보틱스": "기계·로봇·소재", "(주)옵토닉스": "모빌리티·우주·방산", "(주)그린광학": "모빌리티·우주·방산", "에스엔시스(주)": "모빌리티·우주·방산", "주식회사 퓨런티어": "모빌리티·우주·방산", "모티브링크(주)": "모빌리티·우주·방산", "주식회사 이지트로닉스": "모빌리티·우주·방산", "(주)진코스텍": "소비재·콘텐츠", "(주)폴레드": "소비재·콘텐츠", "(주)지에프씨생명과학": "소비재·콘텐츠", "(주)에이에스텍": "소비재·콘텐츠", "(주)이노진": "소비재·콘텐츠", "주식회사 큐에이드": "소비재·콘텐츠" };
+  function shSec(d) {
+    if (SH_FIX[d.corp_name]) return SH_FIX[d.corp_name];
+    var k = feeSec(d), s = d.sector || "", t = (d.company && d.company.products) || "";
+    if (BSH_SECS.indexOf(k) >= 0) return SH_SECS[0];
+    if (k === "IT·SW" || k === "소비재·콘텐츠") return k;
+    if (/화장품|뷰티/.test(t)) return "소비재·콘텐츠";
+    if (/[이2]차전지|배터리|수소|태양광|신재생|연료전지|발전소|발전공사|전기차 ?충전|탄소배출권|\bESS\b/.test(t)) return "이차전지·에너지";
+    if (s === "반도체" || /반도체|디스플레이|OLED|웨이퍼|노광|팹리스|[Ss]emicon/.test(t)) return "반도체·디스플레이";
+    if (k === "우주·모빌리티" || /위성|항공|방산|방위|군용|발사체|자동차|전기차|차량|모빌리티|선박|조선|잠수함/.test(t)) return "모빌리티·우주·방산";
+    if (k === "금융·서비스") return k;
+    return "기계·로봇·소재";
+  }
+  var SH_BAR = 46, shAll = null, shWin = null;
+  function shColor(k) { return "var(--sec" + (SH_SECS.indexOf(k) + 1) + ")"; }
+  function shSel() { return SH_SECS.indexOf(state.shSec) >= 0 ? state.shSec : SH_SECS[0]; }
+  function shSum(ok) {
+    var o = { n: 0, a: 0, f: 0, miss: 0, s: {} };
+    SH_SECS.forEach(function (k) { o.s[k] = { n: 0, a: 0, f: 0 }; });
+    data.deals.forEach(function (d) {
+      var dt = listDate(d);
+      if (d.market !== "KOSDAQ" || !dt || +dt.slice(0, 4) < BSH_Y0 || dt > asOf() || isSpac(d) || !candOk(d, "ipo") || !d.offer_amount || !boardOk(d, state.board) || !ok(dt)) return;
+      var f = feeTotal(d), z = o.s[shSec(d)];
+      if (f == null) o.miss++;
+      o.n++; o.a += d.offer_amount; o.f += f || 0; z.n++; z.a += d.offer_amount; z.f += f || 0;
+    });
+    return o;
+  }
+  function shP(o, k, m) { return o[m] ? o.s[k][m] / o[m] * 100 : 0; }
+  function shDonut(o, ks, m, sel, cap) {
+    var a0 = -Math.PI / 2, out = "", P = function (r, a) { return (r * Math.cos(a)).toFixed(2) + " " + (r * Math.sin(a)).toFixed(2); };
+    ks.forEach(function (k) {
+      var q = Math.min(shP(o, k, m) / 100, .9999), a1 = a0 + q * 2 * Math.PI, on = k === sel, ro = on ? 50 : 47, ri = on ? 30 : 32, lg = q > .5 ? 1 : 0;
+      if (!q) return;
+      out += '<path data-shk="' + esc(k) + '" d="M' + P(ro, a0) + "A" + ro + " " + ro + " 0 " + lg + " 1 " + P(ro, a1) + "L" + P(ri, a1) + "A" + ri + " " + ri + " 0 " + lg + " 0 " + P(ri, a0) + 'Z" style="fill:' + shColor(k) + '"><title>' + esc(k) + " " + f1(shP(o, k, m), "%") + "</title></path>";
+      a0 = a1;
+    });
+    return '<div class="dn"><svg viewBox="-51 -51 102 102" role="img" aria-label="' + cap + " 섹터 구성. " + esc(ks.map(function (k) { return k + " " + f1(shP(o, k, m), "%"); }).join(", ")) + '">' + out + "</svg><div><small>" + cap + "</small><b>" + f1(shP(o, sel, m), "%") + "</b></div></div>";
+  }
+  function shDonuts(ks, sel) { return shDonut(shWin, ks, "a", sel, "공모 규모") + shDonut(shWin, ks, "f", sel, "인수 수수료"); }
+  function shYears(sel) {
+    var mx = Math.max.apply(null, [1].concat(shAll.map(function (o) { return Math.max(shP(o, sel, "a"), shP(o, sel, "f")); })));
+    var bar = function (o, m, what) {
+      return '<div class="shb ' + m + '"><i style="width:' + (shP(o, sel, m) / mx * SH_BAR).toFixed(1) + '%"></i><b><span class="sr">' + what + " 비중 </span>" + f1(shP(o, sel, m), "%") + "</b><small>" + bshE(o.s[sel][m]) + " / " + bshE(o[m]) + "억</small></div>";
+    };
+    return '<div class="yh"><h3>' + esc(sel) + ' 연도별 비중</h3><div class="legend"><span><i class="k-a"></i>공모 규모</span><span><i class="k-f"></i>인수 수수료</span></div></div><div class="shl">' + shAll.map(function (o) {
+      return '<div class="shy"><span>' + o.y + "</span><div>" + bar(o, "a", "공모 규모") + bar(o, "f", "인수 수수료") + "</div></div>";
+    }).join("") + "</div>";
+  }
+  function shKeys() { return SH_SECS.slice().sort(function (a, b) { return shWin.s[b].a - shWin.s[a].a; }); }
+  function shPanel(wf, wt) {
+    var head = '<section class="panel sg g-ov" id="st-share"><header><div><h2>코스닥 섹터별 비중</h2><p class="psub">기준: 상장일, 코스닥, 스팩 제외. 도넛과 표는 화면에서 고른 기간, 아래 막대는 기간과 관계없이 2022년부터 연도별 비중. 섹터를 누르면 막대가 그 섹터로 바뀌며, 오른쪽 금액은 그 섹터 / 코스닥 전체</p></div></header><div class="pbody">';
+    shWin = shSum(function (dt) { var m = mIdx(dt.slice(0, 7)); return m >= wf && m <= wt; });
+    shAll = [];
+    for (var y = BSH_Y0; y <= +asOf().slice(0, 4); y++) { var o = shSum(function (dt) { return +dt.slice(0, 4) === y; }); o.y = y; if (o.n) shAll.push(o); }
+    var miss = shAll.reduce(function (a, o) { return a + o.miss; }, 0);
+    var note = '<p class="snote">공모 규모는 확정 공모가 × 공모주식수, 인수 수수료는 확정 증권신고서(또는 투자설명서)의 총 인수대가입니다. 확정 이후 재량으로 지급한 성과수수료는 들어 있지 않습니다. 수수료를 모두 확인한 2022년부터 집계합니다. 섹터는 주요 제품으로 나눈 것이라 「업종별 현황」과 「수수료율 비교」의 업종과 다르며, 시장 선택은 따르지만 업종·주관사 등 세부 조건은 적용하지 않습니다.' + (miss ? " 수수료를 아직 확인하지 못한 " + miss + "건은 수수료 합계에서 빠졌습니다." : "") + "</p></div></section>";
+    if (!shWin.n) return head + '<div class="empty">' + (state.board === "KOSPI" ? "코스닥 상장 건만 집계합니다. 시장 선택을 바꿔 주십시오." : "고른 기간에 표시할 상장 건이 없습니다. 2022년 이후 상장 건만 집계합니다.") + "</div>" + note;
+    var ks = shKeys(), sel = shSel();
+    return head + '<div class="shx" style="--c:' + shColor(sel) + '"><div><div class="dc">' + shDonuts(ks, sel) + '</div><table class="mini sect sht"><thead><tr><th>섹터</th><th class="num">건수</th><th class="num">공모</th><th class="num">수수료</th></tr></thead><tbody>' + ks.map(function (k) {
+      return '<tr class="go' + (k === sel ? " on" : "") + '" tabindex="0" aria-current="' + (k === sel) + '" data-shk="' + esc(k) + '"><td><i style="background:' + shColor(k) + '"></i>' + esc(k) + '</td><td class="num">' + shWin.s[k].n + '</td><td class="num">' + f1(shP(shWin, k, "a"), "%") + '</td><td class="num">' + f1(shP(shWin, k, "f"), "%") + "</td></tr>";
+    }).join("") + '</tbody></table></div><div class="yw">' + shYears(sel) + "</div></div>" + note;
+  }
+  function shBind(onAct) {
+    var box = app.querySelector("#st-share .shx");
+    if (!box) return;
+    var pick = function (k) {
+      if (k === shSel()) return;
+      state.shSec = k; persist();
+      box.style.setProperty("--c", shColor(k));
+      box.querySelectorAll("tr[data-shk]").forEach(function (tr) { var on = tr.dataset.shk === k; tr.classList.toggle("on", on); tr.setAttribute("aria-current", on); });
+      box.querySelector(".dc").innerHTML = shDonuts(shKeys(), k);
+      box.querySelector(".yw").innerHTML = shYears(k);
+    };
+    box.querySelectorAll("tr[data-shk]").forEach(function (tr) { onAct(tr, function () { pick(tr.dataset.shk); }); });
+    box.querySelector(".dc").addEventListener("click", function (e) { var t = e.target.closest("[data-shk]"); if (t) pick(t.getAttribute("data-shk")); });
   }
   function bshE(v) { return int(Math.round(v / 1e8)); }   // 같은 칸의 자릿수를 맞추려고 100억 미만도 정수로
   function bioSharePanel() {

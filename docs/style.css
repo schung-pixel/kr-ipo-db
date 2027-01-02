@@ -2992,3 +2992,33 @@ table.mini.feex tr.fxd > td { padding: 0 0 8px; white-space: normal; text-align:
 .shb b { font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .shb small { margin-left: auto; color: var(--muted); font-size: 11.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .mrow .shl { flex: 1 0 auto; } .mrow .shy { flex: 1 0 auto; }
+
+/* ---- 통계 「코스닥 섹터별 비중」(2027-01-02, 시안 「도넛 두 개와 연도 막대」): 섹터 색은 순위가 바뀌어도 그대로. 연도 막대는 고른 섹터 색(공모)과 같은 색 옅게(수수료) */
+:root { --sec1: #005BAC; --sec2: #00b894; --sec3: #f47230; --sec4: #ee7fac; --sec5: #6a4ce2; --sec6: #f2a600; --sec7: #008a17; --sec8: #9AA3AF; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sec1: #338ced; --sec2: #00a888; --sec3: #e76624; --sec4: #e24d8b; --sec5: #9887ef; --sec6: #d28e05; --sec7: #0aac23; --sec8: #7C8896; } }
+:root[data-theme="dark"] { --sec1: #338ced; --sec2: #00a888; --sec3: #e76624; --sec4: #e24d8b; --sec5: #9887ef; --sec6: #d28e05; --sec7: #0aac23; --sec8: #7C8896; }
+.shx { display: flex; flex-wrap: wrap; gap: 16px 32px; }
+.shx > div { flex: 1 1 320px; min-width: 0; }
+.shx .dc { display: flex; justify-content: space-evenly; gap: 16px; padding-bottom: 12px; }
+.dn { position: relative; flex: 0 1 148px; aspect-ratio: 1; }
+.dn svg { display: block; width: 100%; height: 100%; }
+.dn path { stroke: var(--surface); stroke-width: 1.2; cursor: pointer; }
+.dn > div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+.dn small { font-size: 11.5px; line-height: 16px; color: var(--muted); }
+.dn b { font-size: 18px; line-height: 24px; font-variant-numeric: tabular-nums; }
+table.mini.sht td:first-child { white-space: nowrap; }
+table.mini.sht td:first-child i { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 3px; }
+table.mini.sect.sht tr.on td { background: var(--accent-soft); font-weight: 600; }
+.yh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+.yh h3 { margin: 0; font-size: 13px; line-height: 24px; font-weight: 600; }
+.yh .legend { margin: 0; }
+.shx .k-a, .shx .shb i { background: var(--c); }
+.shx .k-f { background: var(--c); opacity: .4; }
+.shx .shb.f i { opacity: .4; }
+table.mini.sect.sht tr.on td:first-child { box-shadow: -8px 0 0 var(--accent-soft); }
+table.mini.sect.sht tr.on td:last-child { box-shadow: 8px 0 0 var(--accent-soft); }
+/* 넓은 PC에서 옆 칸이 더 길면 연도 막대와 업종 표의 줄 간격을 늘려 아래 빈칸을 없앰 */
+.mrow .shx { flex: 1 0 auto; flex-flow: column; }
+.mrow .shx > div { flex: 0 0 auto; }
+.mrow .shx > .yw { flex: 1 0 auto; display: flex; flex-direction: column; }
+.c3 .mrow #st-sector .scroll > table { height: 100%; }
