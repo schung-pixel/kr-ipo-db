@@ -3022,3 +3022,17 @@ table.mini.sect.sht tr.on td:last-child { box-shadow: 8px 0 0 var(--accent-soft)
 .mrow .shx > div { flex: 0 0 auto; }
 .mrow .shx > .yw { flex: 1 0 auto; display: flex; flex-direction: column; }
 .c3 .mrow #st-sector .scroll > table { height: 100%; }
+
+/* ---- 바이오 「주관사별 바이오 점유율」(2027-01-02, 시안 「도넛 두 개와 순위표」): 도넛 모양은 통계 「코스닥 섹터별 비중」과 같음 */
+.bul { margin: -4px 0 4px; text-align: center; font-size: 11.5px; line-height: 16px; color: var(--muted); }
+.bul b { color: var(--ink); font-weight: 600; }
+table.mini.bux th, table.mini.bux td { padding-left: 4px; padding-right: 4px; }
+table.mini.bux td b { font-weight: 600; }
+table.mini.bux tr.focus td:first-child { color: var(--focus); font-weight: 700; }
+table.mini.bux tr.fxd > td { padding: 8px 0; white-space: normal; text-align: left; }
+.mgrp:not(.open) table.bux tr.xtra:not(.on) { display: none; }
+@media (max-width: 719px) {
+  table.mini.bux { font-size: 12px; }
+  table.mini.bux th, table.mini.bux td { padding-left: 4px; padding-right: 0; }
+  table.mini.sht.bux td:first-child i { margin-right: 4px; }
+}

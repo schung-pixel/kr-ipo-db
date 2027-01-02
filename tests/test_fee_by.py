@@ -23,10 +23,11 @@ class FeeByTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             p = os.path.join(td, "f.json")
             with open(p, "w", encoding="utf-8") as f:
-                json.dump({"deals": {"a": [100, "r1"], "b": [200, "r2"]}}, f)
-            ds = [{"deal_id": "a", "fee": None}, {"deal_id": "b", "fee": {"basis": "final"}}, {"deal_id": "c", "fee": None}]
+                json.dump({"deals": {"a": [100, "r1"], "b": [200, "r2"], "d": [300, "r3", [["케이비증권", 200], ["삼성증권㈜", 100]]]}}, f)
+            ds = [{"deal_id": "a", "fee": None}, {"deal_id": "b", "fee": {"basis": "final"}}, {"deal_id": "c", "fee": None}, {"deal_id": "d", "fee": None}]
             webexport.attach_fee_total(ds, p)
-        self.assertEqual([d.get("fee_total") for d in ds], [{"amt": 100, "src": "r1"}, None, None])
+        self.assertEqual([d.get("fee_total") for d in ds], [{"amt": 100, "src": "r1"}, None, None,
+                         {"amt": 300, "src": "r3", "by": [["KB증권", 200], ["삼성증권", 100]]}])
 
     def test_fixed_prospectus(self):
         import sqlite3

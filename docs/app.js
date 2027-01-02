@@ -1150,14 +1150,14 @@
     ["st-tech", "기술특례 분석"], ["st-uw", "주관사"], ["st-sched", "심사와 공모 일정"], ["st-sector", "업종별 현황"], ["st-share", "코스닥 섹터별 비중"], ["st-bucket", "구간별 상장일 성과"],
     ["st-float", "상장일 유통물량"], ["st-cond", "공모구조 조건 비율"], ["st-feedist", "수수료율 비교"], ["st-amend", "정정 영역과 항목"]];
   var STAT_WIDE = { "st-score": 1, "st-trend": 1, "st-demand": 1, "st-val": 1, "st-after": 1, "st-tech": 1, "st-uw": 1, "st-sched": 1, "st-share": 1 };   // 나머지 6개는 두 개씩 짝(빈칸 없게)   // PC 2열에서 두 칸을 다 쓰는 카드(가로 그래프, 넓은 표)
-  var BIO_ORDER = [["bio-score", "핵심 지표"], ["bio-share", "코스닥 중 바이오 비중"], ["bio-res", "예심 결과와 심사기간"], ["bio-val", "밸류에이션"], ["bio-los", "상장 당시 개발단계와 기술이전"],
+  var BIO_ORDER = [["bio-score", "핵심 지표"], ["bio-share", "코스닥 중 바이오 비중"], ["bio-uw", "주관사별 바이오 점유율"], ["bio-res", "예심 결과와 심사기간"], ["bio-val", "밸류에이션"], ["bio-los", "상장 당시 개발단계와 기술이전"],
     ["bio-grade", "기술평가 등급별 성과"], ["bio-cond", "청구 시점 조건과 통과율"], ["bio-list", "기술특례 신약개발사 명단"], ["bio-fails", "철회·미승인 명단"]];
-  var BIO_WIDE = { "bio-score": 1, "bio-share": 1, "bio-res": 1, "bio-grade": 1, "bio-cond": 1, "bio-list": 1, "bio-fails": 1 };   // 밸류에이션과 개발단계만 짝
+  var BIO_WIDE = { "bio-score": 1, "bio-share": 1, "bio-uw": 1, "bio-res": 1, "bio-grade": 1, "bio-cond": 1, "bio-list": 1, "bio-fails": 1 };   // 밸류에이션과 개발단계만 짝
   // 넓은 PC(2026-12-25 세 줄 배치): 나란한 카드는 윗선과 아랫선을 맞춤. 배열 안의 배열은 한 칸에 위아래로 쌓음, 「*」는 두 칸
   var STAT_ROWS = { 3: [["st-trend", "st-demand", "st-val"], ["st-after", "st-tech", "st-uw"], ["st-sector", "st-share", ["st-bucket", "st-feedist"]], ["st-sched"], ["st-float", "st-cond", "st-amend"]],
     2: [["st-trend", "st-demand"], ["st-val", "st-bucket"], ["st-after", "st-tech"], ["st-uw", "st-sector"], ["st-share", ["st-cond", "st-float"]], [["st-sched", "st-feedist"], "st-amend"]] };
-  var BIO_ROWS = { 3: [["bio-share", "bio-res", "bio-val"], ["bio-los", "bio-grade", "bio-cond"], ["bio-list", "bio-fails"]],
-    2: [["bio-share", "bio-res"], ["bio-val", "bio-los"], ["bio-grade", "bio-cond"], ["bio-list", "bio-fails"]] };
+  var BIO_ROWS = { 3: [["bio-share", "bio-uw", "bio-res"], ["bio-val", "bio-los", "bio-grade"], ["bio-cond", "bio-list*"], ["bio-fails"]],
+    2: [["bio-share", "bio-uw"], ["bio-res", "bio-val"], ["bio-los", "bio-grade"], ["bio-cond", "bio-fails"], ["bio-list"]] };
   function deskCols() { var w = app.clientWidth; return !mqSideW.matches ? 0 : w >= 1480 ? 3 : w >= 1150 ? 2 : 0; }   // 0: 이전 배치
   function deskColW(c) { return Math.floor((app.clientWidth - 16 * (c - 1)) / c) - 38; }   // 한 칸 카드 안 그래프 폭
   var curCard = null;
@@ -3302,7 +3302,7 @@
         : '<div class="empty">선택한 조건에 수수료를 확인한 딜이 없습니다.</div>') +
       '<p class="snote">실효요율 = 확정본 총 인수대가 ÷ (확정 공모총액 + 상장규정 의무취득금액 + 인수업무규정 조건부취득금액). 기본은 성과수수료를 뺀 기본수수료율입니다. ' + scope + " 중앙값은 5건 미만이면 비우고 10건 미만이면 흐리게 표시합니다." +
         (cut ? " 5건 미만인 " + cut + "개 항목은 표에서 뺐으며, " + (canS ? "업종을 고르면 모두 나옵니다." : "딜은 다른 보기에서 확인할 수 있습니다.") : "") +
-        (uwv ? " 받은 금액은 확정 증권신고서의 인수인별 인수대가 합계로, 공동 주관이면 해당 주관사 몫만 셉니다(「전체」는 딜 전체 금액). 인수회사로만 참여한 딜과 확정 이후 재량으로 받은 성과수수료는 들어 있지 않습니다. 건수와 요율은 공동 대표주관이면 각 주관사에 모두 셉니다." : by === "size" ? " 공모규모는 확정 공모총액입니다." : "") +
+        (uwv ? " 받은 금액은 확정 증권신고서의 인수인별 인수대가 합계로, 공동 주관이면 해당 주관사 몫만 셉니다(「전체」는 딜 전체 금액). 인수회사로만 참여한 딜은 들어 있지 않습니다. 확정 인수대가에 반영된 성과수수료는 들어 있고, 확정 이후 회사가 재량으로 더 지급한 금액은 신고서에 없어 빠집니다. 건수와 요율은 공동 대표주관이면 각 주관사에 모두 셉니다." : by === "size" ? " 공모규모는 확정 공모총액입니다." : "") +
         " 업종은 주요 제품과 업종코드로 다시 나눈 것이라 「업종별 현황」의 분류와 다릅니다.</p></div></section>";
   }
   function acPanels(wf, wt, unit) {
@@ -4852,15 +4852,19 @@
     return o;
   }
   function shP(o, k, m) { return o[m] ? o.s[k][m] / o[m] * 100 : 0; }
-  function shDonut(o, ks, m, sel, cap) {
+  // 도넛 하나: parts [{k: 이름, q: 비율 0~1, c: 색, on: 고른 조각}], 가운데에 cap과 mid
+  function donutHtml(parts, cap, mid, what) {
     var a0 = -Math.PI / 2, out = "", P = function (r, a) { return (r * Math.cos(a)).toFixed(2) + " " + (r * Math.sin(a)).toFixed(2); };
-    ks.forEach(function (k) {
-      var q = Math.min(shP(o, k, m) / 100, .9999), a1 = a0 + q * 2 * Math.PI, on = k === sel, ro = on ? 50 : 47, ri = on ? 30 : 32, lg = q > .5 ? 1 : 0;
+    parts.forEach(function (x) {
+      var q = Math.min(x.q, .9999), a1 = a0 + q * 2 * Math.PI, ro = x.on ? 50 : 47, ri = x.on ? 30 : 32, lg = q > .5 ? 1 : 0;
       if (!q) return;
-      out += '<path data-shk="' + esc(k) + '" d="M' + P(ro, a0) + "A" + ro + " " + ro + " 0 " + lg + " 1 " + P(ro, a1) + "L" + P(ri, a1) + "A" + ri + " " + ri + " 0 " + lg + " 0 " + P(ri, a0) + 'Z" style="fill:' + shColor(k) + '"><title>' + esc(k) + " " + f1(shP(o, k, m), "%") + "</title></path>";
+      out += '<path data-shk="' + esc(x.k) + '" d="M' + P(ro, a0) + "A" + ro + " " + ro + " 0 " + lg + " 1 " + P(ro, a1) + "L" + P(ri, a1) + "A" + ri + " " + ri + " 0 " + lg + " 0 " + P(ri, a0) + 'Z" style="fill:' + x.c + '"><title>' + esc(x.k) + " " + f1(x.q * 100, "%") + "</title></path>";
       a0 = a1;
     });
-    return '<div class="dn"><svg viewBox="-51 -51 102 102" role="img" aria-label="' + cap + " 섹터 구성. " + esc(ks.map(function (k) { return k + " " + f1(shP(o, k, m), "%"); }).join(", ")) + '">' + out + "</svg><div><small>" + cap + "</small><b>" + f1(shP(o, sel, m), "%") + "</b></div></div>";
+    return '<div class="dn"><svg viewBox="-51 -51 102 102" role="img" aria-label="' + cap + " " + what + ". " + esc(parts.map(function (x) { return x.k + " " + f1(x.q * 100, "%"); }).join(", ")) + '">' + out + "</svg><div><small>" + cap + "</small><b>" + mid + "</b></div></div>";
+  }
+  function shDonut(o, ks, m, sel, cap) {
+    return donutHtml(ks.map(function (k) { return { k: k, q: shP(o, k, m) / 100, c: shColor(k), on: k === sel }; }), cap, f1(shP(o, sel, m), "%"), "섹터 구성");
   }
   function shDonuts(ks, sel) { return shDonut(shWin, ks, "a", sel, "공모 규모") + shDonut(shWin, ks, "f", sel, "인수 수수료"); }
   function shYears(sel) {
@@ -4879,7 +4883,7 @@
     shAll = [];
     for (var y = BSH_Y0; y <= +asOf().slice(0, 4); y++) { var o = shSum(function (dt) { return +dt.slice(0, 4) === y; }); o.y = y; if (o.n) shAll.push(o); }
     var miss = shAll.reduce(function (a, o) { return a + o.miss; }, 0);
-    var note = '<p class="snote">공모 규모는 확정 공모가 × 공모주식수, 인수 수수료는 확정 증권신고서(또는 투자설명서)의 총 인수대가입니다. 확정 이후 재량으로 지급한 성과수수료는 들어 있지 않습니다. 수수료를 모두 확인한 2022년부터 집계합니다. 섹터는 주요 제품으로 나눈 것이라 「업종별 현황」과 「수수료율 비교」의 업종과 다르며, 시장 선택은 따르지만 업종·주관사 등 세부 조건은 적용하지 않습니다.' + (miss ? " 수수료를 아직 확인하지 못한 " + miss + "건은 수수료 합계에서 빠졌습니다." : "") + "</p></div></section>";
+    var note = '<p class="snote">공모 규모는 확정 공모가 × 공모주식수, 인수 수수료는 확정 증권신고서(또는 투자설명서)의 총 인수대가입니다. 확정 인수대가에 반영된 성과수수료는 들어 있고, 확정 이후 회사가 재량으로 더 지급한 금액은 신고서에 없어 빠집니다. 수수료를 모두 확인한 2022년부터 집계합니다. 섹터는 주요 제품으로 나눈 것이라 「업종별 현황」과 「수수료율 비교」의 업종과 다르며, 시장 선택은 따르지만 업종·주관사 등 세부 조건은 적용하지 않습니다.' + (miss ? " 수수료를 아직 확인하지 못한 " + miss + "건은 수수료 합계에서 빠졌습니다." : "") + "</p></div></section>";
     if (!shWin.n) return head + '<div class="empty">' + (state.board === "KOSPI" ? "코스닥 상장 건만 집계합니다. 시장 선택을 바꿔 주십시오." : "고른 기간에 표시할 상장 건이 없습니다. 2022년 이후 상장 건만 집계합니다.") + "</div>" + note;
     var ks = shKeys(), sel = shSel();
     return head + '<div class="shx" style="--c:' + shColor(sel) + '"><div><div class="dc">' + shDonuts(ks, sel) + '</div><table class="mini sect sht"><thead><tr><th>섹터</th><th class="num">건수</th><th class="num">공모</th><th class="num">수수료</th></tr></thead><tbody>' + ks.map(function (k) {
@@ -4904,7 +4908,7 @@
   function bioSharePanel() {
     var D = bioShareData(bioLosRange()), T = D.T, p = function (x, y) { return y ? x / y * 100 : 0; };
     var head = '<section class="panel sg g-sh" id="bio-share"><header><div><h2>코스닥 중 바이오 비중</h2><p class="psub">기준: 상장 연도, 스팩 제외. 바이오는 신약·바이오, 의료기기, 진단·분석 업종의 합계. 오른쪽 금액은 바이오 / 코스닥 전체</p></div></header><div class="pbody">';
-    var note = '<p class="snote">공모 규모는 확정 공모가 × 공모주식수, 인수 수수료는 확정 증권신고서(또는 투자설명서)의 총 인수대가입니다. 확정 이후 재량으로 지급한 성과수수료는 들어 있지 않습니다. 수수료를 모두 확인한 2022년부터 표시하며, 기술특례 신약개발사만 다루는 다른 카드와 달리 일반상장과 의료기기·진단 회사도 포함합니다.' + (T.miss ? " 수수료를 아직 확인하지 못한 " + T.miss + "건은 수수료 합계에서 빠졌습니다." : "") + "</p></div></section>";
+    var note = '<p class="snote">공모 규모는 확정 공모가 × 공모주식수, 인수 수수료는 확정 증권신고서(또는 투자설명서)의 총 인수대가입니다. 확정 인수대가에 반영된 성과수수료는 들어 있고, 확정 이후 회사가 재량으로 더 지급한 금액은 신고서에 없어 빠집니다. 수수료를 모두 확인한 2022년부터 표시하며, 기술특례 신약개발사만 다루는 다른 카드와 달리 일반상장과 의료기기·진단 회사도 포함합니다.' + (T.miss ? " 수수료를 아직 확인하지 못한 " + T.miss + "건은 수수료 합계에서 빠졌습니다." : "") + "</p></div></section>";
     if (!T.n) return head + '<div class="empty">고른 기간에 표시할 상장 건이 없습니다. 2022년 이후 상장 건만 집계합니다.</div>' + note;
     var all = D.rows.concat(D.rows.length > 1 ? [T] : []);
     var mx = Math.max.apply(null, [1].concat(all.map(function (o) { return Math.max(p(o.ba, o.a), p(o.bf, o.f)); })));
@@ -4914,6 +4918,83 @@
     return head + '<div class="legend"><span><i class="k-a"></i>공모 규모 비중</span><span><i class="k-f"></i>인수 수수료 비중</span></div><div class="shl">' + all.map(function (o) {
       return '<div class="shy' + (o === T ? " tot" : "") + '"><span>' + o.y + "</span><div>" + bar("a", o.ba, o.a, "공모 규모") + bar("f", o.bf, o.f, "인수 수수료") + "</div></div>";
     }).join("") + "</div>" + note;
+  }
+
+  // 주관사별 바이오 점유율(2027-01-02): 공동 주관은 확정 증권신고서의 인수 수량과 인수대가로 나눔
+  var BU_COLOR = { "NH투자증권": 1, "미래에셋증권": 2, "한국투자증권": 3, "키움증권": 4, "삼성증권": 5, "KB증권": 6, "대신증권": 7 }, buNow = null;
+  function buColor(k) { return "var(--sec" + (BU_COLOR[k] || 8) + ")"; }
+  function uwParts(d) {   // [{k: 증권사, a: 인수분 공모액, f: 인수대가}]. 인수대가를 나눈 자료가 없으면 수량 비율로
+    var g = {}, l = [], tot = 0, F = feeTotal(d), by = d.fee && d.fee.basis === "final" ? d.fee.by : d.fee_total && d.fee_total.by;
+    var at = function (n) { n = uwKey(n); if (!g[n]) l.push(g[n] = { k: n, c: 0, a: 0, f: null }); return g[n]; };
+    (d.underwriters || []).forEach(function (u) { var c = +String(u.udtcnt || "").replace(/[^\d]/g, "") || 0; at(u.actnmn).c += c; tot += c; });
+    if (!tot) { l = []; g = {}; uwSet(d).forEach(function (n) { at(n).c = 1; tot++; }); }
+    if (by && by.every(function (x) { return g[uwKey(x[0])]; })) by.forEach(function (x) { var o = at(x[0]); o.f = (o.f || 0) + x[1]; });
+    else by = null;
+    l.forEach(function (o) { o.a = d.offer_amount * o.c / tot; if (F != null && !by) o.f = F * o.c / tot; });
+    return l;
+  }
+  function buData(R) {
+    var g = {}, T = { n: 0, a: 0, f: 0, miss: 0, l: [] };
+    data.deals.forEach(function (d) {
+      var dt = listDate(d), y = dt ? +dt.slice(0, 4) : 0;
+      if (d.market !== "KOSDAQ" || y < BSH_Y0 || !bioInR(y, R) || isSpac(d) || !candOk(d, "ipo") || !d.offer_amount || BSH_SECS.indexOf(feeSec(d)) < 0) return;
+      T.n++; T.y0 = Math.min(T.y0 || y, y); T.y1 = Math.max(T.y1 || y, y); if (feeTotal(d) == null) T.miss++;
+      uwParts(d).forEach(function (x) {
+        var o = g[x.k]; if (!o) T.l.push(o = g[x.k] = { k: x.k, n: 0, a: 0, f: 0, ds: [] });
+        o.n++; o.a += x.a; o.f += x.f || 0; T.a += x.a; T.f += x.f || 0; o.ds.push([d, x]);
+      });
+    });
+    T.l.sort(function (a, b) { return Math.round(b.a - a.a) || (b.k === FOCUS_NAME) - (a.k === FOCUS_NAME) || a.k.localeCompare(b.k, "ko"); });
+    return T;
+  }
+  function buP(o, m) { return o && buNow[m] ? o[m] / buNow[m] * 100 : 0; }
+  function buSel() {
+    var has = function (k) { return buNow.l.some(function (o) { return o.k === k; }); };
+    return has(bioState.bu) ? bioState.bu : has(FOCUS_NAME) ? FOCUS_NAME : buNow.l[0].k;
+  }
+  function buTop(sel) {
+    var at = buNow.l.filter(function (o) { return o.k === sel; })[0];
+    var main = buNow.l.filter(function (o) { return BU_COLOR[o.k] || o.k === sel; }), rest = buNow.l.filter(function (o) { return main.indexOf(o) < 0; });
+    var dn = function (m, cap) {
+      var r = rest.reduce(function (s, o) { return s + buP(o, m); }, 0);
+      return donutHtml(main.map(function (o) { return { k: o.k, q: buP(o, m) / 100, c: buColor(o.k), on: o.k === sel }; }).concat(rest.length ? [{ k: "그 외 " + rest.length + "개사", q: r / 100, c: "var(--sec8)" }] : []), cap, f1(buP(at, m), "%"), "주관사 구성");
+    };
+    return '<div class="dc">' + dn("a", "공모 규모") + dn("f", "인수 수수료") + '</div><p class="bul"><b>' + esc(sel) + "</b> 점유율 · " + (buNow.y0 === buNow.y1 ? buNow.y0 : buNow.y0 + "~" + buNow.y1) + "년 상장 " + buNow.n + "건</p>";
+  }
+  function buDeals(o) {
+    return '<tr class="fxd"><td colspan="6"><div class="fxl"><p class="fxh"><span>딜 ' + o.n + "건 · 상장일</span><span>공모</span><span>수수료</span></p>" + o.ds.slice().sort(function (a, b) { return listDate(b[0]).localeCompare(listDate(a[0])); }).map(function (x) {
+      var d = x[0], co = (d.underwriters || []).length > 1;
+      return '<a class="fxi" href="#/deal/' + encodeURIComponent(d.deal_id) + '"><span class="n"><b>' + esc(name(d)) + "</b><small>" + listDate(d).replace(/-/g, ".") + (co ? " · 딜 전체 " + bshE(d.offer_amount) + "억" : "") + '</small></span><span class="r">' + bshE(x[1].a) + '억</span><span class="a">' + (x[1].f == null ? "미확인" : f1(x[1].f / 1e8) + "억") + "</span></a>";
+    }).join("") + "</div></td></tr>";
+  }
+  function bioUwPanel() {
+    buNow = buData(bioLosRange());
+    var head = '<section class="panel sg g-sh" id="bio-uw"><header><div><h2>주관사별 바이오 점유율</h2><p class="psub">기준: 상장 연도, 코스닥, 스팩 제외. 바이오는 신약·바이오, 의료기기, 진단·분석 업종. 화면 위에서 고른 기간을 따르며 2022년부터 집계. 주관사를 누르면 딜 목록이 나옴</p></div></header><div class="pbody mgrp">';
+    var note = '<p class="snote">공동 주관 딜은 확정 증권신고서의 회사별 인수 수량과 인수대가로 나눴고, 인수회사로만 참여한 몫도 그 회사에 넣었습니다. 건수는 참여한 회사마다 1건씩 셉니다. 확정 인수대가에 반영된 성과수수료는 들어 있고, 확정 이후 회사가 재량으로 더 지급한 금액은 신고서에 없어 빠집니다. 합병 등으로 이름이 바뀐 증권사는 지금 이름으로 합쳤습니다.' + (buNow.miss ? " 수수료를 아직 확인하지 못한 " + buNow.miss + "건은 수수료 합계에서 빠졌습니다." : "") + "</p></div></section>";
+    if (!buNow.n) return head + '<div class="empty">고른 기간에 표시할 상장 건이 없습니다. 2022년 이후 상장 건만 집계합니다.</div>' + note;
+    var sel = buSel(), cut = foldN(buNow.l.length);
+    return head + '<div class="shx"><div class="but">' + buTop(sel) + '</div><div><table class="mini sect sht bux"><thead><tr><th>주관사</th><th class="num">건수</th><th class="num">공모(억)</th><th class="num">점유율</th><th class="num">수수료(억)</th><th class="num">점유율</th></tr></thead><tbody>' + buNow.l.map(function (o, i) {
+      return '<tr class="go' + (o.k === sel ? " on" : "") + (o.k === FOCUS_NAME ? " focus" : i >= cut ? " xtra" : "") + '" tabindex="0" aria-expanded="false" data-bu="' + esc(o.k) + '"><td><i style="background:' + buColor(o.k) + '"></i>' + esc(o.k) + '</td><td class="num">' + o.n + '</td><td class="num">' + bshE(o.a) + '</td><td class="num"><b>' + f1(buP(o, "a"), "%") + '</b></td><td class="num">' + bshE(o.f) + '</td><td class="num"><b>' + f1(buP(o, "f"), "%") + "</b></td></tr>";
+    }).join("") + "</tbody></table>" + (buNow.l.length > cut ? moreBtnHtml("div", buNow.l.length) : "") + "</div></div>" + note;
+  }
+  function buBind() {
+    var box = app.querySelector("#bio-uw .shx");
+    if (!box) return;
+    var pick = function (k, fold) {
+      var tr = Array.prototype.filter.call(box.querySelectorAll("tr[data-bu]"), function (x) { return x.dataset.bu === k; })[0];
+      if (!tr) return;
+      var open = fold && tr.getAttribute("aria-expanded") !== "true", old = box.querySelector("tr.fxd");
+      if (old) old.remove();
+      bioState.bu = k;
+      box.querySelectorAll("tr[data-bu]").forEach(function (x) { x.classList.toggle("on", x === tr); x.setAttribute("aria-expanded", x === tr && open ? "true" : "false"); });
+      box.querySelector(".but").innerHTML = buTop(k);
+      if (open) tr.insertAdjacentHTML("afterend", buDeals(buNow.l.filter(function (o) { return o.k === k; })[0]));
+    };
+    box.querySelectorAll("tr[data-bu]").forEach(function (tr) {
+      tr.addEventListener("click", function () { pick(tr.dataset.bu, true); });
+      tr.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(tr.dataset.bu, true); } });
+    });
+    box.querySelector(".but").addEventListener("click", function (e) { var t = e.target.closest("[data-shk]"); if (t) pick(t.getAttribute("data-shk"), false); });
   }
 
   function renderBio() {
@@ -5017,7 +5098,7 @@
       segBtns("data-brv", [["res", "결과"], ["days", "심사기간"]], rvv) + "</header>" +
       (rvv === "res" ? '<div class="pbody chart">' + bioLegend(BIO_RES, resItems) + svgRes + "</div>"
         : '<div class="pbody chart"><div class="legend">' + dser.map(function (s) { return '<span><i class="ln-key" style="background:' + s.css + '"></i>' + s.key + " 중앙값</span>"; }).join("") + "</div>" + svgD + "</div>") + "</section>" +
-      bioSharePanel() + bioCondPanel(W, H - 10) + bioValPanel() + bioGradePanel() +
+      bioSharePanel() + bioUwPanel() + bioCondPanel(W, H - 10) + bioValPanel() + bioGradePanel() +
       '</div><div class="bio-l">' + listPanel + failPanel + "</div></div>" +
       '<p class="note">' + esc(bio.note) + " 출처: " + esc(bio.sources) + ". 생성 " + esc(bio.generated) + ".</p></div>";
     bindChart();
@@ -5193,6 +5274,7 @@
   }, true);
   function bindBio() {
     bindToc();
+    buBind();
     app.querySelectorAll(".pseg [data-sq]").forEach(function (b) {
       b.addEventListener("click", function () {
         if (b.dataset.sq === "cust") { cfShow(); return; }

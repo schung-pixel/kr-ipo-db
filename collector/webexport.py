@@ -299,6 +299,8 @@ def attach_fee_total(deals: list, path=None) -> None:
         x = known.get(d.get("deal_id"))
         if x and (d.get("fee") or {}).get("basis") != "final":
             d["fee_total"] = {"amt": x[0], "src": x[1]}
+            if len(x) > 2:   # 인수인별 인수대가(공동 주관)
+                d["fee_total"]["by"] = fee_by(x[2])
 
 
 def _struct_view(conn, deals: list) -> None:
