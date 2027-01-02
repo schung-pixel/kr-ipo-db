@@ -5,9 +5,14 @@
  "mismatch": [
   "주식회사 유캐스트: 일반청약 경쟁률 DART 0.89 / 38 0.49"
  ],
+ "consistency": {
+  "new": [],
+  "acked": 12,
+  "stale_ack": []
+ },
  "missing_pct_last_year": {
   "final_price": 0.0,
-  "offer_band": 1.7,
+  "offer_band": 0.0,
   "inst_demand_ratio": 0.0,
   "retail_ratio": 0.0,
   "listing_dt": 0.0,
