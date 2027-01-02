@@ -894,6 +894,15 @@ def struct_plan(conn, min_date: str = STRUCT_MIN_DATE) -> list:
     return plan
 
 
+def fixed_prospectus(conn, corp_code: str, fixed: str) -> str | None:
+    """확정본과 같은 날 이후(7일 안) 처음 낸 투자설명서. 확정본에 인수인 표가 없을 때 인수대가를 여기서 읽습니다."""
+    r = conn.execute("SELECT p.rcept_no FROM filing p JOIN filing f ON f.rcept_no = ? WHERE p.corp_code = ? "
+                     "AND p.doc_kind = 'prospectus' AND p.rcept_no > f.rcept_no "
+                     "AND julianday(p.rcept_dt) - julianday(f.rcept_dt) BETWEEN 0 AND 7 ORDER BY p.rcept_no LIMIT 1",
+                     (fixed, corp_code)).fetchone()
+    return r[0] if r else None
+
+
 def save_deal_struct(conn, deal_id: str, corp_code: str, data: dict, srcs: str, now: str) -> None:
     import json as _json
     from .offering import STRUCT_VERSION

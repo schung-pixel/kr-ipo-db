@@ -1150,14 +1150,14 @@
     ["st-tech", "기술특례 분석"], ["st-uw", "주관사"], ["st-sched", "심사와 공모 일정"], ["st-sector", "업종별 현황"], ["st-bucket", "구간별 상장일 성과"],
     ["st-float", "상장일 유통물량"], ["st-cond", "공모구조 조건 비율"], ["st-feedist", "수수료율 비교"], ["st-amend", "정정 영역과 항목"]];
   var STAT_WIDE = { "st-score": 1, "st-trend": 1, "st-demand": 1, "st-val": 1, "st-after": 1, "st-tech": 1, "st-uw": 1, "st-sched": 1 };   // 나머지 6개는 두 개씩 짝(빈칸 없게)   // PC 2열에서 두 칸을 다 쓰는 카드(가로 그래프, 넓은 표)
-  var BIO_ORDER = [["bio-score", "핵심 지표"], ["bio-res", "예심 결과와 심사기간"], ["bio-val", "밸류에이션"], ["bio-los", "상장 당시 개발단계와 기술이전"],
+  var BIO_ORDER = [["bio-score", "핵심 지표"], ["bio-share", "코스닥 중 바이오 비중"], ["bio-res", "예심 결과와 심사기간"], ["bio-val", "밸류에이션"], ["bio-los", "상장 당시 개발단계와 기술이전"],
     ["bio-grade", "기술평가 등급별 성과"], ["bio-cond", "청구 시점 조건과 통과율"], ["bio-list", "기술특례 신약개발사 명단"], ["bio-fails", "철회·미승인 명단"]];
-  var BIO_WIDE = { "bio-score": 1, "bio-res": 1, "bio-grade": 1, "bio-cond": 1, "bio-list": 1, "bio-fails": 1 };   // 밸류에이션과 개발단계만 짝
+  var BIO_WIDE = { "bio-score": 1, "bio-share": 1, "bio-res": 1, "bio-grade": 1, "bio-cond": 1, "bio-list": 1, "bio-fails": 1 };   // 밸류에이션과 개발단계만 짝
   // 넓은 PC(2026-12-25 세 줄 배치): 나란한 카드는 윗선과 아랫선을 맞춤. 배열 안의 배열은 한 칸에 위아래로 쌓음, 「*」는 두 칸
   var STAT_ROWS = { 3: [["st-trend", "st-demand", "st-val"], ["st-after", "st-tech", "st-uw"], ["st-sector", ["st-bucket", "st-feedist"], "st-cond"], ["st-sched"], ["st-float", "st-amend*"]],
     2: [["st-trend", "st-demand"], ["st-val", "st-bucket"], ["st-after", "st-tech"], ["st-uw", "st-sector"], ["st-cond", "st-float"], [["st-sched", "st-feedist"], "st-amend"]] };
-  var BIO_ROWS = { 3: [["bio-res", "bio-val", "bio-los"], ["bio-grade", "bio-cond"], ["bio-list", "bio-fails"]],
-    2: [["bio-res", "bio-los"], ["bio-val", "bio-grade"], ["bio-cond", "bio-list"], ["bio-fails"]] };
+  var BIO_ROWS = { 3: [["bio-share", "bio-res", "bio-val"], ["bio-los", "bio-grade", "bio-cond"], ["bio-list", "bio-fails"]],
+    2: [["bio-share", "bio-res"], ["bio-val", "bio-los"], ["bio-grade", "bio-cond"], ["bio-list", "bio-fails"]] };
   function deskCols() { var w = app.clientWidth; return !mqSideW.matches ? 0 : w >= 1480 ? 3 : w >= 1150 ? 2 : 0; }   // 0: 이전 배치
   function deskColW(c) { return Math.floor((app.clientWidth - 16 * (c - 1)) / c) - 38; }   // 한 칸 카드 안 그래프 폭
   var curCard = null;
@@ -3223,7 +3223,8 @@
     });
   }
   // ---- 수수료율 비교(2026-12-30, 시안 「수치 중심 표」): 상장 트랙·업종·주관사·공모규모별 실효요율. 업종은 회사 사업 내용(주요 제품, 업종코드)으로 다시 나눔
-  var FEE_SEC_FIX = { "엠비디(주)": "진단·분석", "뉴로핏 주식회사": "의료기기", "테라뷰홀딩스": "제조·소부장", "(주)세미파이브": "제조·소부장", "(주)덕양에너젠": "제조·소부장", "(주)케이쓰리아이": "IT·SW", "(주)아이스크림미디어": "소비재·콘텐츠", "(주)에스팀": "소비재·콘텐츠", "(주)달바글로벌": "소비재·콘텐츠" };
+  var FEE_SEC_FIX = { "엠비디(주)": "진단·분석", "뉴로핏 주식회사": "의료기기", "테라뷰홀딩스": "제조·소부장", "(주)세미파이브": "제조·소부장", "(주)덕양에너젠": "제조·소부장", "(주)케이쓰리아이": "IT·SW", "(주)아이스크림미디어": "소비재·콘텐츠", "(주)에스팀": "소비재·콘텐츠", "(주)달바글로벌": "소비재·콘텐츠",
+    "주식회사 루닛": "의료기기", "주식회사 그래피": "의료기기", "주식회사 엔젤로보틱스": "의료기기", "주식회사 바이오비쥬": "의료기기", "(주)토모큐브": "진단·분석", "아이빔테크놀로지(주)": "진단·분석", "주식회사 큐리오시스": "진단·분석" };
   function feeTrack(d) { return isSpac(d) ? "spac" : d.board === "KOSPI" ? "ks" : d.board === "KOSDAQ_TECH" ? "tech" : d.alt_route ? "tesla" : "kq"; }
   function feeSec(d) {
     if (FEE_SEC_FIX[d.corp_name]) return FEE_SEC_FIX[d.corp_name];
@@ -4806,6 +4807,35 @@
       '<p class="snote">수요예측 경쟁률, 종가 수익률(공모가 대비 상장일), 할인율은 중앙값입니다. 5건 미만은 비우고 5~9건은 흐리게 표시합니다. 딜 자료는 2016년 이후 상장 건만 있습니다.</p></div></section>';
   }
 
+  // ---- 코스닥 중 바이오 비중(2027-01): 연도별 코스닥 전체와 바이오·의료기기의 공모 규모, 인수 수수료. 상장 연도 기준, 스팩 제외, 수수료를 모두 확인한 2022년부터
+  var BSH_Y0 = 2022, BSH_SECS = ["신약·바이오", "의료기기", "진단·분석"];
+  function feeTotal(d) { return d.fee && d.fee.basis === "final" ? d.fee.total_consideration : d.fee_total ? d.fee_total.amt : null; }   // 확정 총 인수대가(없으면 data/fee_confirmed.json 보완분)
+  function bioShareData(R) {
+    var by = {}, T = { y: "합계", n: 0, a: 0, f: 0, bn: 0, ba: 0, bf: 0, miss: 0 };
+    data.deals.forEach(function (d) {
+      var dt = listDate(d), y = dt ? +dt.slice(0, 4) : 0;
+      if (d.market !== "KOSDAQ" || y < BSH_Y0 || !bioInR(y, R) || isSpac(d) || !candOk(d, "ipo") || !d.offer_amount) return;
+      var o = by[y] = by[y] || { y: y, n: 0, a: 0, f: 0, bn: 0, ba: 0, bf: 0, miss: 0 }, f = feeTotal(d), b = BSH_SECS.indexOf(feeSec(d)) >= 0;
+      [o, T].forEach(function (x) { x.n++; x.a += d.offer_amount; x.f += f || 0; if (f == null) x.miss++; if (b) { x.bn++; x.ba += d.offer_amount; x.bf += f || 0; } });
+    });
+    return { rows: Object.keys(by).sort().map(function (k) { return by[k]; }), T: T };
+  }
+  function bshE(v) { return int(Math.round(v / 1e8)); }   // 같은 칸의 자릿수를 맞추려고 100억 미만도 정수로
+  function bioSharePanel() {
+    var D = bioShareData(bioLosRange()), T = D.T, p = function (x, y) { return y ? x / y * 100 : 0; };
+    var head = '<section class="panel sg g-sh" id="bio-share"><header><div><h2>코스닥 중 바이오 비중</h2><p class="psub">기준: 상장 연도, 스팩 제외. 바이오는 신약·바이오, 의료기기, 진단·분석 업종의 합계. 오른쪽 금액은 바이오 / 코스닥 전체</p></div></header><div class="pbody">';
+    var note = '<p class="snote">공모 규모는 확정 공모가 × 공모주식수, 인수 수수료는 확정 증권신고서(또는 투자설명서)의 총 인수대가입니다. 확정 이후 재량으로 지급한 성과수수료는 들어 있지 않습니다. 수수료를 모두 확인한 2022년부터 표시하며, 기술특례 신약개발사만 다루는 다른 카드와 달리 일반상장과 의료기기·진단 회사도 포함합니다.' + (T.miss ? " 수수료를 아직 확인하지 못한 " + T.miss + "건은 수수료 합계에서 빠졌습니다." : "") + "</p></div></section>";
+    if (!T.n) return head + '<div class="empty">고른 기간에 표시할 상장 건이 없습니다. 2022년 이후 상장 건만 집계합니다.</div>' + note;
+    var all = D.rows.concat(D.rows.length > 1 ? [T] : []);
+    var mx = Math.max.apply(null, [1].concat(all.map(function (o) { return Math.max(p(o.ba, o.a), p(o.bf, o.f)); })));
+    var bar = function (k, b, a, what) {
+      return '<div class="shb ' + k + '"><i style="width:' + (p(b, a) / mx * 46).toFixed(1) + '%"></i><b><span class="sr">' + what + " 비중 </span>" + f1(p(b, a), "%") + "</b><small>" + bshE(b) + " / " + bshE(a) + "억</small></div>";
+    };
+    return head + '<div class="legend"><span><i class="k-a"></i>공모 규모 비중</span><span><i class="k-f"></i>인수 수수료 비중</span></div><div class="shl">' + all.map(function (o) {
+      return '<div class="shy' + (o === T ? " tot" : "") + '"><span>' + o.y + "</span><div>" + bar("a", o.ba, o.a, "공모 규모") + bar("f", o.bf, o.f, "인수 수수료") + "</div></div>";
+    }).join("") + "</div>" + note;
+  }
+
   function renderBio() {
     if (losPop) losPopClose(false);
     document.title = "기술특례 바이오 · IPO Tracker";
@@ -4907,7 +4937,7 @@
       segBtns("data-brv", [["res", "결과"], ["days", "심사기간"]], rvv) + "</header>" +
       (rvv === "res" ? '<div class="pbody chart">' + bioLegend(BIO_RES, resItems) + svgRes + "</div>"
         : '<div class="pbody chart"><div class="legend">' + dser.map(function (s) { return '<span><i class="ln-key" style="background:' + s.css + '"></i>' + s.key + " 중앙값</span>"; }).join("") + "</div>" + svgD + "</div>") + "</section>" +
-      bioCondPanel(W, H - 10) + bioValPanel() + bioGradePanel() +
+      bioSharePanel() + bioCondPanel(W, H - 10) + bioValPanel() + bioGradePanel() +
       '</div><div class="bio-l">' + listPanel + failPanel + "</div></div>" +
       '<p class="note">' + esc(bio.note) + " 출처: " + esc(bio.sources) + ". 생성 " + esc(bio.generated) + ".</p></div>";
     bindChart();

@@ -116,6 +116,7 @@ def sector_of(code, industry=None) -> str | None:
     return "서비스·기타" if t else None
 
 
+FEE_CONFIRMED_PATH = Path(__file__).resolve().parent.parent / "data" / "fee_confirmed.json"
 SUMMARY_PATH = Path(__file__).resolve().parent.parent / "data" / "biz_summary.json"
 
 
@@ -288,6 +289,16 @@ def _change_view(c: dict) -> dict:
     if any(it.get("ordered") for it in items):
         out["ordered"] = sum(1 for it in items if it.get("ordered"))
     return out
+
+
+def attach_fee_total(deals: list, path=None) -> None:
+    """확정 수수료(fee.basis == "final")가 없는 딜에 data/fee_confirmed.json의 총 인수대가를 fee_total로 붙입니다."""
+    p = Path(path or FEE_CONFIRMED_PATH)
+    known = json.loads(p.read_text(encoding="utf-8")).get("deals", {}) if p.exists() else {}
+    for d in deals:
+        x = known.get(d.get("deal_id"))
+        if x and (d.get("fee") or {}).get("basis") != "final":
+            d["fee_total"] = {"amt": x[0], "src": x[1]}
 
 
 def _struct_view(conn, deals: list) -> None:
@@ -573,6 +584,7 @@ def build_payload(conn) -> dict:
     schedcheck.annotate(deals)   # 일정 모순(sched_flags)은 값이 틀려도 눈에 띄게 하는 마지막 안전장치
 
     _struct_view(conn, deals)
+    attach_fee_total(deals)
 
     # 예심 이력(KIND): 청구·승인·철회 전체. 같은 회사의 이후 DART 딜이 있으면 연결합니다.
     by_key = {}

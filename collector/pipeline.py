@@ -314,6 +314,14 @@ def _collect_structs(client, conn, now, stats, log, workers, budget):
             st = offering.extract_structure(ft, xt or None, d["shares_offered"] if d else None, None,
                                             d["market"] if d else None)
             fee = offering.extract_fee(ft, xt or None)
+            if xt and not fee.get("total_consideration"):   # 확정본에 인수인 표가 없으면 이어 낸 투자설명서에서 인수대가를 읽음
+                pno = store.fixed_prospectus(conn, corp, fixed)
+                pt = _fetch_rows(pf, pno, stats, log, tried) if pno else None
+                if budget is not None and pno:
+                    budget -= 1
+                f2 = offering.extract_fee(ft, pt) if pt else {}
+                if f2.get("total_consideration"):
+                    fee.update({k: f2[k] for k in ("total_consideration", "by", "uw_amount")})
         except Exception as exc:
             _kind(stats, "구조추출:" + type(exc).__name__)
             continue

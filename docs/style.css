@@ -2978,3 +2978,17 @@ table.mini.feex tr.fxd > td { padding: 0 0 8px; white-space: normal; text-align:
 }
 @media (max-width: 719px) { .fxh, .fxi { grid-template-columns: minmax(0, 1fr) 48px 80px; gap: 4px; } }
 @media (max-width: 719px) { .uwctl.fxc > .sel.dd { background-position: calc(100% - 17px) 20px, calc(100% - 12px) 20px; } }
+
+/* ---- 바이오 「코스닥 중 바이오 비중」(2027-01-02, 시안 「비중 막대 나란히」): 연도마다 공모 규모 비중(파랑)과 인수 수수료 비중(노랑) */
+#bio-share .k-a, #bio-share .shb.a i { background: var(--nh-blue, #005BAC); }
+#bio-share .k-f, #bio-share .shb.f i { background: var(--nh-yellow, #FDBA31); }
+.shl { display: flex; flex-direction: column; }
+.shy { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line2); font-size: 13px; }
+.shy > span { flex: 0 0 32px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.shy > div { flex: 1; min-width: 0; }
+.shy.tot > span { color: var(--ink); font-weight: 600; }
+.shb { display: flex; align-items: center; gap: 8px; height: 20px; }
+.shb i { flex: none; min-width: 2px; height: 12px; border-radius: 0 4px 4px 0; }
+.shb b { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.shb small { margin-left: auto; color: var(--muted); font-size: 11.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mrow .shl { flex: 1 0 auto; } .mrow .shy { flex: 1 0 auto; }
