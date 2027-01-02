@@ -178,13 +178,14 @@ def extract_demand(text: str) -> dict:
     return out
 
 
-_LISTING = re.compile(r"상장일\s*(?:\(\s*매매\s*개시일\s*\))?\s*[:：]?\s*(\d{4})\s*[년.\-]\s*(\d{1,2})\s*[월.\-]\s*(\d{1,2})")
+_LISTING = re.compile(r"상장일\s*(?:\(\s*매매\s*개시일\s*\))?\s*[:：\-]?\s*(\d{4})\s*[년.\-]\s*(\d{1,2})\s*[월.\-]\s*(\d{1,2})")
 
 
 def extract_result(text: str) -> dict:
     """증권발행실적보고서: 상장(매매개시)일, 일반청약 경쟁률(청약수량 ÷ 최종 배정수량), 청약 건수."""
     out = {"listing_dt": None, "listing_evidence": None, "retail_ratio": None,
            "retail_count": None, "retail_evidence": None}
+    text = _join_day(text)
     m = _LISTING.search(text)
     if m:
         out["listing_dt"] = f"{int(m.group(1)):04d}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
@@ -230,17 +231,22 @@ def extract_result(text: str) -> dict:
 SCHEDULE_VERSION = 10   # 10: 정정 전 구간 제외, 청약기일 납입기일 추출 / 9: 일자 공백에 줄바꿈·NBSP 포함 / 8: 수요예측 종료일 월 생략·일자 공백 / 7: 단수평가·재평가 / 6: 사업의 개요 / 5: 원문 인코딩(cp949)·공시 뷰어 대체 / 2: 상장 시장·기술특례 구분 / 3: 기술평가 등급·평가기관 / 4: 이익미실현 경로
 _DATE = r"(\d{4})\s*(?:년|[.\-/])\s*(\d{1,2})\s*(?:월|[.\-/])\s*(\d{1,2})\s*일?"
 _DEMAND = re.compile(
-    r"수요\s*예측\s*(?:일시|일자|기간|기일|일정|일)\s*(?:\([^)]{0,10}\))?\s*\|(?:\s*국내\s*\|)?\s*" + _DATE +
+    r"수요\s*예측\s*(?:접수\s*)?(?:실시|일시|일자|기간|기일|일정|일)\s*(?:\([^)]{0,10}\))?\s*\|(?:\s*국내\s*\|)?\s*" + _DATE +
     r"(?:\s*\([^)]{0,4}\))?(?:\s*[~∼～\-–]\s*(?:(\d{4})\s*(?:년|[.\-/])\s*)?(?:(\d{1,2})\s*(?:월|[.\-/])\s*)?(\d{1,2})\s*일?)?")
 
 
 _AMEND_BEFORE = re.compile(r"\(\s*주\s*\d+\s*\)\s*정정\s*전.*?(?=\(\s*주\s*\d+\s*\)\s*정정\s*후)", re.S)
 
 
+# 표지가 한 줄을 차지하는 다른 서식: "<주1> 정정 전", "(주 1)\n<정정 전>", "(주1)\n■ 정정 전", "[정정 전]"
+_AMEND_MARK = r"^[ \t]*(?:[(<\[]?\s*주\s*\d+\s*[)>\]]?[ \t]*)?[■□●◆▶\-<\[(〈【 \t]*정정\s*%s[ \t]*[>\])〉】]*[ \t]*$"
+_AMEND_BEFORE_LINE = re.compile("(?ms)" + _AMEND_MARK % "전" + ".*?(?=" + _AMEND_MARK % "후" + ")")
+
+
 def strip_before_amendment(text: str) -> str:
     """정정신고서 앞머리의 '(주N) 정정 전 ... (주N) 정정 후' 쌍에서 정정 전 구간을 뺍니다.
     같은 항목(청약기일, 수요예측 일시 등)이 정정 전, 정정 후, 본문에 되풀이되므로 정정 전 값이 먼저 읽히는 일을 막습니다."""
-    return _AMEND_BEFORE.sub("", text)
+    return _AMEND_BEFORE_LINE.sub("", _AMEND_BEFORE.sub("", text))
 
 
 def _iso(y, mo, d):
@@ -251,9 +257,43 @@ def _iso(y, mo, d):
         return None
 
 
-_SUB_RETAIL = re.compile(r"일반\s*청약자\s*청약일\s*[:：]\s*" + _DATE + r"[^~\d]{0,12}~\s*" + _DATE)
+# 종료일의 연·월은 생략되기도 합니다: "2026.08.26(수)~08.27(목)", "2016.09.21 ~ 22"
+_DATE_END = r"(?:(\d{4})\s*(?:년|[.\-/])\s*)?(?:(\d{1,2})\s*(?:월|[.\-/])\s*)?(\d{1,2})(?!\d)\s*일?"
+_SUB_RETAIL = re.compile(r"일반\s*청약자\s*청약일\s*[:：]\s*" + _DATE + r"[^~\d]{0,12}~\s*" + _DATE_END)
+_DATE_RANGE = re.compile(_DATE + r"(?:[^~∼～\d]{0,12}[~∼～]\s*" + _DATE_END + r")?")
 _SUB_TABLE = re.compile(r"청약\s*기일\s*\|\s*납입\s*기일\s*\|")
 _PAY_SENT = re.compile(r"(?:주금\s*)?납입\s*(?:기일|일)\s*\(?\s*[:：]?\s*" + _DATE)
+
+
+def _join_day(text: str) -> str:
+    """"11월 3 0일"처럼 일자 숫자 사이에 낀 공백을 붙입니다."""
+    return re.sub(r"(월\s*[1-3])[\s\u200b\ufeff]+(?=\d\s*일)", r"\1", text)
+
+
+def _end_iso(y, mo, y2, mo2, d2):
+    mo2 = mo2 or mo
+    return _iso(y2 or (int(y) + 1 if int(mo2) < int(mo) else y), mo2, d2)
+
+
+def _table_dates(chunk: str) -> list:
+    """청약기일 표 다음 칸들의 날짜를 차례로. 기간 표기는 시작·종료 두 날짜로 풉니다."""
+    out = []
+    for x in _DATE_RANGE.finditer(chunk):
+        out.append(_iso(x.group(1), x.group(2), x.group(3)))
+        if x.group(6):
+            out.append(_end_iso(x.group(1), x.group(2), x.group(4), x.group(5), x.group(6)))
+    return [d for d in out if d]
+
+
+def offer_dates_after(text: str, demand_end: str) -> dict | None:
+    """수요예측 종료 뒤 21일 안에 시작하는 첫 청약 일정. 본문 표 일부에 옛 일정이 남은 신고서에서 씁니다."""
+    from datetime import date
+    end = date.fromisoformat(demand_end)
+    for m in _SUB_TABLE.finditer(text):
+        ds = _table_dates(text[m.end():m.end() + 400])
+        if len(ds) >= 3 and 0 < (date.fromisoformat(ds[0]) - end).days <= 21 and ds[0] <= ds[1] <= ds[2]:
+            return {"sub_start": ds[0], "sub_end": ds[1], "pay_dt": ds[2]}
+    return None
 
 
 def extract_offer_dates(text: str) -> dict:
@@ -262,19 +302,17 @@ def extract_offer_dates(text: str) -> dict:
     m = _SUB_RETAIL.search(text)
     if m:
         out["sub_start"] = _iso(m.group(1), m.group(2), m.group(3))
-        out["sub_end"] = _iso(m.group(4), m.group(5), m.group(6))
+        out["sub_end"] = _end_iso(m.group(1), m.group(2), m.group(4), m.group(5), m.group(6))
     t = _SUB_TABLE.search(text)
     if t:  # 표 머리 '청약기일 | 납입기일 | ...' 다음 칸 순서: 청약기간, 납입기일
-        dates = [(x.start(), _iso(x.group(1), x.group(2), x.group(3)))
-                 for x in re.finditer(_DATE, text[t.end():t.end() + 400])]
-        dates = [d for d in dates if d[1]]
+        dates = _table_dates(text[t.end():t.end() + 400])
         if len(dates) >= 3:
             if not out["sub_start"]:
-                out["sub_start"], out["sub_end"] = dates[0][1], dates[1][1]
-            out["pay_dt"] = dates[2][1]
+                out["sub_start"], out["sub_end"] = dates[0], dates[1]
+            out["pay_dt"] = dates[2]
         elif len(dates) == 2 and not out["sub_start"]:
-            out["sub_start"], out["sub_end"] = dates[0][1], dates[0][1]
-            out["pay_dt"] = dates[1][1]
+            out["sub_start"], out["sub_end"] = dates[0], dates[0]
+            out["pay_dt"] = dates[1]
     if not out["pay_dt"]:
         m2 = _PAY_SENT.search(text)
         if m2:
@@ -288,6 +326,7 @@ def extract_schedule(text: str) -> dict:
     found = []
     # 원문 표에 "11월 3 0일"처럼 일자 숫자 사이에 공백이 끼는 경우가 있어 붙여 읽습니다
     text = re.sub(r"(?<!\d)([1-3])[\s\u200b\ufeff]+(?=\d\s*일)", r"\1", text)
+    full = text
     text = strip_before_amendment(text)   # 정정 전 값이 먼저 읽히지 않게 정정 후와 본문만 남깁니다
     offer = extract_offer_dates(text)
     for m in _DEMAND.finditer(text):
@@ -297,7 +336,7 @@ def extract_schedule(text: str) -> dict:
             if m.group(6):
                 # 종료일에 월이 없으면("~ 28일") 시작월, 일자가 시작일보다 작으면 다음 달로 봅니다
                 em = int(m.group(5)) if m.group(5) else (mo if int(m.group(6)) >= d else mo % 12 + 1)
-                ey = int(m.group(4)) if m.group(4) else (y + 1 if em < mo else y)
+                ey = int(m.group(4)) if m.group(4) and int(m.group(4)) >= y else (y + 1 if em < mo else y)   # 연말연초 오기("2024.1.8 ~ 2023.1.12") 보정
                 end = date(ey, em, int(m.group(6)))
             else:
                 end = start
@@ -315,6 +354,8 @@ def extract_schedule(text: str) -> dict:
         freq[(st, en)] = freq.get((st, en), 0) + 1
     st, en = max(freq, key=lambda k: (freq[k], k[0]))
     m = [x for x in found if (x[0], x[1]) == (st, en)][-1][2]
+    if offer["sub_start"] and offer["sub_start"] <= en.isoformat():   # 청약이 수요예측보다 앞서면 옛 일정을 읽은 것
+        offer = offer_dates_after(text, en.isoformat()) or offer_dates_after(full, en.isoformat()) or offer
     return {"demand_start": st.isoformat(), "demand_end": en.isoformat(),
             "demand_evidence": _evidence(text, m), "status": "ok", **offer}
 
@@ -639,6 +680,32 @@ def extract_valuation(text: str) -> dict:
         out["peers_n"] = len(out["peers"])
     out["evidence"] = " | ".join(ev) or None
     return out
+
+
+def reconcile_valuation(text: str, v: dict, low: int | None, high: int | None) -> dict:
+    """평가가액 × (1 − 할인율)이 희망 밴드와 5% 넘게 어긋나면, 원문의 다른 평가가액·할인율 후보 중 밴드 양 끝과
+    1.5% 안에서 맞는 조합으로 바꿉니다(총액, 다른 회사, 참고용 재산정 값을 읽은 경우). 평가가액 뒤 600자 안에 그 할인율이
+    적힌 조합만 보고, 여러 개면 원문에 더 자주 나온 쪽을 씁니다. 맞는 조합이 없으면 그대로 둡니다."""
+    val, dl = v.get("value"), v.get("disc_low")
+    if not (low and high and val) or (dl is not None and abs(val * (1 - dl / 100) - high) <= high * 0.05):
+        return v
+    t, vals, discs = _flat(text), {}, {}
+    for m in re.finditer(r"(\d{1,2}(?:\.\d+)?)\s*%\s*[~∼～]\s*(\d{1,2}(?:\.\d+)?)\s*%", t):
+        k = tuple(sorted((float(m.group(1)), float(m.group(2)))))
+        if k[0] < k[1]:
+            discs.setdefault(k, []).append(m.start())
+    for m in re.finditer(r"(?<![\d.,])\d{1,3}(?:,\d{3})+(?![\d,]|\.\d)", t):
+        x = int(m.group().replace(",", ""))
+        if high < x < high * 6:
+            vals.setdefault(x, []).append(m.start())
+    fit = [(len(discs[d]) + len(vals[x]), x == val, d[0] == dl, x, d) for d in discs for x in vals
+           if abs(x * (1 - d[0] / 100) - high) <= high * 0.015 and abs(x * (1 - d[1] / 100) - low) <= low * 0.015
+           and any(0 < j - i <= 600 for i in vals[x] for j in discs[d])]
+    if not fit:
+        return v
+    *_, x, d = max(fit)
+    return {**v, "value": x, "disc_low": d[0], "disc_high": d[1],
+            "evidence": f"주당 평가가액 {x:,} | 할인율 {d[0]}%~{d[1]}% (희망 밴드로 확인)"}
 
 
 _PEER_KIND = r"(?:비교\s*대상\s*회사|비교\s*기업|비교\s*회사|유사\s*기업|유사\s*회사)"

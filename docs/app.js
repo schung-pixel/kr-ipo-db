@@ -2085,7 +2085,7 @@
       term("예심 재도전", yn(s.retry), s.retry ? "과거 철회·미승인 이력" : "") +
       term("코넥스 이전·외국기업", s.konex ? "코넥스 이전" : s.foreign ? "외국기업" : s.konex === false && s.foreign === false ? "해당 없음" : '<span class="dim">–</span>') +
       term("실효 인수수수료율", f ? (f.effective_rate != null ? pct2(f.effective_rate, 2) : f.base_rate != null ? pct2(f.base_rate) + '<small> 확정 전</small>' : '<span class="dim">–</span>') : '<span class="dim">–</span>',
-        f ? (f.base_rate != null ? "기본 " + pct2(f.base_rate) : "") + (f.incentive_rate ? ", 성과 " + pct2(f.incentive_rate) + (f.incentive_cond ? " " + esc(f.incentive_cond) : "") : f.incentive_cond === "미지급" ? ", 성과수수료 없음" : "") : "") +
+        f ? (f.base_rate != null ? "기본 " + pct2(f.base_rate) : "") + (f.admin_rate ? ", 행정주관 " + pct2(f.admin_rate) : "") + (f.incentive_rate ? ", 성과 " + pct2(f.incentive_rate) + (f.incentive_cond ? " " + esc(f.incentive_cond) : "") : f.incentive_cond === "미지급" ? ", 성과수수료 없음" : "") : "") +
       "</div>";
     var src = [s.src ? "본문 " + dartLink(s.src) : "", s.src_fixed ? "확정본 " + dartLink(s.src_fixed) : ""].filter(Boolean).join(", ");
     html += '<p class="snote">실효요율은 확정본 총 인수대가 ÷ (확정 공모총액 + 상장규정 의무취득금액 + 인수업무규정 조건부취득금액)입니다. 확정가가 나오기 전에는 기본수수료율을 &lsquo;확정 전&rsquo;으로 표시합니다. ' +

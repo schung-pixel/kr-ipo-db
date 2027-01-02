@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-STRUCT_VERSION = 4   # 추출 규칙이 바뀌면 올립니다(이전 버전 결과는 다시 읽음)
+STRUCT_VERSION = 5   # 5: 행정주관수수료 / 추출 규칙이 바뀌면 올립니다(이전 버전 결과는 다시 읽음)
 
 _N = r"([\d,]{2,})"
 
@@ -234,6 +234,8 @@ def _mandatory(text: str, offered: int | None, price: int | None, last: bool = F
         amt = shares * price
     elif m:
         amt = _num(m.group(1))
+        if amt and amt < shares * 100:   # 총액이 아니라 주당 가격을 읽은 경우
+            amt *= shares
     return {"shares": shares, "amt": amt, "ratio": round(shares / offered * 100, 2) if offered else None, "cap": cap_won}
 
 
@@ -405,6 +407,14 @@ def extract_fee(full: str, fixed: str | None = None) -> dict:
         elif re.search(r"지급할\s*수\s*있|범위\s*내|이내에서|이하의\s*범위", inc_text):
             inc_cond = "재량"
         break
+    # 기본 인수수수료와 따로 대표주관회사에만 주는 행정(업무)주관수수료: "공모금액의 0.8%에 해당하는 금액"
+    admin = None
+    for doc in (fixed, src):
+        m = re.search(r"행정\s*(?:업무\s*)?주관\s*(?:업무\s*)?수수료(?:로서|로|는|은)\s*[^%\n]{0,40}?(?:금액|총액)의\s*([\d.]+)\s*%", doc or "") or \
+            re.search(r"(?:금액|총액)의\s*([\d.]+)\s*%에\s*해당하는\s*(?:금액을\s*)?행정\s*(?:업무\s*)?주관\s*수수료", doc or "")
+        if m and 0 < (_f(m.group(1)) or 0) <= FEE_RATE_MAX:
+            admin = _f(m.group(1))
+            break
     total = uw_amt = by = None
     if fixed:
         rows = underwriting_table(fixed, last=True)
@@ -414,7 +424,7 @@ def extract_fee(full: str, fixed: str | None = None) -> dict:
             by = [[r["name"], r["consideration"]] for r in rows]   # 인수인별 확정 인수대가(합계는 total)
     rows0 = underwriting_table(src, last=True)
     base_total = sum(r["consideration"] or 0 for r in rows0) if rows0 else None
-    return {"base_rate": base, "incentive_text": inc_text, "incentive_rate": inc_rate, "incentive_cond": inc_cond,
+    return {"base_rate": base, "admin_rate": admin, "incentive_text": inc_text, "incentive_rate": inc_rate, "incentive_cond": inc_cond,
             "total_consideration": total, "by": by, "uw_amount": uw_amt, "base_consideration": base_total or None}
 
 

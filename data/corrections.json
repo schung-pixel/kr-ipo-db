@@ -1,0 +1,13 @@
+{
+"note": "수집값을 공시·기사로 확인해 바로잡은 값. old는 바로잡기 전 수집값이며, 수집값이 달라지면 정정은 적용되지 않음(collector/webexport.py apply_corrections). src(출처)가 없는 항목은 무시함.",
+"items": [
+{"deal_id": "01217829_20200115000114", "field": "status", "old": "completed", "value": "withdrawn", "src": "DART 20200320000416(증권발행실적보고서): 주식 분산요건 미충족으로 공모 절차 중단, 상장일 해당사항 없음. KIND 결과 상장 철회"},
+{"deal_id": "01564514_20260728000487", "field": "d1_close", "old": 14500, "value": 18220, "src": "정규장 종가. https://www.specialtimes.co.kr/news/articleView.html?idxno=468476 (한국거래소 인용), 야후 파이낸스 일봉"},
+{"deal_id": "01722066_20260504000390", "field": "d1_close", "old": 27050, "value": 29900, "src": "정규장 종가. https://www.specialtimes.co.kr/news/articleView.html?idxno=468476, 야후 파이낸스 일봉"},
+{"deal_id": "00960623_20260724000342", "field": "d1_close", "old": 16830, "value": 17980, "src": "정규장 종가. https://www.ddaily.co.kr/page/view/2026093017115844228, 야후 파이낸스 일봉"},
+{"deal_id": "01867688_20260729000302", "field": "d1_close", "old": 45700, "value": 46300, "src": "정규장 종가. https://www.specialtimes.co.kr/news/articleView.html?idxno=466583, 야후 파이낸스 일봉"},
+{"deal_id": "01876251_20260723000660", "field": "d1_close", "old": 36900, "value": 34300, "src": "정규장 종가(2026-09-21 15:40 게재). https://moajoo.com/ipo-20260921-eb84a4ec98a4ec82aced94bc/"},
+{"deal_id": "01153105_20200810000327", "field": "offer_amount", "old": 32520000000, "value": 36840000000, "src": "DART 20200907000124(발행조건확정): 확정가 30,700원, 모집총액 36,840,000,000원. 수집값은 밴드 하단 기준"},
+{"deal_id": "00962922_20160122000265", "field": "shares_offered", "old": 1500000, "value": 1650000, "src": "DART 20160226001239(발행조건확정): 공모주식수 1,500,000주에서 1,650,000주로 변경"}
+]
+}

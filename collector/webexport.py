@@ -291,6 +291,24 @@ def _change_view(c: dict) -> dict:
     return out
 
 
+CORRECTIONS_PATH = "data/corrections.json"
+
+
+def apply_corrections(deals: list, path=None) -> int:
+    """공시·기사로 확인한 정정값(data/corrections.json)을 덮어씁니다. 각 항목에 출처(src)가 있어야 합니다.
+    old가 있으면 수집값이 그 값일 때만 바꿉니다(수집 쪽이 나중에 바로잡히면 정정은 저절로 빠짐)."""
+    p = Path(path or CORRECTIONS_PATH)
+    rows = json.loads(p.read_text(encoding="utf-8")).get("items", []) if p.exists() else []
+    by, n = {d.get("deal_id"): d for d in deals}, 0
+    for r in rows:
+        d = by.get(r["deal_id"])
+        if d is None or not r.get("src") or ("old" in r and d.get(r["field"]) != r["old"]):
+            continue
+        d[r["field"]] = r["value"]
+        n += 1
+    return n
+
+
 def attach_fee_total(deals: list, path=None) -> None:
     """확정 수수료(fee.basis == "final")가 없는 딜에 data/fee_confirmed.json의 총 인수대가를 fee_total로 붙입니다."""
     p = Path(path or FEE_CONFIRMED_PATH)
@@ -384,7 +402,7 @@ def _struct_view(conn, deals: list) -> None:
         if eff is not None and not (0.05 <= eff <= 15):   # 표를 잘못 읽은 경우(확인 불가)는 비움
             eff = None
         d["fee"] = {
-            "base_rate": fee.get("base_rate"), "incentive_text": (fee.get("incentive_text") or "")[:180] or None, "incentive_rate": fee.get("incentive_rate"),
+            "base_rate": fee.get("base_rate"), "admin_rate": fee.get("admin_rate"), "incentive_text": (fee.get("incentive_text") or "")[:180] or None, "incentive_rate": fee.get("incentive_rate"),
             "incentive_cond": fee.get("incentive_cond"), "total_consideration": fee.get("total_consideration"),
             "by": fee_by(fee.get("by")) if eff is not None else None,
             "effective_rate": eff, "basis": "final" if eff is not None else "base",
@@ -423,6 +441,7 @@ def build_payload(conn) -> dict:
     for v in starts.values():
         v.sort()
 
+    apply_corrections(deals)   # 상태 등 아래 계산에 쓰이는 값
     for d in deals:
         corp_starts = starts[d["corp_code"]]
         i = corp_starts.index(d["first_rcept_no"])
@@ -470,7 +489,10 @@ def build_payload(conn) -> dict:
         fn = conn.execute("SELECT data FROM deal_fin WHERE deal_id=?", (d["deal_id"],)).fetchone()
         d["fin"] = _fin_view(json.loads(fn["data"])) if fn and fn["data"] else None
         vl = conn.execute("SELECT data FROM deal_val WHERE deal_id=?", (d["deal_id"],)).fetchone()
-        d["val"] = _val_view(json.loads(vl["data"]), d) if vl and vl["data"] else None
+        vd = json.loads(vl["data"]) if vl and vl["data"] else {}
+        if vd.get("band") and not d.get("offer_price_low"):
+            d["offer_price_low"], d["offer_price_high"] = vd["band"]
+        d["val"] = _val_view(vd, d) if vd else None
 
     # KIND 예비심사: DART 딜에 예심 청구·승인일을 붙이고, 승인 후 아직 신고서가 없는 회사를 따로 담습니다.
     from datetime import date as _date
@@ -478,7 +500,7 @@ def build_payload(conn) -> dict:
     summaries = load_summaries()
     stock_codes = {r["corp_code"]: (r["stock_code"] or "").strip() for r in conn.execute("SELECT corp_code, stock_code FROM company")}
     for d in deals:
-        rv = kind.review_for(conn, d.get("corp_name") or "", d["first_filing_dt"])
+        rv = kind.review_for(conn, d.get("corp_name") or "", d["first_filing_dt"], d.get("status") == "completed")
         d["prelim"] = {k: rv.get(k) for k in ("filed_dt", "decided_dt", "result", "market", "listing_type", "sponsor")} if rv else None
         if d["prelim"]:
             d["prelim"]["sponsor"] = uw_display(d["prelim"]["sponsor"])
@@ -582,6 +604,7 @@ def build_payload(conn) -> dict:
         if pay and pay >= (_date.today() - __import__("datetime").timedelta(days=14)).isoformat():
             d["listing_est"], d["listing_est_days"] = _add_bizdays(pay, off), off
 
+    apply_corrections(deals)   # 위에서 새로 붙은 값(상장일 종가 등)
     from . import schedcheck
     schedcheck.annotate(deals)   # 일정 모순(sched_flags)은 값이 틀려도 눈에 띄게 하는 마지막 안전장치
 

@@ -462,6 +462,10 @@ def rebuild_deals(conn, now: str) -> int:
                 return f"{y_}년 {m_}월 {d_}일"
             api_sub, api_pay = _d8(subs), _d8(pay)
             t_s, t_e, t_p = txt_sub
+        # 원문에서 읽은 청약일이 수요예측 종료보다 앞서고 API 값은 뒤라면, 원문 쪽이 정정 전 일정입니다.
+        if txt_sub and demand_end and t_s <= demand_end and api_sub and api_sub > demand_end:
+            sched_note = "text_outdated"
+        elif txt_sub:
             if api_sub != t_s or (t_p and api_pay != t_p):
                 sched_note = "api_text_mismatch"
             subs = _fmt(t_s) + (f" ~ {_fmt(t_e)}" if t_e and t_e != t_s else "")

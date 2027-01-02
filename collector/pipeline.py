@@ -252,6 +252,14 @@ def _collect_valuations(client, conn, now, stats, log, workers, budget):
                 budget -= 1
             try:
                 got = doctext.extract_valuation(text)
+                band = conn.execute("SELECT offer_price_low, offer_price_high FROM ipo_deal WHERE deal_id=?", (deal_id,)).fetchone()
+                lo, hi = (band[0], band[1]) if band else (None, None)
+                if not lo:   # 확정 신고서에 밴드가 없는 서식: 이 신고서에서 읽은 밴드를 함께 저장(webexport에서 빈칸만 채움)
+                    px = doctext.extract_prices(text)
+                    if px["band_low"] and px["band_low"] < px["band_high"]:
+                        lo, hi = px["band_low"], px["band_high"]
+                        got["band"] = [lo, hi]
+                got = doctext.reconcile_valuation(text, got, lo, hi)
             except Exception as exc:
                 got = {}
                 _kind(stats, "평가추출:" + type(exc).__name__)

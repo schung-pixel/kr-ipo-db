@@ -77,7 +77,15 @@ def check(conn, deals: list, status: dict, today: date) -> dict:
                 and abs(d["retail_ratio"] - r["retail_ratio"]) > r["retail_ratio"] * 0.02:
             mismatch.append(f"{nm}: 일반청약 경쟁률 DART {d['retail_ratio']:,} / 38 {r['retail_ratio']:,}")
 
-    # 5) 최근 1년 상장 완료 건의 필드별 결측률
+    # 5) 진행 중·완료 딜 전체의 정합성(확인을 마친 건은 data/quality_ack.json)
+    from . import consistency
+    cons = consistency.run(conn, deals, today)
+    for x in cons["new"][:20]:
+        alerts.append(f"{x['name']}: {x['msg']}")
+    if len(cons["new"]) > 20:
+        alerts.append(f"정합성 점검에서 새 이상이 {len(cons['new'])}건 나왔습니다(앞 20건만 표시).")
+
+    # 6) 최근 1년 상장 완료 건의 필드별 결측률
     yr = [d for d in real if d.get("status") == "completed" and d.get("listing_dt")
           and (today - timedelta(days=365)).isoformat() <= d["listing_dt"] <= iso]
     missing = {}
@@ -89,6 +97,7 @@ def check(conn, deals: list, status: dict, today: date) -> dict:
     if len(mismatch) >= 3:
         alerts.append(f"38커뮤니케이션과 값이 다른 최근 상장 건이 {len(mismatch)}건입니다.")
     return {"checked_at": iso, "last_list_date": last, "alerts": alerts, "mismatch": mismatch,
+            "consistency": cons,
             "missing_pct_last_year": missing, "n_last_year": len(yr)}
 
 

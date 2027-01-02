@@ -70,6 +70,8 @@ jobs:
         run: python -m collector.run restore
 
       - name: 수집
+        id: collect
+        continue-on-error: true   # DART가 실패해도 KIND·38 수집과 커밋은 진행하고, 맨 끝 단계에서 실행을 실패로 표시
         env:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
           MODE: ${{ github.event.inputs.mode || 'daily' }}
@@ -87,6 +89,7 @@ jobs:
           fi
 
       - name: 과거 구간 수집 (data/backfill.json, 구간마다 커밋)
+        if: steps.collect.outcome == 'success'
         env:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
         run: |
@@ -157,6 +160,17 @@ jobs:
           else
             git commit -m "data: $(date -u +%Y-%m-%d) 수집분 반영"
             # 실행 중에 코드 커밋이 올라온 경우를 대비해 최신 main 위에 얹어서 올립니다.
-            git pull --rebase origin main || { git rebase --abort; echo "원격 변경과 충돌: 다음 실행에서 다시 수집합니다."; exit 0; }
-            git push
+            for i in 1 2 3 4; do
+              git pull --rebase origin main || { git rebase --abort; echo "::error::원격 변경과 충돌해 수집분을 올리지 못했습니다. 다음 실행에서 다시 수집합니다."; exit 1; }
+              git push && exit 0
+              sleep $((i * 10))
+            done
+            echo "::error::수집분 push가 네 번 모두 거절됐습니다."
+            exit 1
           fi
+
+      - name: DART 수집 실패 표시
+        if: always() && steps.collect.outcome == 'failure'
+        run: |
+          echo "::error::DART 수집 단계가 실패했습니다. 이번 실행은 KIND·38 수집분만 반영됐습니다."
+          exit 1

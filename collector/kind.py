@@ -434,8 +434,10 @@ def pending_reviews(conn, deals: list, today: date) -> list:
     return out
 
 
-def review_for(conn, corp_name: str, first_filing_dt: str) -> dict | None:
-    """DART 딜에 붙일 예심 정보: 같은 회사의 청구 중 신고서 제출 이전 가장 최근 건."""
+def review_for(conn, corp_name: str, first_filing_dt: str, completed: bool = False) -> dict | None:
+    """DART 딜에 붙일 예심 정보: 같은 회사의 청구 중 신고서 제출 이전 가장 최근 건.
+
+    completed: 공모를 마친 딜이면 철회·미승인으로 끝났거나 스팩 합병인 청구는 이 공모의 예심이 아니므로 붙이지 않습니다."""
     q = ("SELECT * FROM kind_review WHERE name_key=? AND (filed_dt IS NULL OR filed_dt <= ?) "
          "ORDER BY filed_dt DESC LIMIT 1")
     row = conn.execute(q, (name_key(corp_name), first_filing_dt)).fetchone()
@@ -445,6 +447,8 @@ def review_for(conn, corp_name: str, first_filing_dt: str) -> dict | None:
             return bool(r and r["filed_dt"] and r["filed_dt"] >= f"{int(first_filing_dt[:4]) - 1}{first_filing_dt[4:]}")
         k = find_key(_keys(conn, "kind_review"), corp_name, ok)
         row = conn.execute(q, (k, first_filing_dt)).fetchone() if k else None
+    if row and completed and (re.search("철회|미승인", row["result"] or "") or "스팩" in (row["listing_type"] or "")):
+        return None
     return dict(row) if row else None
 
 
